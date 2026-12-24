@@ -4,7 +4,7 @@ Plans complete enough to build from.
 
 Crafter is a single-user local tool for designing wooden light fittings. FreeCAD holds the 3D model; Crafter holds materials, joints, steps, checks, layers, placeholders and notes, and refuses to release a plan while anything is missing.
 
-This repository currently contains the handover from the planning phase and the plan for the first version. No application code exists yet.
+The first version, V0, is the foundation: the workspace, the database schema, the bridge to FreeCAD with its `import` job, and the first interface components. Nothing in it edits a plan yet. What is done and what is next is in `roadmap/V0.md`.
 
 ## Contents
 
@@ -17,19 +17,29 @@ This repository currently contains the handover from the planning phase and the 
 | `docs/README.md` | Index of every document |
 | `docs/environment.md` | Tools, versions and paths on the development machine |
 | `roadmap/V0.md` | Plan and task status for the first version |
+| `apps/server/` | The Hono API. The only writer of the database |
+| `apps/web/` | The React client |
+| `packages/schema/` | Database tables, migrations and seeds for one library |
+| `packages/domain/` | Pure rules over plain data. Empty until Phase 2 |
+| `packages/bridge/` | Runs FreeCAD headless: the `import` job writes `geometry.json` and `parts.glb` |
+| `packages/ui/` | Components that follow the design system |
 | `packages/ui/design-system/` | Snapshot of the Crafter design system: tokens, fonts, icons, wood pictograms, grain swatches, reference controls |
 | `fixtures/hex-pendant/` | Reference FreeCAD model with 28 identified parts, its expected parts list, and the scripts that build and verify it |
 | `fixtures/pinwheel-lamp/` | Small FreeCAD model with no part IDs, plus STEP and GLB exports |
-| `spikes/browser-fcstd-reader/` | Source of the test that read a `.FCStd` directly in a browser |
+| `docs/spikes/` | The written result of each spike |
+| `spikes/` | Scripts that repeat a spike, and the planning-phase browser reader |
 
 ## Getting started
 
-1. Open the folder in VS Code and start Claude Code. It reads `CLAUDE.md` first.
-2. Work from `roadmap/V0.md`: section 3 lists the decisions still open, section 5 the tasks.
+1. `pnpm install`, on Node 26.
+2. `pnpm lint`, `pnpm typecheck` and `pnpm test` must all pass. The tests start FreeCAD.
+3. Open the folder in VS Code and start Claude Code. It reads `CLAUDE.md` first.
+4. Work from `roadmap/V0.md`: section 3 lists the decisions, section 5 the tasks and their status.
 
 ## Requirements on the machine
 
-- FreeCAD 26.3.x. The fixtures were built with 1.1.3; the hex pendant check passes on 26.3.0
+- FreeCAD 26.3.x. The fixtures were saved by 1.1.3 and are read by 26.3.0
 - Node.js 26 (`.nvmrc`) and pnpm 12
+- Google Chrome, for the browser tests
 
 Details are in `docs/environment.md`.
