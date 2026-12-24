@@ -1,76 +1,61 @@
 // "Same markup" as the previews, as defined in packages/ui/README.md.
 
+import { readdirSync } from 'node:fs';
 import { join } from 'node:path';
-import type { ReactElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, test } from 'vitest';
 import { readText, snapshotDir } from '../scripts/generate.ts';
-import {
-  attr,
-  canonical,
-  isElement,
-  parseMarkup,
-  walk,
-  type MarkupElement,
-  type MarkupNode,
-} from '../scripts/markup.ts';
+import { previewRows, reactSpecimens } from '../scripts/compare.ts';
+import { attr, canonical, isElement, parseMarkup } from '../scripts/markup.ts';
 import { loadReference } from '../scripts/reference.ts';
 import { Badge } from './Badge.tsx';
 import { Button } from './Button.tsx';
-import { badgePreviewRows, buttonPreviewRows, everyButton } from './specimens.ts';
+import { controlPreviews, notPorted } from './previews.tsx';
+import { everyButton } from './specimens.ts';
 
 const componentsDir = join(snapshotDir, 'components');
 const reference = loadReference(readText(join(componentsDir, 'bundle.js')));
 
-/** What Crafter.mount() does to an element: an empty [data-icon] gets Crafter.icon(name). */
-function mount(node: MarkupNode): MarkupNode {
-  if (!isElement(node)) return node;
-  const icon = attr(node, 'data-icon');
-  if (icon !== undefined && node.children.length === 0) {
-    const svg = reference.icon(icon);
-    if (svg === '') throw new Error(`The preview names an icon bundle.js does not have: ${icon}`);
-    return { ...node, children: parseMarkup(svg) };
-  }
-  return { ...node, children: node.children.map(mount) };
-}
+/** Every specimen list, by component, in the order the test page shows them. */
+const allPreviews = [...controlPreviews];
 
-/** The one permitted difference: React's Button always says type="button". */
-function withButtonType(node: MarkupNode): MarkupNode {
-  if (!isElement(node)) return node;
-  const attrs =
-    node.tag === 'button' && attr(node, 'type') === undefined
-      ? [...node.attrs, ['type', 'button'] as const]
-      : node.attrs;
-  return { ...node, attrs, children: node.children.map(withButtonType) };
-}
+describe('every ported preview', () => {
+  test.each(allPreviews.map((p) => [p.component, p] as const))(
+    '%s: each specimen in the preview is the same markup as its React twin',
+    (component, specimen) => {
+      const preview = previewRows(reference, readText(join(componentsDir, component, 'preview.html')));
+      const react = specimen.rows.map((row) =>
+        (row.kind === 'stage' ? row.items : [row.item]).flatMap((item) =>
+          reactSpecimens(renderToStaticMarkup(item)),
+        ),
+      );
+      expect(
+        react.map((row) => row.length),
+        'specimens per row',
+      ).toEqual(preview.map((row) => row.length));
+      preview.forEach((row, r) => {
+        row.forEach((el, i) => {
+          expect(
+            canonical(react[r]?.[i] === undefined ? [] : [react[r][i]]),
+            `row ${r + 1}, specimen ${i + 1}`,
+          ).toBe(canonical([el]));
+        });
+      });
+    },
+  );
 
-/** The preview's `.cr-stage` rows, each a list of its element children, mounted and normalised. */
-function previewRows(component: string): MarkupElement[][] {
-  const doc = parseMarkup(readText(join(componentsDir, component, 'preview.html')));
-  return [...walk(doc)]
-    .filter((el) => (attr(el, 'class') ?? '').split(' ').includes('cr-stage'))
-    .map((stage) =>
-      stage.children
-        .filter(isElement)
-        .map((el) => withButtonType(mount(el)))
-        .filter(isElement),
-    );
-}
-
-const markupOf = (element: ReactElement) => canonical(parseMarkup(renderToStaticMarkup(element)));
+  test('every component folder in the snapshot is either ported or named as not ported', () => {
+    const ported = new Set(allPreviews.map((p) => p.component));
+    const folders = readdirSync(componentsDir, { withFileTypes: true })
+      .filter((d) => d.isDirectory())
+      .map((d) => d.name)
+      .filter((name) => !ported.has(name))
+      .sort();
+    expect(folders).toEqual([...notPorted].sort());
+  });
+});
 
 describe('Button', () => {
-  test('each Button in the preview is the same markup as the React Button', () => {
-    const preview = previewRows('Button');
-    expect(preview.map((row) => row.length)).toEqual(buttonPreviewRows.map((row) => row.length));
-    buttonPreviewRows.forEach((row, r) => {
-      row.forEach((props, i) => {
-        const expected = canonical([preview[r]![i]!]);
-        expect(markupOf(<Button {...props} />), `row ${r + 1}, button ${i + 1}`).toBe(expected);
-      });
-    });
-  });
-
   test('every variant, size, icon and disabled state carries the right classes and attributes', () => {
     for (const { name, props } of everyButton()) {
       const [el] = parseMarkup(renderToStaticMarkup(<Button {...props} />));
@@ -114,17 +99,6 @@ describe('Button', () => {
 });
 
 describe('Badge', () => {
-  test('each Badge in the preview is the same markup as the React Badge', () => {
-    const preview = previewRows('Badge');
-    expect(preview.map((row) => row.length)).toEqual(badgePreviewRows.map((row) => row.length));
-    badgePreviewRows.forEach((row, r) => {
-      row.forEach((props, i) => {
-        const expected = canonical([preview[r]![i]!]);
-        expect(markupOf(<Badge {...props} />), `row ${r + 1}, badge ${i + 1}`).toBe(expected);
-      });
-    });
-  });
-
   test('a status may carry only its own icons', () => {
     // pnpm typecheck fails if these lines stop being errors.
     // @ts-expect-error A failure is not shown with a check mark.

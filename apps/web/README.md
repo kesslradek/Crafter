@@ -1,6 +1,6 @@
 # @crafter/web
 
-The React client: what it contains today, how to run it, and how the browser tests run. Last true on 24 December 2026, after roadmap task P0.8 (the stack smoke test). The editor and the phone views follow in Phase 1.
+The React client: what it contains today, how to run it, and how the browser tests run. Last true on 24 December 2026, after roadmap task DT.4 (the snapshot replaced and the controls ported). The editor and the phone views follow in Phase 1.
 
 It talks only to the API.
 
@@ -13,7 +13,7 @@ It talks only to the API.
 | `src/api/` | The only code that reaches the server. `client.ts` fetches and parses every answer with Zod (`@crafter/schema/api`), returning typed results; `dev-fixtures.ts` holds the TanStack Query hooks for the development routes |
 | `src/state/selection.ts` | The Zustand store holding the selected part's `CrafterId`. Selection lives there and nowhere else (guidelines section 3, FR-55) |
 | `src/viewer/` | The smoke-test viewer: `model.ts` (parses `parts.glb` with three's `GLTFLoader`, builds a `three-mesh-bvh` tree and edge lines per part), `PartViewer.tsx` (the fiber canvas), `colours.ts` (the `part` tokens, read from CSS at run time), `format.ts` (sizes as "45 × 60 × 473.4 mm"), `probe.tsx` (the hook the browser tests use) |
-| `src/dev/UiTestPage.tsx`, `src/dev/PreviewFrame.tsx` | The component test page, at `/dev/ui` |
+| `src/dev/UiTestPage.tsx`, `src/dev/PreviewFrame.tsx`, `src/dev/previewHtml.ts` | The component test page, at `/dev/ui`; `previewHtml.ts` bundles each ported component's `preview.html` |
 | `src/dev/ViewerTestPage.tsx` | The viewer test page, at `/dev/viewer` |
 | `vite.config.ts` | Vite with the React plugin. Binds to `127.0.0.1` only; proxies `/api` to the Crafter server on `127.0.0.1` |
 
@@ -55,11 +55,13 @@ pnpm --filter @crafter/web preview   # serves the build at http://127.0.0.1:4173
 
 ## The component test page
 
-For Button and Badge, `/dev/ui` puts the design system's own preview (left, run by `bundle.js` in its own document) next to the same rows rendered by the React components (right). The rows on the right are the ones `packages/ui/src/preview.test.tsx` compares with the preview's markup; the browser test compares their computed styles. Below that are the Button combinations the preview does not show.
+`/dev/ui` shows, for every ported component, the design system's own preview (left, run by `bundle.js` in its own document) next to the same rows rendered by the React components (right, from `@crafter/ui/previews`). The rows on the right are the ones `packages/ui/src/preview.test.tsx` compares with the preview's markup; the browser test compares their computed styles. An index at the top links to each component, grouped; a last section lists what is not ported and why.
 
-At desk width the two columns sit side by side; when the page is narrower than about 480 px they stack.
+Below Button are the combinations its preview does not show. Below Dialog is a real dialog over the page ("Open the dialog") to try its focus trap, Escape and the return of focus.
 
-What still needs a person, at desktop and phone width: hovering each button changes its fill as on the left; the Tab key reaches every enabled button and shows the focus ring (a paper gap and a copper ring); disabled buttons have the sunken ground and muted text, not lowered opacity.
+At desk width the two columns sit side by side; when the page is narrower than about 480 px they stack. A specimen wider than its column scrolls inside it.
+
+What still needs a person, at desktop and phone width: hovering each control changes it as on the left; the Tab key reaches every enabled control and shows the focus ring (a paper gap and a copper ring); disabled controls have the sunken ground and muted text, not lowered opacity; the open dialog's scrim covers the page.
 
 The page is in every build, not only in development, so that the built CSS is what gets compared.
 
@@ -78,7 +80,7 @@ The config starts its own pair: the Crafter server with `CRAFTER_DEV_ROUTES=1` o
 | File | What it checks |
 | --- | --- |
 | `e2e/viewer.spec.ts` | `/dev/viewer`: the scene holds exactly 28 meshes named `P-001` to `P-028`; a real mouse click on P-001 and on P-007, each at a point where that part is visible, selects it, shows its size and colours it `part-selected`; the readout uses the `code` and `dimension` type styles; Tab never lands on the canvas and reaches the clear button; clicking empty space clears the selection; every request went to 127.0.0.1. It prints a frame time while orbiting with the mouse (spike S5) |
-| `e2e/ui.spec.ts` | `/dev/ui`: each Button and Badge specimen and its twin in the preview frame agree on colour, background colour, border (width, style and colour of each side, and radius), font family, size and weight, height and padding |
+| `e2e/ui.spec.ts` | `/dev/ui`: for every ported component, every element of every specimen and its twin in the preview frame agree on colour, background colour, border (width, style and colour of each side, and radius), font family, size and weight, height and padding; a property the preview sets inline on an element is not compared there, nor a border colour where both borders are `none`. Also: the dialog over the page takes focus, traps Tab and Shift+Tab, closes on Escape and gives focus back to its opener |
 | `e2e/phone.spec.ts` | Both pages at 390 × 844 with touch: no horizontal scrolling; a tap selects a part |
 
 **The probe.** `/dev/viewer` mounts `window.crafterViewerProbe` (`src/viewer/probe.tsx`): part names, mesh count, a screen point where a named part is the first hit (found by raycasting the part's own triangles, so no pixel position is written in a test), a point that hits nothing, a part's fill colour, and a frame log. It only reads the scene.

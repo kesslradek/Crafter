@@ -52,3 +52,33 @@
   padding-top: var(--space-2);
   padding-bottom: 0;
 }
+
+/* Each side of a comparison. A specimen wider than its column (a table, a printed sheet)
+   scrolls inside it, as it does inside the preview's own frame. */
+.dev-column {
+  min-width: 0;
+}
+.dev-specimens {
+  overflow-x: auto;
+}
+
+/* The in-page index: one list per group. */
+.dev-index {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-4) var(--space-7);
+  margin-bottom: var(--space-5);
+}
+.dev-index-list {
+  margin: var(--space-1) 0 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+.dev-trial {
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+}

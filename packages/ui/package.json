@@ -6,6 +6,7 @@
   "exports": {
     ".": "./src/index.ts",
     "./specimens": "./src/specimens.ts",
+    "./previews": "./src/previews.tsx",
     "./styles.css": "./src/styles.css",
     "./design-system/*": "./design-system/*"
   },

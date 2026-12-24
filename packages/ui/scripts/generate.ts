@@ -14,7 +14,7 @@
 
 import { existsSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { iconsModule, type IconFile } from './icons.ts';
+import { iconsModule, woodsModule, type IconFile } from './icons.ts';
 import { bundleTypeBlock, readTokens, tokensCss, typeBlock } from './tokens.ts';
 
 export const packageDir = join(import.meta.dirname, '..');
@@ -22,15 +22,20 @@ export const repoRoot = join(packageDir, '..', '..');
 export const snapshotDir = join(packageDir, 'design-system');
 export const generatedDir = join(packageDir, 'src', 'generated');
 const iconsDir = join(snapshotDir, 'assets', 'Icons');
+const woodDir = join(snapshotDir, 'assets', 'Wood');
 
 export const readText = (path: string): string => readFileSync(path, 'utf8');
 
-export function readIconFiles(): IconFile[] {
-  return readdirSync(iconsDir)
+function readSvgFiles(dir: string): IconFile[] {
+  return readdirSync(dir)
     .filter((f) => f.endsWith('.svg'))
-    .map((f) => ({ name: f.slice(0, -'.svg'.length), svg: readText(join(iconsDir, f)) }))
+    .map((f) => ({ name: f.slice(0, -'.svg'.length), svg: readText(join(dir, f)) }))
     .sort((a, b) => (a.name < b.name ? -1 : a.name > b.name ? 1 : 0));
 }
+
+export const readIconFiles = (): IconFile[] => readSvgFiles(iconsDir);
+/** The wood pictograms, `assets/Wood/<species>.svg`, named by species. */
+export const readWoodFiles = (): IconFile[] => readSvgFiles(woodDir);
 
 const isStringList = (value: unknown): value is string[] =>
   Array.isArray(value) && value.every((n) => typeof n === 'string');
@@ -41,19 +46,21 @@ export function readIconOrder(): string[] {
   return order;
 }
 
-/** The icon order the master records: `design-system.json` → `assetGroups.Icons.order`, without `.svg`. */
-export function manifestIconOrder(): string[] {
+/** An asset order the master records: `design-system.json` → `assetGroups.<group>.order`, without `.svg`. */
+export function manifestOrder(group: 'Icons' | 'Wood' | 'Grain'): string[] {
   const child = (value: unknown, key: string): unknown =>
     typeof value === 'object' && value !== null && !Array.isArray(value)
       ? Object.entries(value).find(([k]) => k === key)?.[1]
       : undefined;
   const manifest: unknown = JSON.parse(readText(join(snapshotDir, 'design-system.json')));
-  const order = child(child(child(manifest, 'assetGroups'), 'Icons'), 'order');
+  const order = child(child(child(manifest, 'assetGroups'), group), 'order');
   if (!isStringList(order) || !order.every((n) => n.endsWith('.svg'))) {
-    throw new Error('design-system.json: assetGroups.Icons.order is not a list of .svg file names');
+    throw new Error(`design-system.json: assetGroups.${group}.order is not a list of .svg file names`);
   }
   return order.map((n) => n.slice(0, -'.svg'.length));
 }
+
+export const manifestIconOrder = (): string[] => manifestOrder('Icons');
 
 /** order.json as the previous snapshots wrote it: one line, `", "` between names, no final newline. */
 export const orderJson = (names: readonly string[]): string =>
@@ -71,7 +78,10 @@ export function snapshotDerivedFiles(): { path: string; content: string }[] {
 
 /** Every generated file, with the content it must have. */
 export function expectedFiles(): { path: string; content: string }[] {
-  return [{ path: join(generatedDir, 'icons.tsx'), content: iconsModule(readIconFiles(), readIconOrder()) }];
+  return [
+    { path: join(generatedDir, 'icons.tsx'), content: iconsModule(readIconFiles(), readIconOrder()) },
+    { path: join(generatedDir, 'woods.tsx'), content: woodsModule(readWoodFiles(), manifestOrder('Wood')) },
+  ];
 }
 
 /** Problems in the snapshot itself: each one means replace it from the master, not edit it. */

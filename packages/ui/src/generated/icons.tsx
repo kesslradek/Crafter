@@ -2,7 +2,7 @@
 // Do not edit; run `pnpm --filter @crafter/ui generate`.
 import type { ReactElement } from 'react';
 
-/** The 50 icon names, in the order of assets/Icons/order.json. */
+/** The 50 icon names, in the master's display order. */
 export const iconNames = ["add", "close", "check", "search", "edit", "delete", "export", "print", "more", "chevron-right", "chevron-down", "undo", "photo", "show", "hide", "lock", "unlock", "isolate", "rotate", "zoom-fit", "section", "explode", "design", "part", "joint", "material", "steps", "check-sheet", "build", "issue", "note", "placeholder", "layers", "dimension", "drawing", "revision", "model", "layer-base", "layer-wood", "layer-electrical", "layer-stone", "layer-finish", "warning", "instruction", "question", "decision", "status-open", "status-reserved", "status-resolved", "status-fail"] as const;
 
 export type IconName = (typeof iconNames)[number];

@@ -1,13 +1,23 @@
-// The component test page (roadmap P0.7), at /dev/ui. Each section puts the design
-// system's own preview next to the React components that must look the same.
+// The component test page, at /dev/ui. Each section puts the design system's own preview
+// next to the React components that must look the same: the specimens of
+// `@crafter/ui/previews`, which packages/ui/src/preview.test.tsx compares by markup and
+// e2e/ui.spec.ts by computed style.
 
 import './ui-test-page.css';
-import { Badge, Button, type ButtonVariant } from '@crafter/ui';
-import { badgePreviewRows, buttonPreviewRows, buttonVariants, everyButton } from '@crafter/ui/specimens';
-import badgePreview from '@crafter/ui/design-system/components/Badge/preview.html?raw';
-import buttonPreview from '@crafter/ui/design-system/components/Button/preview.html?raw';
-import type { ReactNode } from 'react';
+import { Button, Dialog, type ButtonVariant } from '@crafter/ui';
+import {
+  controlPreviews,
+  notPortedReasons,
+  type PreviewRow,
+  type PreviewSpecimen,
+} from '@crafter/ui/previews';
+import { buttonVariants, everyButton } from '@crafter/ui/specimens';
+import { useState } from 'react';
 import { PreviewFrame } from './PreviewFrame.tsx';
+import { previewHtml } from './previewHtml.ts';
+
+const specimens: readonly PreviewSpecimen[] = [...controlPreviews];
+const groups = [...new Set(specimens.map((s) => s.group))];
 
 const variantName = (variant: ButtonVariant): string => {
   switch (variant) {
@@ -22,36 +32,43 @@ const variantName = (variant: ButtonVariant): string => {
   }
 };
 
-function Compare({
-  name,
-  previewHtml,
-  children,
-}: {
-  name: string;
-  previewHtml: string;
-  children: ReactNode;
-}) {
-  return (
-    <div className="dev-compare">
-      <div>
-        <p className="dev-overline cr-t-overline">Preview</p>
-        <PreviewFrame title={`${name} preview from the design system`} previewHtml={previewHtml} />
+const anchor = (component: string) => `ui-${component}`;
+
+/** The rows as the preview lays them out: one `cr-stage` per row, or an element outside any stage. */
+function Rows({ rows }: { rows: readonly PreviewRow[] }) {
+  return rows.map((row, r) =>
+    row.kind === 'bare' ? (
+      <div key={r} className="dev-bare">
+        {row.item}
       </div>
-      <div>
-        <p className="dev-overline cr-t-overline">React</p>
-        {children}
+    ) : (
+      <div key={r} className={row.top === true ? 'cr-stage cr-stage-top' : 'cr-stage'} style={row.style}>
+        {row.items}
       </div>
-    </div>
+    ),
   );
 }
 
-/** Rows laid out as the previews lay them out: one `cr-stage` per row, the later ones without top padding. */
-function Rows({ rows }: { rows: readonly ReactNode[][] }) {
-  return rows.map((row, r) => (
-    <div key={r} className={r === 0 ? 'cr-stage' : 'cr-stage dev-stage-next'}>
-      {row}
+function Compare({ specimen }: { specimen: PreviewSpecimen }) {
+  const html = previewHtml[specimen.component];
+  return (
+    <div className="dev-compare">
+      <div className="dev-column">
+        <p className="dev-overline cr-t-overline">Preview</p>
+        {html === undefined ? (
+          <p className="dev-caption cr-t-caption">No preview is bundled for {specimen.component}.</p>
+        ) : (
+          <PreviewFrame title={`${specimen.component} preview from the design system`} previewHtml={html} />
+        )}
+      </div>
+      <div className="dev-column">
+        <p className="dev-overline cr-t-overline">React</p>
+        <div className="dev-specimens" data-specimens={specimen.component}>
+          <Rows rows={specimen.rows} />
+        </div>
+      </div>
     </div>
-  ));
+  );
 }
 
 function EveryButton() {
@@ -76,31 +93,112 @@ function EveryButton() {
   );
 }
 
+/** A real dialog over the page, to try its focus trap, Escape and the return of focus by hand and in e2e/ui.spec.ts. */
+function DialogTrial() {
+  const [open, setOpen] = useState(false);
+  const [last, setLast] = useState('Nothing yet.');
+  return (
+    <div className="dev-trial">
+      <Button
+        variant="secondary"
+        label="Open the dialog"
+        onClick={() => {
+          setOpen(true);
+        }}
+      />
+      <p className="dev-caption cr-t-caption" data-testid="dialog-result">
+        {last}
+      </p>
+      {open ? (
+        <Dialog
+          id="trial"
+          title="Write the trial IDs?"
+          closeLabel="Close the trial"
+          cancel={{ label: 'Cancel' }}
+          confirm={{
+            variant: 'primary',
+            label: 'Write trial IDs',
+            onClick: () => {
+              setLast('Confirmed.');
+              setOpen(false);
+            },
+          }}
+          onClose={() => {
+            setLast('Closed without writing.');
+            setOpen(false);
+          }}
+        >
+          Nothing is written: this is the test page.
+        </Dialog>
+      ) : null}
+    </div>
+  );
+}
+
 export function UiTestPage() {
   return (
     <main className="dev-page">
       <h1 className="dev-title cr-t-title">Component test page</h1>
       <p className="dev-intro">
         Each section shows the design system&apos;s preview next to the React components. They must look the
-        same. Check them at desktop width and at phone width, hover each button, and reach each one with the
+        same. Check them at desktop width and at phone width, hover each control, and reach each one with the
         Tab key to see the focus ring.
       </p>
 
-      <section className="dev-section">
-        <h2 className="dev-heading cr-t-heading">Button</h2>
-        <Compare name="Button" previewHtml={buttonPreview}>
-          <Rows rows={buttonPreviewRows.map((row) => row.map((props, i) => <Button key={i} {...props} />))} />
-        </Compare>
-        <h3 className="dev-subheading cr-t-label">Every variant</h3>
-        <p className="dev-intro">Not in the preview. Each variant at both sizes, with and without an icon.</p>
-        <EveryButton />
-      </section>
+      <nav className="dev-index" aria-label="Components on this page">
+        {groups.map((group) => (
+          <div key={group}>
+            <p className="dev-overline cr-t-overline">{group}</p>
+            <ul className="dev-index-list">
+              {specimens
+                .filter((s) => s.group === group)
+                .map((s) => (
+                  <li key={s.component}>
+                    <a className="cr-link cr-t-body" href={`#${anchor(s.component)}`}>
+                      {s.component}
+                    </a>
+                  </li>
+                ))}
+            </ul>
+          </div>
+        ))}
+      </nav>
+
+      {specimens.map((specimen) => (
+        <section key={specimen.component} className="dev-section" id={anchor(specimen.component)}>
+          <h2 className="dev-heading cr-t-heading">{specimen.component}</h2>
+          <Compare specimen={specimen} />
+          {specimen.component === 'Button' ? (
+            <>
+              <h3 className="dev-subheading cr-t-label">Every variant</h3>
+              <p className="dev-intro">
+                Not in the preview. Each variant at both sizes, with and without an icon.
+              </p>
+              <EveryButton />
+            </>
+          ) : null}
+          {specimen.component === 'Dialog' ? (
+            <>
+              <h3 className="dev-subheading cr-t-label">Over the page</h3>
+              <p className="dev-intro">
+                Not in the preview. Focus starts in the dialog and stays there; Escape closes it; focus then
+                returns to the button.
+              </p>
+              <DialogTrial />
+            </>
+          ) : null}
+        </section>
+      ))}
 
       <section className="dev-section">
-        <h2 className="dev-heading cr-t-heading">Badge</h2>
-        <Compare name="Badge" previewHtml={badgePreview}>
-          <Rows rows={badgePreviewRows.map((row) => row.map((props, i) => <Badge key={i} {...props} />))} />
-        </Compare>
+        <h2 className="dev-heading cr-t-heading">Not ported</h2>
+        <ul className="dev-index-list">
+          {Object.entries(notPortedReasons).map(([name, reason]) => (
+            <li key={name} className="cr-t-body">
+              {name}: {reason}
+            </li>
+          ))}
+        </ul>
       </section>
     </main>
   );
