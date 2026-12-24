@@ -11,8 +11,9 @@ test-results/
 # FreeCAD backup and recovery files
 *.FCBak
 *.FCStd1
-# never commit a real library
+# never commit a real library, nor the local file that names its folder (roadmap V1, D4)
 crafter-library/
+crafter.local.json
 **/derived/
 
 # Python bytecode written when FreeCAD runs the fixture and bridge scripts

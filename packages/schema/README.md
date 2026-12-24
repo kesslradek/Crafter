@@ -1,6 +1,6 @@
 # @crafter/schema
 
-The database of one Crafter library: Drizzle tables, migrations, seed data, the triggers that freeze a released revision, and the ULID and part-code functions. Last true on 24 December 2026, after roadmap task P0.3.
+The database of one Crafter library: Drizzle tables, migrations, seed data, the triggers that freeze a released revision, and the ULID and part-code functions. Last true on 24 December 2026, after roadmap task V1.1.
 
 Specification: `docs/guidelines.md` sections 5.3 (conventions), 6 (data model) and 8 rule 4 (released revisions are read-only). Handover open point 1 applies: until one real lamp has been planned by hand, this schema is an informed guess, so it holds only what V0 needs.
 
@@ -10,7 +10,7 @@ No other workspace. It is the bottom of the dependency order. `pnpm lint` enforc
 
 The root entry (`@crafter/schema`) loads `better-sqlite3` and `node:fs`, so only server-side code may import it at run time. The browser imports `@crafter/schema/closed-sets` and `@crafter/schema/api` (Zod and constants only), or uses `import type`.
 
-`@crafter/schema/api` (`src/api.ts`, added by roadmap P0.8) holds the HTTP API's response shapes: the failure shape and its closed set of reasons, `GET /api/health`, and the development routes' part list. The server builds its answers with these schemas and the client parses them with the same ones, so the contract has one home.
+`@crafter/schema/api` (`src/api.ts`, added by roadmap P0.8) holds the HTTP API's request and response shapes: the failure shape and its closed set of reasons (`apiFailureReasons`), `GET /api/health`, the development routes' part list, and from V1.1 the designs: `createDesignRequestSchema`, `designListSchema`, `designDetailSchema` (with the model state, `modelStates`), `attachModelFields` and `attachModelResponseSchema`. The server builds its answers with these schemas and the client parses them with the same ones, so the contract has one home. The URL convention is in `apps/server/README.md`.
 
 ## What it exports
 
@@ -20,7 +20,8 @@ The root entry (`@crafter/schema`) loads `better-sqlite3` and `node:fs`, so only
 | `openLibrary(folderPath, { now? })` | Opens a library. If migrations are pending, first copies `crafter.db` into `backups/` with SQLite's backup function, then migrates. Async because the backup is. |
 | `Library` | `{ folderPath, db, sqlite, close }`. `db` is Drizzle; `sqlite` is the raw `better-sqlite3` connection, for pragmas and backups. |
 | Tables | `layer`, `trade`, `material`, `design`, `revision`, `codeCounter`, `planObject`, `part`, `parameter` |
-| Closed sets | `revisionStatuses`, `partKinds`, `planObjectTypes`, `codePrefixByObjectType`, `codePrefixes`, `planTables`, each with a type and, where useful, a Zod schema; `planObjectCodePattern`, `lookupCodePattern` |
+| Closed sets | `revisionStatuses`, `partKinds`, `planObjectTypes`, `codePrefixByObjectType`, `codePrefixes`, `planTables`, each with a type and, where useful, a Zod schema; `planObjectCodePattern`, `designCodePattern`, `lookupCodePattern` |
+| `and`, `asc`, `desc`, `eq`, `inArray`, `sql` | Drizzle's query operators, re-exported so the server has no `drizzle-orm` dependency of its own |
 | `allocateCode(db, designId, objectType)` | The next code for a design (`P-001`, `P-002`, …), never reused. Call it inside the transaction that creates the object. |
 | `recordExistingCode(db, designId, code)` | Raises the high-water mark to a code found in a model, so it is never handed out again |
 | `formatCode`, `parseCode`, `compareCodes` | Code text. Sort codes with `compareCodes`, never as text. |
@@ -50,6 +51,8 @@ if (opened.ok) {
 ## Data decisions worth knowing
 
 - **Part codes** are `P-` and at least three digits. Past 999 they widen with no leading zero (`P-1000`), so text order breaks there: sort with `compareCodes`. In SQL, within one prefix, `ORDER BY length(code), code` gives the same order. The high-water mark per design and prefix lives in `code_counter`, because a `max()` over existing rows would hand out a deleted part's number again (guidelines section 6.3).
+- **Design codes** are two to four capital letters, a hyphen and three digits, 001 to 999 (`HX-001`): `designCodePattern`, and the same rule as a `CHECK` (`designCodeCheck`; a test runs both on the same samples). **`design.folder_path`** is the design's folder relative to the library, `designs/<code>` or `designs/<code>-<slug>`, checked by `designFolderCheck`, unique. It is set once when the design is created and never follows a change of name (migration 0002, roadmap V1.1).
+- **`revision.model_sha256`** is the hash of the model the revision holds: `attachModel` sets it and clears `freecad_version`; `importModel` (V1.2) confirms it and sets `freecad_version`. So `freecad_version IS NULL` with a hash means "attached, not yet imported".
 - **`parameter` is a cache of the `Params` sheet** and carries the model hash it was read from. A foreign key ties `(revision_id, model_sha256)` to the revision's current hash, so a new import cannot change the hash while old rows remain: delete the parameters, set the new hash, insert the new ones, in one transaction (roadmap G9). Exactly one of `value_mm`, `value_deg`, `value_number` is set, so the unit is in the column name.
 - **Follower parts** (guidelines section 6.4) set `same_as_part_id` and leave `kind`, `material_id` and the rough sizes null. A `CHECK` enforces both directions.
 - **`plan_object.trade_id` is nullable.** FR-31 requires one trade per part, joint and step, but an imported part has none yet. The release gate must check it.
@@ -90,9 +93,10 @@ The revision row is frozen too: `revision_frozen_update` allows only `released` 
 
 1. Change `src/tables.ts`. Build closed sets and `CHECK`s from `src/closed-sets.ts` and `src/sql-checks.ts`, so each rule has one home.
 2. From `packages/schema`: `pnpm db:generate --name <what_it_does>`. For triggers or rows drizzle-kit cannot express, `pnpm db:generate:custom --name <what_it_does>` makes an empty SQL file in the same journal; separate statements with `--> statement-breakpoint` and never leave a chunk that is only comments.
-3. `pnpm db:check`, then `pnpm test` from the root. The conventions test reads the live schema.
-4. Never edit a migration once merged (guidelines section 10.4). `openLibrary` refuses a database whose recorded hash differs from the file. Prettier skips `migrations/`.
-5. If the migration changes plan tables, bump `plan.json`'s `schemaVersion` and add an upgrade function (guidelines section 10.4). Nothing implements `plan.json` yet.
+3. Read the generated SQL before committing. When a table is rebuilt to gain a `NOT NULL` column, drizzle-kit copies the new column from the old table by name, which in SQLite reads as a string literal: write the value it should take instead (migration 0002 copies `'designs/' || code` into `folder_path`). Until it is merged, a generated migration may be corrected; afterwards never.
+4. `pnpm db:check`, then `pnpm test` from the root. The conventions test reads the live schema.
+5. Never edit a migration once merged (guidelines section 10.4). `openLibrary` refuses a database whose recorded hash differs from the file. Prettier skips `migrations/`.
+6. If the migration changes plan tables, bump `plan.json`'s `schemaVersion` and add an upgrade function (guidelines section 10.4). Nothing implements `plan.json` yet.
 
 **A table rebuild drops its triggers.** SQLite cannot alter a `CHECK` or a foreign key in place, so drizzle-kit rebuilds the table (create new, copy, drop old, rename), and the old table's triggers go with it. A migration that rebuilds a plan table must recreate its triggers in a custom migration straight after; the conventions test catches the omission. Adding a value to a closed set, such as a new object type, is such a rebuild.
 

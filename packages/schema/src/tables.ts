@@ -18,6 +18,8 @@ import {
 import { codePrefixes, partKinds, planObjectTypes, revisionStatuses } from './closed-sets.ts';
 import {
   booleanCheck,
+  designCodeCheck,
+  designFolderCheck,
   inSet,
   lookupCodeCheck,
   planObjectCodeCheck,
@@ -117,10 +119,18 @@ export const design = sqliteTable(
     name: text('name').notNull(),
     intendedUse: text('intended_use'),
     roomConditions: text('room_conditions'),
+    /**
+     * The design's folder, relative to the library (guidelines 5.2): `designs/HX-001-hex-pendant`.
+     * Named once from the code and the name at creation and never renamed, so a later change of
+     * name leaves the folder where it is.
+     */
+    folderPath: text('folder_path').notNull().unique(),
     createdAt: text('created_at').notNull(),
   },
   () => [
     check('design_id_check', ulidCheck('id')),
+    check('design_code_check', designCodeCheck('code')),
+    check('design_folder_path_check', designFolderCheck('folder_path', 'code')),
     check('design_created_at_check', utcTimestampCheck('created_at')),
   ],
 );

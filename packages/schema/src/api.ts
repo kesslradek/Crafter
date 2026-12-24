@@ -1,8 +1,15 @@
 // The HTTP API's response shapes: the server builds them, the client parses them with the same
 // schemas, so the contract has one home. Zod only; this file loads no database and no Node API,
 // so the browser may import it (`@crafter/schema/api`).
+//
+// URL convention (apps/server/README.md):
+// - A read is `GET /api/...`, named for what it returns (`/api/designs/HX-001`). It changes nothing.
+// - A command is `POST /api/commands/<commandName>`, a named action on the plan (guidelines 8,
+//   rule 2). Its body is JSON, parsed with the command's request schema below; `attachModel`, which
+//   carries a file, is `multipart/form-data`. A command answers `{ ok: true, ... }` or a failure.
+// - Designs are named by their code everywhere in the API, never by their database id.
 import { z } from 'zod';
-import { planObjectCodeSchema } from './closed-sets.ts';
+import { designCodeSchema, planObjectCodeSchema, revisionStatusSchema } from './closed-sets.ts';
 
 /** Why a request failed. A closed set; the HTTP status says the class, this says the cause. */
 export const apiFailureReasons = [
@@ -10,6 +17,22 @@ export const apiFailureReasons = [
   'invalid-request',
   /** No route at this path, or development routes are off (404). */
   'not-found',
+  /** The request body is larger than the server accepts (413). */
+  'payload-too-large',
+  /** No design has the code in the request (404). */
+  'design-not-found',
+  /** `createDesign`: another design already has this code (409). */
+  'design-code-taken',
+  /** `createDesign`: the design's folder exists on disk although no design owns it (409). */
+  'design-folder-exists',
+  /** A design may have one draft revision only (409, guidelines 8.1). */
+  'draft-exists',
+  /** The design has no draft revision: its latest revision is released or superseded (409). */
+  'revision-not-draft',
+  /** `attachModel`: the upload is not a zip holding `Document.xml`, so not a `.FCStd` (422). */
+  'not-a-freecad-model',
+  /** An import of this design is running; the command must wait for it (409). */
+  'import-running',
   /** The bridge's `import` job failed (502). `bridgeReason` is the bridge's own reason. */
   'import-failed',
   /** A bug in the server (500). */
@@ -69,3 +92,100 @@ export type DevPartList = z.infer<typeof devPartListSchema>;
 
 /** The media type of `parts.glb` (glTF 2.0 binary). */
 export const glbMediaType = 'model/gltf-binary';
+
+// ---------------------------------------------------------------------------
+// Designs (roadmap V1.1, FR-02)
+// ---------------------------------------------------------------------------
+
+/** A text a person typed: trimmed, and empty is the same as none. */
+const optionalText = (maxLength: number) =>
+  z
+    .string()
+    .trim()
+    .max(maxLength)
+    .nullish()
+    .transform((value) => (value === undefined || value === null || value === '' ? null : value));
+
+/** `POST /api/commands/createDesign`: a design and its first draft revision, in one transaction. */
+export const createDesignRequestSchema = z.object({
+  /** `HX-001`: see `designCodePattern`. Permanent; it also names the design's folder. */
+  code: designCodeSchema,
+  name: z.string().trim().min(1).max(200),
+  intendedUse: optionalText(2000),
+});
+export type CreateDesignRequest = z.input<typeof createDesignRequestSchema>;
+
+/** One revision as the screens show it. */
+export const revisionSummarySchema = z.object({
+  number: z.number().int().min(1),
+  status: revisionStatusSchema,
+  /** SHA-256 of the model this revision holds: set by `attachModel`, confirmed by `importModel`. */
+  modelSha256: z.string().nullable(),
+  /** FreeCAD version of the last import of that model, `26.3.0`; null until it is imported. */
+  freecadVersion: z.string().nullable(),
+  createdAt: z.string(),
+});
+export type RevisionSummary = z.infer<typeof revisionSummarySchema>;
+
+/**
+ * Where the design's model file stands against its revision, worked out on every read from the
+ * file's hash now (never stored):
+ * - `none`: no model file is attached;
+ * - `not-imported`: the file is the one attached, and it has not been imported since;
+ * - `changed-since-import`: the file's bytes differ from the revision's model, for example after
+ *   it was saved in FreeCAD. Import it again;
+ * - `imported`: the file is the one last imported.
+ */
+export const modelStates = ['none', 'not-imported', 'changed-since-import', 'imported'] as const;
+export type ModelState = (typeof modelStates)[number];
+export const modelStateSchema = z.enum(modelStates);
+
+export const designSummarySchema = z.object({
+  code: designCodeSchema,
+  name: z.string(),
+  intendedUse: z.string().nullable(),
+  /** Relative to the library: `designs/HX-001-hex-pendant`. Never renamed. */
+  folderPath: z.string(),
+  createdAt: z.string(),
+  /** The draft revision's number, or null when the design has none. */
+  draftNumber: z.number().int().nullable(),
+  hasModel: z.boolean(),
+});
+export type DesignSummary = z.infer<typeof designSummarySchema>;
+
+/** `GET /api/designs`: every design, by code. */
+export const designListSchema = z.object({
+  ok: z.literal(true),
+  designs: z.array(designSummarySchema),
+});
+export type DesignList = z.infer<typeof designListSchema>;
+
+/** `GET /api/designs/:code`, and the answer to `createDesign`. */
+export const designDetailSchema = z.object({
+  ok: z.literal(true),
+  design: designSummarySchema.extend({ roomConditions: z.string().nullable() }),
+  /** The draft revision, or null when the design has none. */
+  draft: revisionSummarySchema.nullable(),
+  model: z.object({
+    state: modelStateSchema,
+    /** SHA-256 of the model file as it is now; null when there is none. */
+    fileSha256: z.string().nullable(),
+  }),
+});
+export type DesignDetail = z.infer<typeof designDetailSchema>;
+
+/**
+ * `POST /api/commands/attachModel`, `multipart/form-data` with two fields: `designCode` and
+ * `file`, the `.FCStd`. The file goes to `<design folder>/model/model.FCStd`; a model it replaces
+ * is kept in `model/backup/`.
+ */
+export const attachModelFields = { designCode: 'designCode', file: 'file' } as const;
+export const attachModelResponseSchema = z.object({
+  ok: z.literal(true),
+  designCode: designCodeSchema,
+  modelSha256: z.string(),
+  byteCount: z.number().int(),
+  /** Where the replaced model was kept, relative to the library; null when there was none. */
+  replacedModelPath: z.string().nullable(),
+});
+export type AttachModelResponse = z.infer<typeof attachModelResponseSchema>;

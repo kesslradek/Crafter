@@ -29,6 +29,23 @@ export const sha256Check = (column: string): SQL =>
 export const lookupCodeCheck = (column: string): SQL =>
   sql.raw(`${column} GLOB '[a-z]*' AND ${column} NOT GLOB '*[^a-z0-9-]*'`);
 
+/** A design code: see `designCodePattern` in closed-sets.ts. */
+export const designCodeCheck = (column: string): SQL =>
+  sql.raw(
+    `(${['[A-Z][A-Z]', '[A-Z][A-Z][A-Z]', '[A-Z][A-Z][A-Z][A-Z]']
+      .map((letters) => `${column} GLOB '${letters}-[0-9][0-9][0-9]'`)
+      .join(' OR ')}) AND ${column} NOT GLOB '*-000'`,
+  );
+
+/**
+ * A design's folder, relative to the library: `designs/` and one folder name made of the
+ * design code, optionally a hyphen and a slug of lower-case letters, digits and hyphens.
+ */
+export const designFolderCheck = (folderColumn: string, codeColumn: string): SQL =>
+  sql.raw(
+    `(${folderColumn} = 'designs/' || ${codeColumn} OR (${folderColumn} GLOB 'designs/' || ${codeColumn} || '-[a-z0-9]*' AND substr(${folderColumn}, length(${codeColumn}) + 10) NOT GLOB '*[^a-z0-9-]*'))`,
+  );
+
 /** A boolean stored as 0 or 1. */
 export const booleanCheck = (column: string): SQL => sql.raw(`${column} IN (0, 1)`);
 

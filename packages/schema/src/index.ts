@@ -1,6 +1,11 @@
 // @crafter/schema: the database of one library. See README.md.
 export * from './closed-sets.ts';
 export * from './tables.ts';
+/**
+ * Drizzle's query operators, so the server builds queries against these tables without a
+ * dependency of its own on drizzle-orm: one version, owned by this package.
+ */
+export { and, asc, desc, eq, inArray, sql } from 'drizzle-orm';
 export {
   configureConnection,
   databaseRefusalOf,

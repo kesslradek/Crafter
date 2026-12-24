@@ -1,7 +1,8 @@
 // Browser tests (roadmap P0.8). They run on the Google Chrome installed on this machine, headless;
-// no browser is downloaded. The config starts the Crafter server (development routes on) and
-// Vite on fixed loopback ports, and stops both afterwards. A busy port fails the run with a
-// message; nothing that this run did not start is ever stopped. Run with `pnpm test:e2e`.
+// no browser is downloaded. The config starts the Crafter server (development routes on, a
+// temporary library) and Vite on fixed loopback ports, and stops both afterwards. A busy port
+// fails the run with a message; nothing that this run did not start is ever stopped. Run with
+// `pnpm test:e2e`.
 import { existsSync } from 'node:fs';
 import { createServer } from 'node:net';
 import { defineConfig } from '@playwright/test';
@@ -73,7 +74,8 @@ export default defineConfig({
     {
       command: 'node apps/server/src/main.ts',
       url: `http://127.0.0.1:${serverPort}/api/health`,
-      env: { CRAFTER_SERVER_PORT: String(serverPort), CRAFTER_DEV_ROUTES: '1' },
+      // A throwaway library: browser tests never open a real one (guidelines 10.7).
+      env: { CRAFTER_SERVER_PORT: String(serverPort), CRAFTER_DEV_ROUTES: '1', CRAFTER_TEMP_LIBRARY: '1' },
       reuseExistingServer: false,
       // SIGTERM lets the server wait for FreeCAD and remove its temporary library.
       gracefulShutdown: { signal: 'SIGTERM', timeout: 15_000 },

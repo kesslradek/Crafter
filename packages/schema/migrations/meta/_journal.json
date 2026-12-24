@@ -15,6 +15,13 @@
       "when": 1798124319468,
       "tag": "0001_draft_only_triggers_and_layers",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "6",
+      "when": 1798130637424,
+      "tag": "0002_design_code_and_folder",
+      "breakpoints": true
     }
   ]
 }
