@@ -10,10 +10,10 @@ The component package: how it uses the design-system snapshot, what it contains,
 | --- | --- |
 | `src/<Name>.tsx` | One file per design-system component folder; the components are listed below |
 | `src/Text.tsx` | `Text` (any element in one type style, `cr-t-<style>`, optionally `cr-muted`), `ValueStack` (`cr-val`), `Grow` (`cr-grow`), `cx`, and `typeStyles`, the thirteen styles of `tokens.json` (a test pins the list) |
-| `src/previews.tsx` | The React twin of each ported preview, row by row (`controlPreviews`), and `notPortedReasons` for every component folder that has no twin. Shared by the markup test, the test page in `apps/web` and the browser test, so all three see the same specimens. Exported as `@crafter/ui/previews` |
+| `src/previews.tsx`, `src/previews-b.tsx` | The React twin of each ported preview, row by row (`allPreviews`: `controlPreviews`, `viewerPreviews`, `paperPreviews`), and `notPortedReasons` for every component folder that has no twin. Shared by the markup test, the test page in `apps/web` and the browser test, so all three see the same specimens. Exported as `@crafter/ui/previews` |
 | `src/specimens.ts` | Button and Badge sample props: their previews' rows and every Button combination |
 | `src/styles.css` | The one stylesheet an app imports: the snapshot's `tokens.css` and `components/bundle.css` as they are |
-| `src/generated/` | Generated; never edit. `icons.tsx` from `design-system/assets/Icons/`, `woods.tsx` (the wood pictograms) from `design-system/assets/Wood/` |
+| `src/generated/` | Generated; never edit. `icons.tsx` from `design-system/assets/Icons/`, `woods.tsx` (the wood pictograms) from `assets/Wood/`, `grains.tsx` (the grain swatches) from `assets/Grain/`, `marks.tsx` from `Crafter.marks` in `components/bundle.js` (marks have no asset files) |
 | `scripts/` | The generators and the test tooling (`compare.ts` is the "same markup" rule). Run by Node directly; not client code |
 
 Components take data and callbacks; they do not fetch. No file, database or bridge access in `src/` outside tests; `pnpm lint` enforces this (`eslint.config.js`, guidelines sections 8 and 9). Every control is a real `<button>`, `<a>` or `<input>` with its label; an unknown icon name and the combinations the READMEs forbid are type errors (`src/components.test.tsx`).
@@ -46,6 +46,25 @@ The general controls (roadmap V1.7 to V1.10), each proven against its preview:
 | `EmptyState.tsx` | `EmptyState` | `{ icon, title, body, action: { label, icon?, onClick }, help?: { label, href }, level? }` |
 | `FileField.tsx` | `FileField`, `ErrorLine` | `{ label, hint, buttonLabel, onChoose }` and one of: `emptyText`; `file: { name, description }`; `file: { name }` with `error` |
 
+The specialised ones: the viewer and the part panel, and paper (roadmap V1.8 to V1.10):
+
+| File | Exports | Props, in outline |
+| --- | --- | --- |
+| `Mark.tsx` | `Mark`, `MarkSlot`, `GrainSwatch` | `Mark { name: grain-along \| grain-across \| tick \| tick-crossed, label? }` (twin of `Crafter.mark`); `MarkSlot { className, name, label? }` (the `data-mark` element, filled); `GrainSwatch { wood, width? }` (twin of `Crafter.grain`) |
+| `Viewer.tsx` | `ViewerFrame`, `viewerPaints`, `paintClass`, `viewerTokens`, `readViewerColours` | `ViewerFrame { children (the drawing or the app's canvas), onReset, onFit, tools?, note?, hint, onClearSelection?, height? }`; `paintClass(paint)` gives `cr-vw-<paint>` for an SVG drawing; `viewerTokens` names the token of each state (rest, selected, dim, match, through, outline, dimension lines, line widths); `readViewerColours(read)` reads them from the page at run time, throwing on a missing token, for the 3D renderer |
+| `PartPreview.tsx` | `PartPreview` | `{ label, children, onReset, onFit, caption }` or `{ missing: { title, reason } }` |
+| `MaterialPicker.tsx` | `MaterialPicker`, `MaterialPopover`, `PickerSwatch` | `MaterialPicker { label, value?: { wood, name, facts }, ids: { label, value }, open, onToggle, onOpenChange, popover }`; `MaterialPopover { search: { label, placeholder, value, onChange }, legend, name, options, value, onChange, onClose, inFlow?, looks? }`. Options are real radio inputs (arrow keys move the choice); Escape closes the popover and focus returns to the button |
+| `GrainMark.tsx` | `GrainMark` | `{ direction: along \| across, figure, label, stacked? }`, or `{ direction, legend: true }` for a sheet's legend |
+| `SourceMark.tsx` | `SourceMark` | `{ source: 'parameter', parameter }` or `{ source: 'typed' }`; the words are the README's |
+| `MissingValue.tsx` | `MissingValue`, `PaperMissingValue` | `MissingValue { word, reason, fix?: { label, onClick } }`; `PaperMissingValue { word, reason }` or `{ word, inline: true }` |
+| `Sheet.tsx` | `Sheet`, `SheetHead` | `Sheet { head, facts?, children (the paper tables), legend, titleBlock }`; `SheetHead { document, design, code, revision, sheet, draft? (the draft mark's sentence) }` |
+| `TitleBlock.tsx` | `TitleBlock` | The ten fields as props, so their order cannot change: `design, code, revision, sheet, document, status: { draft: true, incomplete } \| { draft: false, word }, issued, author, units, tolerance` |
+| `DraftMark.tsx` | `DraftMark` | `{ children: the sentence }` |
+| `TickBox.tsx` | `TickBox` | `{ crossed?, label? }` (no label only in a legend) |
+| `WritingLine.tsx` | `WritingLines` | `{ count: 1 \| 2 \| 3 }` |
+| `Legend.tsx` | `Legend` | `{ marks: { tick, crossed, grain }, modelFile, importedAt }`; the sentences are the preview's |
+| `PaperTable.tsx` | `PaperTableHeader`, `PaperTable` | `PaperTableHeader { columns }` (the sheet's one visible header row); `PaperTable { caption, columns: { label, widthPercent, numeric? }[], children (TableRows of Cells) }` |
+
 ## Styles and fonts
 
 An app imports `@crafter/ui/styles.css` once at its entry. The snapshot's files are used in place, not copied: `tokens.css` loads IBM Plex from `design-system/fonts/` by relative `url()`, and Vite emits those files with the build. Nothing is fetched from outside at run time.
@@ -76,6 +95,7 @@ Every run checks that the snapshot agrees with itself: `tokens.css` is what `tok
 What the tests pin:
 
 - **Tokens.** `scripts/tokens.ts` turns `tokens.json` into `tokens.css` and into the type block. The tests require byte-for-byte equality with the snapshot's `tokens.css` and with the `:root` block of `--type-` properties in `bundle.css`, with no normalisation, and a `cr-t-` class for every style.
+- **Marks, grain swatches, wood pictograms.** `src/marks.test.tsx` requires each `Mark` (with and without a label) to equal `Crafter.mark(name, label)`, each `GrainSwatch` at 48 and 64 to equal `Crafter.grain(name, width)`, each grain drawing to equal its file, and each `WoodSlot` to equal the preview's `[data-icon=wood-…]` filled by `Crafter.icon`. The generated modules' freshness is checked with the others.
 - **Icons.** The test requires `generated/icons.tsx` to equal the generator's output for the current folder, and every `Icon` at 16, 20 and 24 to be the same markup as `Crafter.icon(name, size)` from the snapshot's `bundle.js`. Generation refuses an SVG whose root element differs from the one all 50 share, or that uses a colour other than `espresso`. An unknown icon name is a type error.
 
 ## "Same markup" as a preview
@@ -102,7 +122,7 @@ Variants the READMEs describe but the preview does not show (quiet with an icon,
 
 ## The literal-value check
 
-`src/literals.test.ts` fails on a literal colour or pixel size in `packages/ui/src` and `apps/web/src` (guidelines 10.3). It scans `.ts`, `.tsx` and `.css` files, except test files. The snapshot is outside the scanned folders. `src/previews.tsx` is scanned: its layout values are written with tokens.
+`src/literals.test.ts` fails on a literal colour or pixel size in `packages/ui/src` and `apps/web/src` (guidelines 10.3). It scans `.ts`, `.tsx` and `.css` files, except test files and `src/generated/grains.tsx`: the grain swatches are pictures of each wood in its own colours, which have no tokens, and their own test pins them to the snapshot. The snapshot is outside the scanned folders. `src/previews.tsx` is scanned: its layout values are written with tokens.
 
 The rule (`scripts/literals.ts`):
 
@@ -122,7 +142,8 @@ Known blind spots:
 
 ## Not ported, and not tested
 
-- **Not ported:** Chip, Slider and Toggle (no V1 screen uses one); Cover, DosAndDonts and WoodTypes (pages of the brand book, not controls). `src/previews.tsx` lists each with its reason.
+- **Not ported:** Chip, Slider and Toggle (no V1 screen uses one); Cover, DosAndDonts and WoodTypes (pages of the brand book, not controls). `src/previews.tsx` lists each with its reason. The 3D canvas stays in `apps/web`; `apps/web/src/viewer/colours.ts` does not yet read its paints through `readViewerColours`.
+- **Not in any preview, so not compared:** the viewer's `note`, extra tools and a frame without "Clear selection"; the title block's released status and its "Incomplete" caption (taken from the accepted cut-list design); a legend without some marks; a material label with no pictogram outside a paper caption; the material picker open inside its field (the preview shows the popover alone). The working picker and the dialog are exercised in the browser (`e2e/ui.spec.ts`).
 - **Tooltip** is the face only. The snapshot gives no position or show-and-hide rule for it, so placing it beside its button on hover and focus is left to the screen.
 - **Tabs** are each a Tab stop; arrow-key movement between them (the ARIA tabs pattern) is not wired.
 - **Dialog** has no narrow form: the README's "give a short one a smaller `max-width`" has no class or token. Its behaviour (focus start, trap, Escape, return of focus) is tested in the browser only (`e2e/ui.spec.ts`), as this package has no DOM library.
@@ -133,6 +154,11 @@ Known blind spots:
 
 - **Badge.** The brand book's Statuses table now allows `revision` on a neutral badge ("Geometry changed", the one accepted exception); the Panel preview uses it. `Badge`'s type allowed only `unlock`; it now allows both. Its markup is unchanged.
 - **Shell.** Its preview's header is not inside a `.cr-stage`, unlike every other preview; the specimen rule takes elements directly in `<body>` for this.
+- **Sheet head.** The DraftMark preview draws the sheet head as `<div class="cr-sheet-head">` with a `<p class="cr-t-title">`; the Sheet preview draws it as `<header class="cr-sheet-head">` with an `<h1>`. `SheetHead` follows the Sheet preview; the DraftMark specimen is written out by hand. Both previews give the head's `cr-val` an inline `gap:var(--space-1)` that no class provides; `SheetHead` sets the same inline.
+- **PaperTable.** Its README says the first table on a sheet shows the header row; both its preview and the Sheet preview put the one visible header row in a table of its own (`aria-hidden`, a head only) and every material's table is quiet. The port follows the previews: `PaperTableHeader`, then `PaperTable`s.
+- **MissingValue on paper.** The README sets the word in `body-strong`; the preview's inline form (`cr-missing-paper-inline`) sets it in `body` and has no reason. The port follows the preview.
+- **PartPreview.** The no-geometry form is aligned to the start by an inline `justify-content:flex-start` in the preview, not by a class; `PartPreview` sets the same inline.
+- **MaterialPicker.** The preview draws the popover in the flow with an inline `position:static`; `MaterialPopover`'s `inFlow` does the same, for specimens only.
 - **Dialog.** The preview pads each contained scrim inline (`padding:var(--space-5)`), not by a class; `Dialog`'s `contained` form, which is for specimens only, applies the same padding so the dialog sits as in the preview.
 
 ## Gaps in the snapshot

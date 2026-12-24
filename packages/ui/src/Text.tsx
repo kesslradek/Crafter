@@ -25,7 +25,7 @@ export const cx = (...names: readonly (string | false | undefined)[]): string =>
 
 export const typeClass = (style: TypeStyle): string => `cr-t-${style}`;
 
-export type TextElement = 'span' | 'p' | 'h1' | 'h2' | 'h3' | 'h4' | 'div';
+export type TextElement = 'span' | 'p' | 'h1' | 'h2' | 'h3' | 'h4' | 'div' | 'legend';
 
 export type TextProps = {
   /** The type style: `cr-t-<style>`. */

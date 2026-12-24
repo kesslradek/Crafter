@@ -47,9 +47,11 @@ export const scannedRoots: readonly string[] = ['packages/ui/src', 'apps/web/src
 
 /**
  * Files that hold literal values by design, each checked against the snapshot by its own
- * test. None today: the type styles now come from the snapshot's bundle.css.
+ * test. The grain swatches are pictures of each wood in its own colours, not interface
+ * colours, so they have no tokens; `src/marks.test.tsx` pins every drawing to its file in
+ * `assets/Grain/` and to `Crafter.grain()`.
  */
-export const exemptFiles: readonly string[] = [];
+export const exemptFiles: readonly string[] = ['packages/ui/src/generated/grains.tsx'];
 
 /** Whether a file (path relative to the repository root, `/` separated) is scanned. */
 export function isScanned(path: string): boolean {

@@ -54,11 +54,14 @@
 }
 
 /* Each side of a comparison. A specimen wider than its column (a table, a printed sheet)
-   scrolls inside it, as it does inside the preview's own frame. */
+   scrolls inside it, as it does inside the preview's own frame. Positioned, so that what
+   is positioned inside a specimen (cr-sr-only labels) scrolls with it instead of widening
+   the page. */
 .dev-column {
   min-width: 0;
 }
 .dev-specimens {
+  position: relative;
   overflow-x: auto;
 }
 
@@ -81,4 +84,10 @@
   display: flex;
   align-items: center;
   gap: var(--space-4);
+}
+/* The working picker: its popover opens below it, over what follows. */
+.dev-trial-picker {
+  width: var(--width-list-max);
+  max-width: 100%;
+  padding-bottom: calc(var(--space-7) * 6);
 }

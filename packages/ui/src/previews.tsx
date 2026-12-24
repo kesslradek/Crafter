@@ -26,6 +26,7 @@ import { SegmentedControl } from './SegmentedControl.tsx';
 import { Select } from './Select.tsx';
 import { LinkTabs, Tabs } from './Tabs.tsx';
 import { Shell } from './Shell.tsx';
+import { paperPreviews, viewerPreviews } from './previews-b.tsx';
 import { badgePreviewRows, buttonPreviewRows } from './specimens.ts';
 import {
   Cell,
@@ -55,7 +56,7 @@ export type PreviewRow =
     }
   | { readonly kind: 'bare'; readonly item: ReactElement };
 
-export type PreviewGroup = 'Controls' | 'Layout and messages' | 'Viewer' | 'Paper';
+export type PreviewGroup = 'Controls' | 'Layout and messages' | 'Viewer and part panel' | 'Paper';
 
 export type PreviewSpecimen = {
   /** The folder under design-system/components/. */
@@ -797,6 +798,13 @@ export const controlPreviews: readonly PreviewSpecimen[] = [
   },
 ];
 
+/** Every ported preview's specimens, in the order the test page shows them. */
+export const allPreviews: readonly PreviewSpecimen[] = [
+  ...controlPreviews,
+  ...viewerPreviews,
+  ...paperPreviews,
+];
+
 /**
  * The snapshot's component folders that have no React twin yet, and why. A test requires
  * every folder to be either in a specimen list above or here.
@@ -808,19 +816,6 @@ export const notPortedReasons: Readonly<Record<string, string>> = {
   Slider: 'No V1 screen uses a slider.',
   Toggle: 'No V1 screen uses a toggle.',
   WoodTypes: 'The wood reference table of the brand book, not a control.',
-  Viewer: 'Batch B.',
-  PartPreview: 'Batch B.',
-  MaterialPicker: 'Batch B.',
-  GrainMark: 'Batch B.',
-  SourceMark: 'Batch B.',
-  MissingValue: 'Batch B.',
-  Sheet: 'Batch B.',
-  TitleBlock: 'Batch B.',
-  DraftMark: 'Batch B.',
-  TickBox: 'Batch B.',
-  WritingLine: 'Batch B.',
-  Legend: 'Batch B.',
-  PaperTable: 'Batch B.',
 };
 
 export const notPorted: readonly string[] = Object.keys(notPortedReasons);

@@ -10,14 +10,11 @@ import { attr, canonical, isElement, parseMarkup } from '../scripts/markup.ts';
 import { loadReference } from '../scripts/reference.ts';
 import { Badge } from './Badge.tsx';
 import { Button } from './Button.tsx';
-import { controlPreviews, notPorted } from './previews.tsx';
+import { allPreviews, notPorted } from './previews.tsx';
 import { everyButton } from './specimens.ts';
 
 const componentsDir = join(snapshotDir, 'components');
 const reference = loadReference(readText(join(componentsDir, 'bundle.js')));
-
-/** Every specimen list, by component, in the order the test page shows them. */
-const allPreviews = [...controlPreviews];
 
 describe('every ported preview', () => {
   test.each(allPreviews.map((p) => [p.component, p] as const))(

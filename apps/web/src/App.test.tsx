@@ -1,4 +1,4 @@
-import { controlPreviews } from '@crafter/ui/previews';
+import { allPreviews } from '@crafter/ui/previews';
 import { badgePreviewRows, buttonPreviewRows, everyButton } from '@crafter/ui/specimens';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, test } from 'vitest';
@@ -36,12 +36,12 @@ describe('the component test page', () => {
   const count = (text: string, needle: string) => text.split(needle).length - 1;
 
   test('has a section, an index entry and a preview frame for every ported component', () => {
-    for (const { component } of controlPreviews) {
+    for (const { component } of allPreviews) {
       expect(html, component).toContain(`href="#ui-${component}"`);
       expect(section(component), component).toContain(`data-specimens="${component}"`);
       expect(count(section(component), '<iframe'), component).toBe(1);
     }
-    expect(count(html, '<iframe')).toBe(controlPreviews.length);
+    expect(count(html, '<iframe')).toBe(allPreviews.length);
   });
 
   test('shows every Button from the preview and every combination', () => {

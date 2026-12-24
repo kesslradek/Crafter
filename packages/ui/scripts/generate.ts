@@ -14,7 +14,8 @@
 
 import { existsSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { iconsModule, woodsModule, type IconFile } from './icons.ts';
+import { grainsModule, iconsModule, marksModule, woodsModule, type IconFile } from './icons.ts';
+import { loadReference } from './reference.ts';
 import { bundleTypeBlock, readTokens, tokensCss, typeBlock } from './tokens.ts';
 
 export const packageDir = join(import.meta.dirname, '..');
@@ -23,6 +24,7 @@ export const snapshotDir = join(packageDir, 'design-system');
 export const generatedDir = join(packageDir, 'src', 'generated');
 const iconsDir = join(snapshotDir, 'assets', 'Icons');
 const woodDir = join(snapshotDir, 'assets', 'Wood');
+const grainDir = join(snapshotDir, 'assets', 'Grain');
 
 export const readText = (path: string): string => readFileSync(path, 'utf8');
 
@@ -36,6 +38,10 @@ function readSvgFiles(dir: string): IconFile[] {
 export const readIconFiles = (): IconFile[] => readSvgFiles(iconsDir);
 /** The wood pictograms, `assets/Wood/<species>.svg`, named by species. */
 export const readWoodFiles = (): IconFile[] => readSvgFiles(woodDir);
+/** The grain swatches, `assets/Grain/<species>.svg`. */
+export const readGrainFiles = (): IconFile[] => readSvgFiles(grainDir);
+/** The snapshot's own bundle.js, run in isolation. */
+export const snapshotReference = () => loadReference(readText(join(snapshotDir, 'components', 'bundle.js')));
 
 const isStringList = (value: unknown): value is string[] =>
   Array.isArray(value) && value.every((n) => typeof n === 'string');
@@ -81,6 +87,11 @@ export function expectedFiles(): { path: string; content: string }[] {
   return [
     { path: join(generatedDir, 'icons.tsx'), content: iconsModule(readIconFiles(), readIconOrder()) },
     { path: join(generatedDir, 'woods.tsx'), content: woodsModule(readWoodFiles(), manifestOrder('Wood')) },
+    {
+      path: join(generatedDir, 'grains.tsx'),
+      content: grainsModule(readGrainFiles(), manifestOrder('Grain')),
+    },
+    { path: join(generatedDir, 'marks.tsx'), content: marksModule(snapshotReference().marks) },
   ];
 }
 

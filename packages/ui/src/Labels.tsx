@@ -41,13 +41,14 @@ export function LayerLabel({ layer, name }: { layer: Layer; name: string }) {
 }
 
 /**
- * Names a material inline (`cr-mat`): the wood's pictogram at 20, then its name and what
- * follows it (its thickness, a count), as type-styled text.
+ * Names a material inline (`cr-mat`): a wood's pictogram at 20, then its name and what
+ * follows it (its thickness, a count), as type-styled text. A material that is not a wood
+ * has no pictogram.
  */
-export function MaterialLabel({ wood, children }: { wood: WoodName; children: ReactNode }) {
+export function MaterialLabel({ wood, children }: { wood?: WoodName; children: ReactNode }) {
   return (
     <span className="cr-mat">
-      <WoodSlot wood={wood} />
+      {wood === undefined ? null : <WoodSlot wood={wood} />}
       {children}
     </span>
   );

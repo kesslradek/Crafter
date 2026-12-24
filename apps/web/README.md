@@ -57,7 +57,7 @@ pnpm --filter @crafter/web preview   # serves the build at http://127.0.0.1:4173
 
 `/dev/ui` shows, for every ported component, the design system's own preview (left, run by `bundle.js` in its own document) next to the same rows rendered by the React components (right, from `@crafter/ui/previews`). The rows on the right are the ones `packages/ui/src/preview.test.tsx` compares with the preview's markup; the browser test compares their computed styles. An index at the top links to each component, grouped; a last section lists what is not ported and why.
 
-Below Button are the combinations its preview does not show. Below Dialog is a real dialog over the page ("Open the dialog") to try its focus trap, Escape and the return of focus.
+Below Button are the combinations its preview does not show. Below Dialog is a real dialog over the page ("Open the dialog") to try its focus trap, Escape and the return of focus; below MaterialPicker, a working picker. The printed sheet is shown at its paper size (A4 landscape at 96 dpi) and scrolls sideways inside its column.
 
 At desk width the two columns sit side by side; when the page is narrower than about 480 px they stack. A specimen wider than its column scrolls inside it.
 
@@ -80,7 +80,7 @@ The config starts its own pair: the Crafter server with `CRAFTER_DEV_ROUTES=1` o
 | File | What it checks |
 | --- | --- |
 | `e2e/viewer.spec.ts` | `/dev/viewer`: the scene holds exactly 28 meshes named `P-001` to `P-028`; a real mouse click on P-001 and on P-007, each at a point where that part is visible, selects it, shows its size and colours it `part-selected`; the readout uses the `code` and `dimension` type styles; Tab never lands on the canvas and reaches the clear button; clicking empty space clears the selection; every request went to 127.0.0.1. It prints a frame time while orbiting with the mouse (spike S5) |
-| `e2e/ui.spec.ts` | `/dev/ui`: for every ported component, every element of every specimen and its twin in the preview frame agree on colour, background colour, border (width, style and colour of each side, and radius), font family, size and weight, height and padding; a property the preview sets inline on an element is not compared there, nor a border colour where both borders are `none`. Also: the dialog over the page takes focus, traps Tab and Shift+Tab, closes on Escape and gives focus back to its opener |
+| `e2e/ui.spec.ts` | `/dev/ui`: for every ported component, every element of every specimen and its twin in the preview frame agree on colour, background colour, border (width, style and colour of each side, and radius), font family, size and weight, height and padding; a property the preview sets inline on an element is not compared there, nor a border colour where both borders are `none`. Also: the dialog over the page takes focus, traps Tab and Shift+Tab, closes on Escape and gives focus back to its opener; the working material picker opens, moves between woods with the arrow keys and closes on Escape with focus back on its button |
 | `e2e/phone.spec.ts` | Both pages at 390 × 844 with touch: no horizontal scrolling; a tap selects a part |
 
 **The probe.** `/dev/viewer` mounts `window.crafterViewerProbe` (`src/viewer/probe.tsx`): part names, mesh count, a screen point where a named part is the first hit (found by raycasting the part's own triangles, so no pixel position is written in a test), a point that hits nothing, a part's fill colour, and a frame log. It only reads the scene.

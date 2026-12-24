@@ -4,19 +4,21 @@
 // e2e/ui.spec.ts by computed style.
 
 import './ui-test-page.css';
-import { Button, Dialog, type ButtonVariant } from '@crafter/ui';
 import {
-  controlPreviews,
-  notPortedReasons,
-  type PreviewRow,
-  type PreviewSpecimen,
-} from '@crafter/ui/previews';
+  Button,
+  Dialog,
+  MaterialPicker,
+  type ButtonVariant,
+  type MaterialOption,
+  type WoodName,
+} from '@crafter/ui';
+import { allPreviews, notPortedReasons, type PreviewRow, type PreviewSpecimen } from '@crafter/ui/previews';
 import { buttonVariants, everyButton } from '@crafter/ui/specimens';
 import { useState } from 'react';
 import { PreviewFrame } from './PreviewFrame.tsx';
 import { previewHtml } from './previewHtml.ts';
 
-const specimens: readonly PreviewSpecimen[] = [...controlPreviews];
+const specimens: readonly PreviewSpecimen[] = allPreviews;
 const groups = [...new Set(specimens.map((s) => s.group))];
 
 const variantName = (variant: ButtonVariant): string => {
@@ -135,6 +137,47 @@ function DialogTrial() {
   );
 }
 
+const trialWoods: readonly MaterialOption[] = [
+  { wood: 'oak', name: 'Oak, European', facts: '680 kg/m³ · 5.0 kN' },
+  { wood: 'ash', name: 'Ash, European', facts: '680 kg/m³ · 6.6 kN' },
+  { wood: 'walnut', name: 'Walnut, European', facts: '640 kg/m³ · 5.4 kN' },
+];
+
+/** A working material picker, to choose a wood by mouse or keyboard, by hand and in e2e/ui.spec.ts. */
+function MaterialPickerTrial() {
+  const [open, setOpen] = useState(false);
+  const [wood, setWood] = useState<WoodName | undefined>(undefined);
+  const [search, setSearch] = useState('');
+  const shown = trialWoods.filter((w) => w.name.toLowerCase().includes(search.trim().toLowerCase()));
+  return (
+    <div className="dev-trial-picker">
+      <MaterialPicker
+        label="Material of the trial part"
+        value={trialWoods.find((w) => w.wood === wood)}
+        ids={{ label: 'trial-mp-label', value: 'trial-mp-value' }}
+        open={open}
+        onToggle={() => {
+          setOpen(!open);
+        }}
+        onOpenChange={setOpen}
+        popover={{
+          search: {
+            label: 'Find a material',
+            placeholder: 'Name, Latin or Czech',
+            value: search,
+            onChange: setSearch,
+          },
+          legend: `Woods · ${shown.length}`,
+          name: 'trial-mp',
+          options: shown,
+          value: wood,
+          onChange: setWood,
+        }}
+      />
+    </div>
+  );
+}
+
 export function UiTestPage() {
   return (
     <main className="dev-page">
@@ -185,6 +228,15 @@ export function UiTestPage() {
                 returns to the button.
               </p>
               <DialogTrial />
+            </>
+          ) : null}
+          {specimen.component === 'MaterialPicker' ? (
+            <>
+              <h3 className="dev-subheading cr-t-label">Working</h3>
+              <p className="dev-intro">
+                Not in the preview. Open it, move between woods with the arrow keys, close it with Escape.
+              </p>
+              <MaterialPickerTrial />
             </>
           ) : null}
         </section>

@@ -92,7 +92,7 @@ test('every ported component: each React specimen computes the same styles as it
   const components = await page
     .locator('[data-specimens]')
     .evaluateAll((els) => els.map((el) => el.getAttribute('data-specimens') ?? ''));
-  expect(components.length).toBeGreaterThanOrEqual(20);
+  expect(components.length).toBeGreaterThanOrEqual(33);
 
   const disagreements: string[] = [];
   const counts: string[] = [];
@@ -183,4 +183,26 @@ test('the dialog over the page traps focus, closes on Escape and returns focus t
   await expect(dialog).toHaveCount(0);
   await expect(page.getByTestId('dialog-result')).toHaveText('Confirmed.');
   await expect(opener).toBeFocused();
+});
+
+test('the material picker opens, moves between woods with the arrow keys and closes on Escape', async ({
+  page,
+}) => {
+  await page.goto('/dev/ui');
+  const button = page.getByRole('button', { name: 'Material of the trial part None' });
+  await button.click();
+  await expect(button).toHaveAttribute('aria-expanded', 'true');
+  const popover = page
+    .getByRole('dialog', { name: 'Choose a material' })
+    .filter({ has: page.locator('input[name="trial-mp"]') });
+  await popover.getByRole('radio', { name: /Oak, European/ }).check();
+  await expect(page.getByRole('button', { name: 'Material of the trial part Oak, European' })).toBeVisible();
+  await page.keyboard.press('ArrowDown');
+  await expect(popover.getByRole('radio', { name: /Ash, European/ })).toBeChecked();
+  await expect(popover.getByRole('radio', { name: /Ash, European/ })).toBeFocused();
+  await page.keyboard.press('Escape');
+  await expect(popover).toHaveCount(0);
+  const chosen = page.getByRole('button', { name: 'Material of the trial part Ash, European' });
+  await expect(chosen).toBeFocused();
+  await expect(chosen).toHaveAttribute('aria-expanded', 'false');
 });
