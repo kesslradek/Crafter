@@ -31,6 +31,7 @@ import {
 import type { Context, Hono } from 'hono';
 import { bodyLimit } from 'hono/body-limit';
 import { z } from 'zod';
+import { readCutListPrint } from './cut-list-print.ts';
 import {
   attachModel,
   createDesign,
@@ -44,6 +45,7 @@ import { createMaterial, listMaterials } from './materials.ts';
 import {
   confirmIdenticalGroup,
   partsGlbPath,
+  readCutList,
   readDesignParts,
   readPartRecord,
   setGrainDirection,
@@ -129,6 +131,16 @@ export function registerDesignRoutes(app: Hono, options: DesignRouteOptions): vo
     if (!result.ok) return answerFailure(c, result);
     const bytes = await readFile(result.path);
     return c.body(new Uint8Array(bytes), 200, { 'Content-Type': glbMediaType, 'Cache-Control': 'no-store' });
+  });
+
+  app.get('/api/designs/:code/cut-list', validInput('param', designCodeParam), (c) => {
+    const result = readCutList(library, c.req.valid('param').code);
+    return result.ok ? c.json(result) : answerFailure(c, result);
+  });
+
+  app.get('/api/designs/:code/cut-list/print', validInput('param', designCodeParam), (c) => {
+    const result = readCutListPrint(library, c.req.valid('param').code, now());
+    return result.ok ? c.json(result) : answerFailure(c, result);
   });
 
   app.get('/api/materials', (c) => c.json(listMaterials(library)));

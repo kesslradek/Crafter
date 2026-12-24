@@ -15,6 +15,8 @@ import {
   authorResponseSchema,
   confirmIdenticalGroupResponseSchema,
   createMaterialResponseSchema,
+  cutListPrintResponseSchema,
+  cutListResponseSchema,
   designDetailSchema,
   designPartsResponseSchema,
   glbMediaType,
@@ -22,6 +24,7 @@ import {
   materialListSchema,
   partRecordResponseSchema,
   splitFromIdenticalGroupResponseSchema,
+  type CutList,
   type PartRecordResponse,
 } from '@crafter/schema/api';
 import { afterAll, describe, expect, test } from 'vitest';
@@ -125,6 +128,9 @@ const onPart = (app: RunningApp, name: string, partCode: string, body: object = 
   post(app, name, { designCode: 'HX-001', code: partCode, ...body });
 const recordOf = async (app: RunningApp, partCode: string): Promise<PartRecordResponse['part']> =>
   okAs(partRecordResponseSchema, await get(app, `/api/designs/HX-001/parts/${partCode}`)).part;
+const cutListOf = async (app: RunningApp): Promise<CutList> =>
+  okAs(cutListResponseSchema, await get(app, '/api/designs/HX-001/cut-list')).cutList;
+const rowsOf = (list: CutList) => list.groups.flatMap((g) => g.rows);
 const confirmGroup = (app: RunningApp, groupCodes: readonly string[]) =>
   post(app, 'confirmIdenticalGroup', { designCode: 'HX-001', codes: groupCodes });
 
@@ -437,6 +443,7 @@ describe.skipIf(skipFreecad)('the part record (V1.9)', { timeout: freecadTimeout
       body: { reason: 'part-is-follower' },
     });
     expect(refusal(await confirmGroup(app, ['P-004', 'P-001']))).toMatchObject({ status: 409 });
+    expect(rowsOf(await cutListOf(app)).find((r) => r.leaderCode === 'P-002')?.quantity).toBe(5);
 
     // P-004 leaves with a copy of P-002's record, without the rough size, and stands alone.
     const split = okAs(
@@ -554,7 +561,7 @@ describe.skipIf(skipFreecad)('the part record (V1.9)', { timeout: freecadTimeout
         body: { reason: 'revision-not-draft' },
       });
     }
-    expect(refusal(await get(app, '/api/designs/HX-001/parts'))).toMatchObject({
+    expect(refusal(await get(app, '/api/designs/HX-001/cut-list'))).toMatchObject({
       status: 409,
       body: { reason: 'revision-not-draft' },
     });
@@ -583,7 +590,172 @@ describe.skipIf(skipFreecad)('the part record (V1.9)', { timeout: freecadTimeout
   });
 });
 
-describe.skipIf(skipFreecad)('grain choices across imports (V1.9)', { timeout: freecadTimeoutMs }, () => {
+describe.skipIf(skipFreecad)('the cut list of the hex pendant (V1.10)', { timeout: freecadTimeoutMs }, () => {
+  /** The owner's edits, as commands. */
+  async function recordHexPendant(app: RunningApp): Promise<void> {
+    for (const group of [codes(2, 6), codes(8, 13), codes(14, 19), codes(22, 24), codes(25, 27)]) {
+      okAs(confirmIdenticalGroupResponseSchema, await confirmGroup(app, group));
+    }
+    const material = async (name: string) =>
+      okAs(createMaterialResponseSchema, await post(app, 'createMaterial', { name })).material.code;
+    const aluminium = await material('Aluminium, anodised');
+    const polycarbonate = await material('Opal polycarbonate');
+    const strip = await material('24 V LED strip, 2700 K');
+    const rope = await material('Stainless steel wire rope');
+    const cable = await material('2-core cable, 24 V side');
+    for (const [partCode, materialCode] of [
+      ['P-008', aluminium],
+      ['P-014', polycarbonate],
+      ['P-020', strip],
+      ['P-022', rope],
+      ['P-028', cable],
+    ] as const) {
+      okAs(partRecordResponseSchema, await onPart(app, 'setPartMaterial', partCode, { materialCode }));
+    }
+    okAs(partRecordResponseSchema, await onPart(app, 'setPartKind', 'P-025', { kind: 'bought' }));
+  }
+
+  test('five segments one row of 5, the sixth apart as same size, other shape; canopy and strip incomplete until chosen', async () => {
+    const app = await hexDesign();
+    await recordHexPendant(app);
+    const list = await cutListOf(app);
+    const rows = rowsOf(list);
+    const row = (leader: string) => rows.find((r) => r.leaderCode === leader);
+
+    expect(row('P-002')).toMatchObject({
+      quantity: 5,
+      codesLabel: { kind: 'range', firstCode: 'P-002', lastCode: 'P-006' },
+      sameSizeOtherShapeAs: [],
+      isComplete: true,
+    });
+    expect(row('P-001')).toMatchObject({
+      quantity: 1,
+      sameSizeOtherShapeAs: [
+        { leaderCode: 'P-002', codesLabel: { kind: 'range', firstCode: 'P-002', lastCode: 'P-006' } },
+      ],
+      isComplete: true,
+    });
+    for (const leader of ['P-001', 'P-002']) {
+      const d = row(leader)?.dimensions;
+      if (d?.kind !== 'measured') throw new Error(`${leader}: ${JSON.stringify(d)}`);
+      expect([d.thicknessMm, d.widthMm, Math.round(d.lengthMm * 10) / 10, d.lengthAlong]).toEqual([
+        45,
+        60,
+        473.4,
+        'grain',
+      ]);
+    }
+    // 230.9 against 200 mm fails the twice rule: the canopy waits for its grain.
+    expect(row('P-007')).toMatchObject({
+      dimensions: { kind: 'unordered' },
+      grain: { state: 'to-choose' },
+      missing: ['grain-not-chosen'],
+    });
+    // The LED strip: made (D13), its box no size, no length until one is chosen.
+    expect(row('P-020')).toMatchObject({ dimensions: { kind: 'no-length' }, missing: ['no-length'] });
+    expect(list.listReasons).toEqual(['moisture-content-not-set']);
+
+    // Rows plus parts not on the list equal the 28 parts (D13).
+    expect(list.counts).toEqual({
+      partCount: 28,
+      onListPartCount: 24,
+      notOnListPartCount: 4,
+      rowCount: 8,
+      incompleteRowCount: 2,
+    });
+    expect(
+      rows.reduce((sum, r) => sum + r.quantity, 0) + list.notOnList.reduce((sum, n) => sum + n.quantity, 0),
+    ).toBe(28);
+    expect(list.notOnList.map((n) => [n.codesLabel, n.kind])).toEqual([
+      [{ kind: 'single', code: 'P-021' }, 'bought'],
+      [{ kind: 'range', firstCode: 'P-025', lastCode: 'P-027' }, 'bought'],
+    ]);
+    // Woods first, thickest first; then the other materials by name.
+    expect(
+      list.groups.map((g) =>
+        g.heading.kind === 'wood'
+          ? `${g.heading.material.code} ${g.heading.thicknessMm}`
+          : g.heading.kind === 'material'
+            ? g.heading.material.name
+            : 'none',
+      ),
+    ).toEqual([
+      'oak 45',
+      'oak 30',
+      '2-core cable, 24 V side',
+      '24 V LED strip, 2700 K',
+      'Aluminium, anodised',
+      'Opal polycarbonate',
+      'Stainless steel wire rope',
+    ]);
+
+    // The owner chooses: the canopy's grain along 230.9 mm, the strip's length from led_len, 9 %.
+    const canopy = await recordOf(app, 'P-007');
+    const longest = canopy.fromModel?.finishedSize?.axes[2];
+    if (longest === undefined) throw new Error('no canopy axes');
+    okAs(partRecordResponseSchema, await onPart(app, 'setGrainDirection', 'P-007', { direction: longest }));
+    okAs(
+      partRecordResponseSchema,
+      await onPart(app, 'setLengthSource', 'P-020', {
+        source: { kind: 'parameter', parameterName: 'led_len' },
+      }),
+    );
+    okAs(
+      designDetailSchema,
+      await post(app, 'updateDesignDetails', {
+        designCode: 'HX-001',
+        intendedUse: null,
+        roomConditions: null,
+        targetMoistureContentPct: 9,
+      }),
+    );
+    const complete = await cutListOf(app);
+    expect(complete.isComplete).toBe(true);
+    const strip = rowsOf(complete).find((r) => r.leaderCode === 'P-020');
+    expect(strip?.dimensions).toMatchObject({
+      kind: 'length-only',
+      source: 'parameter',
+      parameterName: 'led_len',
+    });
+    expect(strip?.dimensions.kind === 'length-only' && Math.round(strip.dimensions.lengthMm * 10) / 10).toBe(
+      2068.1,
+    );
+    expect(rowsOf(complete).find((r) => r.leaderCode === 'P-007')?.dimensions).toMatchObject({
+      kind: 'measured',
+      thicknessMm: 30,
+      widthMm: 200,
+      lengthAlong: 'grain',
+    });
+
+    // The print data: the title block, the issue time made by the server now.
+    okAs(authorResponseSchema, await post(app, 'setAuthor', { name: 'Radek' }));
+    const print = okAs(cutListPrintResponseSchema, await get(app, '/api/designs/HX-001/cut-list/print'));
+    expect(print.titleBlock).toEqual({
+      document: 'Cut list',
+      designCode: 'HX-001',
+      designName: 'Hex pendant',
+      revisionNumber: 1,
+      revisionStatus: 'draft',
+      isDraft: true,
+      issuedAt: print.titleBlock.issuedAt,
+      author: 'Radek',
+      units: 'mm',
+      modelFileName: 'model.FCStd',
+      isIncomplete: false,
+      rowCount: 8,
+      incompleteRowCount: 0,
+    });
+    expect(Math.abs(Date.parse(print.titleBlock.issuedAt) - Date.now())).toBeLessThan(60_000);
+    expect(print.cutList).toEqual(complete);
+  });
+
+  test('an incomplete list prints, saying so (D18)', async () => {
+    const app = await hexDesign();
+    const print = okAs(cutListPrintResponseSchema, await get(app, '/api/designs/HX-001/cut-list/print'));
+    expect(print.titleBlock).toMatchObject({ author: null, isIncomplete: true });
+    expect(print.titleBlock.incompleteRowCount).toBeGreaterThan(0);
+  });
+
   test('a grain choice survives an import with ring_af changed; a tilted cable must be chosen again', async () => {
     const app = await hexDesign();
     // P-002's grain chosen along its long size; a suspension cable taken as an oak dowel, its grain
