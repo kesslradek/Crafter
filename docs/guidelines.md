@@ -2,7 +2,7 @@
 
 Version 1, 24 December 2026. Owner: Radek.
 
-Amended 24 December 2026 after the first session on the owner's Mac: FreeCAD version, library versions and install policy (section 3), repository layout (section 9), erasable syntax (section 10.2), definition of done and subagents (sections 10.6, 10.7), status of S1 (section 13). `eslint-plugin-react-hooks` added to the stack (section 3). Data model brought in line with the first migration (sections 6.1, 6.2, 8 rule 4, 10.4). The `import` job as built, fingerprints, the unlinked-solid rule and S2 closed (sections 6.4, 7.2, 7.4, 12, 13). Natural pieces, the owner's FreeCAD experience and the scope of V1 (sections 7.1, 14). Browser tests on the installed Chrome, the API contract's home, and a first number for S5 (sections 3, 9, 13). V1 decisions: one solid per piece, `stamp` sets or clears, no permanent dismissal, suggested reassignment, code order (sections 7.1 to 7.4, 14). The stamp as built, interface data in a headless save, and S6 partly answered (sections 7.3, 12, 13). What counts as a part, PartDesign bodies, and unsupported objects (sections 7.1, 7.4, 12). Designs, stored part geometry, adopting, and the URL convention (sections 6.2, 7.4, 8). How a stamping command keeps the model and the plan from disagreeing silently, and when the plan takes note of a change (sections 5.2, 7.3, 7.4). The part's record as built: grain direction, length source, identical groups, the owner's materials, unlinked solids in the 3D file (sections 2, 6.2, 6.4, 7.2). Amended again the same day after spike S1 (`docs/spikes/S1-bridge-on-macos.md`): FreeCAD path resolution, settings isolation and the stdout rule (section 7.2), behaviour observed on macOS with FreeCAD 26.3.0 (section 12), S1 closed (section 13). A second number for S5, from the 79-part wave shelf (section 13).
+Amended 24 December 2026 after the first session on the owner's Mac: FreeCAD version, library versions and install policy (section 3), repository layout (section 9), erasable syntax (section 10.2), definition of done and subagents (sections 10.6, 10.7), status of S1 (section 13). `eslint-plugin-react-hooks` added to the stack (section 3). Data model brought in line with the first migration (sections 6.1, 6.2, 8 rule 4, 10.4). The `import` job as built, fingerprints, the unlinked-solid rule and S2 closed (sections 6.4, 7.2, 7.4, 12, 13). Natural pieces, the owner's FreeCAD experience and the scope of V1 (sections 7.1, 14). Browser tests on the installed Chrome, the API contract's home, and a first number for S5 (sections 3, 9, 13). V1 decisions: one solid per piece, `stamp` sets or clears, no permanent dismissal, suggested reassignment, code order (sections 7.1 to 7.4, 14). The stamp as built, interface data in a headless save, and S6 partly answered (sections 7.3, 12, 13). What counts as a part, PartDesign bodies, and unsupported objects (sections 7.1, 7.4, 12). Designs, stored part geometry, adopting, and the URL convention (sections 6.2, 7.4, 8). How a stamping command keeps the model and the plan from disagreeing silently, and when the plan takes note of a change (sections 5.2, 7.3, 7.4). The part's record as built: grain direction, length source, identical groups, the owner's materials, unlinked solids in the 3D file (sections 2, 6.2, 6.4, 7.2). The screens as built: selection in the address, import times, the write dialog, the slice test (sections 3, 6.2, 7.3, 10.5). Amended again the same day after spike S1 (`docs/spikes/S1-bridge-on-macos.md`): FreeCAD path resolution, settings isolation and the stdout rule (section 7.2), behaviour observed on macOS with FreeCAD 26.3.0 (section 12), S1 closed (section 13). A second number for S5, from the 79-part wave shelf (section 13).
 
 This document fixes how Crafter is built: the stack, where each piece of data lives, who may change it, and the rules every change to the code must follow. It implements "Crafter: functional requirements" (FR-01 to FR-61) and uses the Crafter design system for everything visual.
 
@@ -54,7 +54,7 @@ Three rules hold the design together:
 | Database | SQLite through `better-sqlite3`, schema and migrations with Drizzle | See section 5 | JSON files as the store; PostgreSQL |
 | Client | React with Vite | You already build with it; best three.js integration | Server-rendered frameworks: nothing here needs them |
 | Server state | TanStack Query | Caching and invalidation after each command | Hand-written fetch state |
-| UI state | Zustand, for selection, layer visibility and camera only | Viewer, cut list and step list must share one selection (FR-55) | Redux |
+| UI state | Zustand, for selection, layer visibility and camera only | Viewer, cut list and step list must share one selection (FR-55). While a page is open the store is the selection; between pages and across a reload it travels in the address as `?part=` | Redux |
 | 3D | three.js via `@react-three/fiber` and `drei`; `three-mesh-bvh` for picking | Click-to-select, dimming, section planes and exploded view are all standard three.js | Parsing `.FCStd` in the browser as the main path |
 | Styling | CSS custom properties generated from the design system's `tokens.json`; components in `packages/ui` | The design system is the single source of look | Tailwind or any other CSS framework |
 | PDF | Print routes rendered to PDF by a Chromium-family browser driven by Playwright | One layout engine for screen and paper; title block on every sheet (FR-01) | PDF libraries that need a second layout |
@@ -190,7 +190,7 @@ Every part, joint, dimension, step, placeholder, note and symbol has one row her
 | Table | Holds |
 | --- | --- |
 | `design` | Code (`HX-001`: two to four capitals, a hyphen, three digits), name, intended use, room conditions (FR-02), and its folder relative to the library, named once at creation and never renamed. Target moisture content, `target_moisture_content_pct`, with no default |
-| `revision` | Number, status (`draft`, `released`, `superseded`), model hash, FreeCAD version, release date, snapshot hash. The model hash is set by attaching a model and confirmed by importing it; the FreeCAD version is empty until the model is imported |
+| `revision` | Number, status (`draft`, `released`, `superseded`), model hash, FreeCAD version, release date, snapshot hash. The model hash is set by attaching a model and confirmed by importing it; the FreeCAD version is empty until the model is imported. The time of its last import, `imported_at` |
 | `parameter` | Mirror of the FreeCAD Parameters sheet: name, value in `value_mm`, `value_deg` or `value_number`, comment, and the model hash it was read from, tied to the revision's current hash by a foreign key. Read-only cache, rebuilt on every import. |
 | `code_counter` | The highest number ever handed out per design and code prefix, so a code is never reused (section 6.3) |
 | `gate_result` | One row per release-gate check: status, who, when |
@@ -285,7 +285,7 @@ A command that stamps writes the database only in the transaction that records t
 
 New codes are handed out in the order of the list on the reconcile screen, which you can reorder before confirming; after the stamp a code is permanent.
 
-Crafter cannot tell whether the file is open in FreeCAD. The screen that changes parameters says so and asks you to reload the file in FreeCAD afterwards.
+Crafter cannot tell whether the file is open in FreeCAD. The screen that changes parameters says so and asks you to reload the file in FreeCAD afterwards. Before any command that writes the model file, the reconcile screen says what will be written, that a backup is kept and that the file should be closed in FreeCAD first; afterwards it says to reopen the file there.
 
 ### 7.4 Reconciling after an import (FR-61)
 
@@ -415,7 +415,7 @@ When there are several ways to add something, take the first that works:
 | Unit (Vitest) | Every function in `domain`: each gate check has a passing and a failing case | Every commit |
 | Bridge integration | Each job against `fixtures/hex-pendant`: 28 parts found, IDs match `.parts.json`, sizes within 0.1 mm, parameter change to 800 mm and back leaves the file valid | Any change in `bridge` or to the FreeCAD version |
 | API integration | Each command against a temporary library, including refusal on a released revision | Every commit |
-| End to end (Playwright) | Select a part in the viewer, cut list and a step and see it highlighted in all three; release a revision; open it on a phone-sized screen | Every merge |
+| End to end (Playwright) | Select a part in the viewer, cut list and a step and see it highlighted in all three; release a revision; open it on a phone-sized screen. Today: the whole usable slice from an empty library to a printed cut list, through the screens only (`e2e/slice.spec.ts`), which runs first so that it starts empty | Every merge |
 
 A bug fix starts with a test that fails.
 
