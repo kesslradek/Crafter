@@ -96,7 +96,14 @@ function standIn(parts: () => GeometryPart[]): ImportModel {
       summary: {
         geometryFile: 'geometry.json',
         glbFile: 'parts.glb',
-        glb: { nodeCount: 0, primitiveCount: 0, triangleCount: 0, byteCount: 4, jsonChunkByteCount: 0 },
+        glb: {
+          nodeCount: 0,
+          unlinkedNodeCount: 0,
+          primitiveCount: 0,
+          triangleCount: 0,
+          byteCount: 4,
+          jsonChunkByteCount: 0,
+        },
         modelSha256: geometry.model.sha256,
         partCount: geometry.parts.length,
         unlinkedCount: 0,

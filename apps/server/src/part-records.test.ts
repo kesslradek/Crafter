@@ -530,6 +530,23 @@ describe.skipIf(skipFreecad)('the part record (V1.9)', { timeout: freecadTimeout
     expect(response.headers.get('Content-Type')).toBe(glbMediaType);
     const read = readGlbJson(new Uint8Array(await response.arrayBuffer()));
     expect(read.ok && (read.gltf.nodes ?? []).map((n) => n.name)).toEqual(codes(1, 28));
+    // D24: a model with solids that have no ID: they are in the GLB, marked, and in the parts read.
+    expect((await command(app.app, 'createDesign', { code: 'PW-001', name: 'Pinwheel lamp' })).status).toBe(
+      200,
+    );
+    const pinwheel = path.join(fixturesFolder, 'pinwheel-lamp', 'pinwheel_lamp_test.FCStd');
+    expect((await attachRequest(app.app, 'PW-001', bytesOf(pinwheel))).status).toBe(200);
+    okAs(importModelResponseSchema, await post(app, 'importModel', { designCode: 'PW-001' }));
+    const pinwheelParts = okAs(designPartsResponseSchema, await get(app, '/api/designs/PW-001/parts'));
+    expect(pinwheelParts.parts).toEqual([]);
+    const solids = pinwheelParts.unlinkedSolids.map((u) => u.objectName);
+    expect(solids).toEqual(['Globe', 'Plank1', 'Plank2', 'Plank3', 'Plank4', 'StoneBase']);
+    const glb = readGlbJson(
+      new Uint8Array(await (await app.app.request('/api/designs/PW-001/parts.glb')).arrayBuffer()),
+    );
+    expect(glb.ok && (glb.gltf.nodes ?? []).map((n) => [n.name, n['extras']])).toEqual(
+      solids.map((objectName) => [`unlinked:${objectName}`, { crafter: { kind: 'unlinked', objectName } }]),
+    );
     expect((await command(app.app, 'createDesign', { code: 'ST-001', name: 'Starter' })).status).toBe(200);
     expect(refusal(await get(app, '/api/designs/ST-001/parts.glb'))).toMatchObject({
       status: 409,

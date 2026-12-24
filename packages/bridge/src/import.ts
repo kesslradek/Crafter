@@ -31,7 +31,10 @@ const importValueSchema = z.object({
   geometryFile: z.literal(geometryFileName),
   glbFile: z.literal(glbFileName),
   glb: z.object({
+    /** Part nodes, as `geometry.json`'s `mesh.nodeCount`. */
     nodeCount: z.number().int(),
+    /** Unlinked-solid nodes (roadmap V1 D24). */
+    unlinkedNodeCount: z.number().int(),
     primitiveCount: z.number().int(),
     triangleCount: z.number().int(),
     byteCount: z.number().int(),

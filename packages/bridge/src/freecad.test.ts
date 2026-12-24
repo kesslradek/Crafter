@@ -96,6 +96,11 @@ function byId(geometry: Geometry): Map<string, Part> {
 const ids = (from: number, to: number): string[] =>
   Array.from({ length: to - from + 1 }, (_, i) => `P-${String(from + i).padStart(3, '0')}`);
 
+/** The node's `extras.crafter.kind` (roadmap V1 D24): `part` or `unlinked`. */
+const kindOf = (node: NonNullable<Gltf['nodes']>[number]): unknown =>
+  z.object({ extras: z.object({ crafter: z.object({ kind: z.string() }) }) }).safeParse(node).data?.extras
+    .crafter.kind;
+
 async function readGlb(file: string) {
   const read = readGlbJson(new Uint8Array(await readFile(file)));
   if (!read.ok) throw new Error(`${file}: ${read.reason}: ${read.message}`);
@@ -256,10 +261,13 @@ describe.skipIf(skipFreecad)('FreeCAD bridge', { timeout: freecadTimeoutMs }, ()
       }
     });
 
-    test('parts.glb: exactly 28 nodes named P-001 to P-028, each with one mesh', async () => {
+    test('parts.glb: exactly 28 part nodes named P-001 to P-028, each with one mesh; no unlinked node', async () => {
       const read = await readGlb(path.join(out, 'parts.glb'));
       const nodes = read.gltf.nodes ?? [];
-      expect(nodes.map((n) => n.name)).toEqual(ids(1, 28));
+      expect(nodes.filter((n) => kindOf(n) === 'part').map((n) => n.name)).toEqual(ids(1, 28));
+      expect(nodes.filter((n) => kindOf(n) !== 'part')).toEqual([]);
+      for (const node of nodes)
+        expect(node['extras'], node.name).toEqual({ crafter: { kind: 'part', crafterId: node.name } });
       expect(read.gltf.scenes?.[0]?.nodes).toEqual(nodes.map((_, i) => i));
       for (const node of nodes) {
         const mesh = node.mesh === undefined ? undefined : read.gltf.meshes?.[node.mesh];
@@ -351,13 +359,39 @@ describe.skipIf(skipFreecad)('FreeCAD bridge', { timeout: freecadTimeoutMs }, ()
     });
   });
 
-  test('pinwheel lamp: no parts, six unlinked solids, a GLB with no part nodes', async () => {
+  test('pinwheel lamp: no parts, six unlinked solids, a GLB with no part nodes and six unlinked ones (D24)', async () => {
     const out = await outputDir();
     const geometry = await importOk(await copyOf(pinwheelLampPath), out);
     const read = await readGlb(path.join(out, 'parts.glb'));
-    expect(read.gltf.nodes ?? []).toEqual([]);
-    expect(read.bin).toBeNull();
+    const nodes = read.gltf.nodes ?? [];
+    expect(nodes.filter((n) => kindOf(n) === 'part')).toEqual([]);
     expect(geometry.mesh.nodeCount).toBe(0);
+    // The unlinked solids, after the parts, by object name, marked and carrying the object name.
+    expect(nodes.map((n) => [n.name, n['extras']])).toEqual(
+      geometry.unlinkedSolids.map((u) => [
+        `unlinked:${u.objectName}`,
+        { crafter: { kind: 'unlinked', objectName: u.objectName } },
+      ]),
+    );
+    expect(read.gltf.scenes?.[0]?.nodes).toEqual(nodes.map((_, i) => i));
+    // Same convention as the parts: the mesh box is the solid's box mapped, and it faces outwards.
+    for (const solid of geometry.unlinkedSolids) {
+      const name = `unlinked:${solid.objectName}`;
+      const box = solid.measures.axisAlignedBox;
+      const b = positionBounds(read.gltf, name);
+      expect(Math.abs((b.min[0] ?? 0) - box.minMm[0] / 1000), name).toBeLessThan(1e-4);
+      expect(Math.abs((b.max[1] ?? 0) - box.maxMm[2] / 1000), name).toBeLessThan(1e-4);
+      expect(Math.abs((b.min[2] ?? 0) + box.maxMm[1] / 1000), name).toBeLessThan(1e-4);
+      expect(Math.abs(meshVolume(read, name) / (solid.measures.volumeMm3 / 1e9) - 1), name).toBeLessThan(
+        0.002,
+      );
+    }
+    // Deterministic with unlinked nodes too.
+    const again = await outputDir();
+    await importOk(await copyOf(pinwheelLampPath), again);
+    expect(
+      (await readFile(path.join(again, 'parts.glb'))).equals(await readFile(path.join(out, 'parts.glb'))),
+    ).toBe(true);
     expect(geometry.parts).toEqual([]);
     expect(geometry.unlinkedSolids.map((u) => u.objectName)).toEqual([
       'Globe',
