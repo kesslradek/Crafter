@@ -2,7 +2,7 @@
 
 Version 1, 24 December 2026. Owner: Radek.
 
-Amended 24 December 2026 after the first session on the owner's Mac: FreeCAD version, library versions and install policy (section 3), repository layout (section 9), erasable syntax (section 10.2), definition of done and subagents (sections 10.6, 10.7), status of S1 (section 13). `eslint-plugin-react-hooks` added to the stack (section 3). Amended again the same day after spike S1 (`docs/spikes/S1-bridge-on-macos.md`): FreeCAD path resolution, settings isolation and the stdout rule (section 7.2), behaviour observed on macOS with FreeCAD 26.3.0 (section 12), S1 closed (section 13).
+Amended 24 December 2026 after the first session on the owner's Mac: FreeCAD version, library versions and install policy (section 3), repository layout (section 9), erasable syntax (section 10.2), definition of done and subagents (sections 10.6, 10.7), status of S1 (section 13). `eslint-plugin-react-hooks` added to the stack (section 3). Data model brought in line with the first migration (sections 6.1, 6.2, 8 rule 4, 10.4). Amended again the same day after spike S1 (`docs/spikes/S1-bridge-on-macos.md`): FreeCAD path resolution, settings isolation and the stdout rule (section 7.2), behaviour observed on macOS with FreeCAD 26.3.0 (section 12), S1 closed (section 13).
 
 This document fixes how Crafter is built: the stack, where each piece of data lives, who may change it, and the rules every change to the code must follow. It implements "Crafter: functional requirements" (FR-01 to FR-61) and uses the Crafter design system for everything visual.
 
@@ -68,7 +68,7 @@ Versions: use the latest stable release of each library when the repository is c
 Points decided on 24 December 2026:
 
 - **TypeScript 6.0.x, not 7.** `typescript-eslint` 8.77.0, its latest release, supports TypeScript below 6.1, and section 10.2 depends on its type-aware rules. Move to TypeScript 7 when `typescript-eslint` supports it.
-- **Drizzle on the stable 0.45 line, not the 1.0 release candidate.** Before the first migration is merged, check whether 1.0 changes the migration folder format; a merged migration is never edited (section 10.4).
+- **Drizzle on the stable 0.45 line, not the 1.0 release candidate.** Checked before the first migration was merged: 1.0 does change the migration folder layout, and Drizzle's own `drizzle-kit up` converts a folder with the SQL preserved (https://orm.drizzle.team/docs/upgrade-v1). That one mechanical conversion is the single exception to "a merged migration is never edited" (section 10.4). The upgrade also needs the migration checks in `packages/schema` rewritten, because they read the 0.45 history table.
 - **"Latest stable" means latest that is at least one day old.** pnpm holds back a release published in the last 24 hours, as a guard against a compromised package. The hold-back is left on; no exception is added for a library that happens to have released today.
 - **No dependency runs an install script.** pnpm blocks them unless allowed in `pnpm-workspace.yaml`. Nothing is allowed today: `better-sqlite3` and `sharp` ship prebuilt binaries, and `esbuild` is denied by name.
 - **The server runs its TypeScript directly on Node**, with no build step and no loader. Workspace packages are consumed as source the same way. This is why section 10.2 limits the code to syntax Node can strip.
@@ -168,7 +168,7 @@ plan_object
   id, revision_id, code, object_type, layer_id, trade_id, origin_id
 ```
 
-Every part, joint, dimension, step, placeholder, note and symbol has one row here and one row with the same `id` in its own table. Notes, issues, placeholders and step links point at `plan_object.id`, so they are ordinary foreign keys. `origin_id` points at the same object in the previous revision, which is what makes "what changed" (FR-28) and "carry notes forward" (FR-53) simple.
+Every part, joint, dimension, step, placeholder, note and symbol has one row here and one row with the same `id` in its own table. `plan_object.object_type` holds part, joint, dimension, step, check, item, placeholder and note: the types with a code prefix in section 6.3. Symbol and saved view get a type when their prefix and table are decided; that migration rebuilds `plan_object` and must recreate its triggers. `trade_id` may be empty in a draft, because an imported part has no trade yet; the release gate refuses a part, joint or step without one (FR-31). Notes, issues, placeholders and step links point at `plan_object.id`, so they are ordinary foreign keys. `origin_id` points at the same object in the previous revision, which is what makes "what changed" (FR-28) and "carry notes forward" (FR-53) simple.
 
 ### 6.2 Tables
 
@@ -176,7 +176,7 @@ Every part, joint, dimension, step, placeholder, note and symbol has one row her
 
 | Table | Holds |
 | --- | --- |
-| `material` | Woods and other materials. Seeded from the design system's `wood-types.json`: density, hardness, bending, durability. |
+| `material` | Woods and other materials. Seeded from the design system's `wood-types.json`: density, hardness, bending, durability. Units in names: `density_kg_m3`, `hardness_kn`; durability as `durability_class_min` and `durability_class_max`. |
 | `finish_product` | Product, coats, grit, cure time |
 | `component` | Bought items with size, clearances, heat, wiring notes, supplier and part number (FR-48) |
 | `supplier` | Name and contact |
@@ -190,14 +190,15 @@ Every part, joint, dimension, step, placeholder, note and symbol has one row her
 | --- | --- |
 | `design` | Code, name, intended use, room conditions (FR-02) |
 | `revision` | Number, status (`draft`, `released`, `superseded`), model hash, FreeCAD version, release date, snapshot hash |
-| `parameter` | Mirror of the FreeCAD Parameters sheet: name, value, comment. Read-only cache. |
+| `parameter` | Mirror of the FreeCAD Parameters sheet: name, value in `value_mm`, `value_deg` or `value_number`, comment, and the model hash it was read from, tied to the revision's current hash by a foreign key. Read-only cache, rebuilt on every import. |
+| `code_counter` | The highest number ever handed out per design and code prefix, so a code is never reused (section 6.3) |
 | `gate_result` | One row per release-gate check: status, who, when |
 
 **Plan content** (each also has a `plan_object` row)
 
 | Table | Holds | Requirement |
 | --- | --- | --- |
-| `part` | Kind (made, bought, natural), material, grain direction, rough size, finish, `same_as_part_id` | FR-04, FR-05, FR-10 |
+| `part` | Kind (made, bought, natural), material, rough size, `same_as_part_id`. Grain direction and finish are not columns yet: grain waits for spike S2, finish for `finish_product` | FR-04, FR-05, FR-10 |
 | `joint` | Type, fit, glue or fastener, `is_contact_only`; parts through `joint_part` | FR-11 |
 | `dimension` | Nominal, tolerance plus and minus, cut to size or cut to fit, the object it is fitted to, `is_critical` | FR-06, FR-13 |
 | `item` | Anything bought: timber stock, hardware, glue, finish, electrical; quantity, unit, supplier, part number; substitutes through `item_substitute` | FR-14, FR-15 |
@@ -291,7 +292,7 @@ Crafter cannot tell whether the file is open in FreeCAD. The screen that changes
 1. **The client talks only to the API.** No component reads a file or the database.
 2. **Reads and commands are separate.** A read returns data shaped for one screen. A command is a named action on the plan (`resolvePlaceholder`, `releaseRevision`, `answerQuestion`), validated with Zod, run in one transaction. There is no generic "update row" endpoint.
 3. **Rules live in `packages/domain`** as pure functions over plain data: the release gate, the cut list, seasonal movement (FR-12), stock calculation (FR-16). They do not import the database, the server or React.
-4. **A released revision is read-only.** The command layer refuses, and a database trigger refuses again.
+4. **A released revision is read-only.** The command layer refuses, and a database trigger refuses again. Every plan table carries the triggers described in `packages/schema/README.md`. The revision row is frozen too: after release the only change allowed is `released` to `superseded`.
 5. **Derived values are computed, not stored.** Quantities, the cut list, "open placeholders", gate status of system checks. Store only what a person decided or measured. A cache is allowed when it records the hash of its inputs.
 6. **Nothing else writes the database.** Scripts and Claude Code use the API or a migration, never direct SQL against a working library.
 
@@ -389,7 +390,7 @@ When there are several ways to add something, take the first that works:
 
 ### 10.4 Database changes
 
-- Every change is a Drizzle migration, committed with the code that needs it. A merged migration is never edited.
+- Every change is a Drizzle migration, committed with the code that needs it. A merged migration is never edited; the server refuses to open a library whose recorded migration differs from the file. The one exception is the mechanical folder conversion when Drizzle moves to 1.0 (section 3).
 - A migration that changes plan tables also bumps `plan.json`'s `schemaVersion` and adds an upgrade function, so old snapshots stay readable.
 - Before migrating a real library the server copies `crafter.db` into `backups/`.
 

@@ -120,6 +120,21 @@ export default defineConfig(
         message:
           'The client reads no file and no database; it talks to the API (guidelines section 8, rule 1).',
       }),
+      // The root of @crafter/schema opens the database. The browser may take its types,
+      // and its closed sets from the subpath that loads nothing else.
+      '@typescript-eslint/no-restricted-imports': [
+        'error',
+        {
+          paths: [
+            {
+              name: '@crafter/schema',
+              allowTypeImports: true,
+              message:
+                "In client code use `import type` from '@crafter/schema', or import values from '@crafter/schema/closed-sets'.",
+            },
+          ],
+        },
+      ],
     },
   },
 
