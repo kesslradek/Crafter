@@ -28,6 +28,7 @@ describe('getJson', () => {
       ok: false,
       reason: 'import-failed',
       message: 'FreeCAD failed.',
+      detail: { ok: false, reason: 'import-failed', message: 'FreeCAD failed.' },
     });
   });
 

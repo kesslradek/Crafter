@@ -9,8 +9,14 @@ export type DialogProps = {
   id: string;
   /** A question that names the thing: "Delete the record of P-027, Cable gripper 3?" */
   title: string;
-  /** What will happen and what will not, in `body`. */
+  /** What will happen and what will not, in `body`: the one paragraph `aria-describedby` names. */
   children: ReactNode;
+  /**
+   * What the decision needs beyond that sentence, after it in the body: a table of what will be
+   * written, a choice, the steps, a notice. `cr-dialog-body` is a column with `space-4` between
+   * its blocks. Without it the markup is the preview's.
+   */
+  details?: ReactNode;
   /** The quiet Cancel. */
   cancel: { label: string };
   /**
@@ -44,6 +50,7 @@ export function Dialog({
   id,
   title,
   children,
+  details,
   cancel,
   confirm,
   closeLabel,
@@ -113,6 +120,7 @@ export function Dialog({
           <Text style="body" as="p" id={`${id}-desc`}>
             {children}
           </Text>
+          {details}
         </div>
         <div className="cr-dialog-foot">
           <Button variant="quiet" label={cancel.label} onClick={onClose} />

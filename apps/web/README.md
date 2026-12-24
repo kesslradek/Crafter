@@ -10,7 +10,7 @@ It talks only to the API.
 | --- | --- |
 | `index.html`, `src/main.tsx` | The entry. Imports `@crafter/ui/styles.css` once and provides the TanStack Query client |
 | `src/pages.ts`, `src/App.tsx` | The pages, chosen by `location.pathname`; no router |
-| `src/api/` | The only code that reaches the server. `client.ts` fetches and parses every answer with Zod (`@crafter/schema/api`), returning typed results; `dev-fixtures.ts` holds the TanStack Query hooks for the development routes |
+| `src/api/` | The only code that reaches the server. `client.ts` fetches (`getJson`, `getBytes`, `postCommand`) and parses every answer with Zod (`@crafter/schema/api`), returning typed results, a failure with the API's whole failure in `detail`; `dev-fixtures.ts` holds the TanStack Query hooks for the development routes |
 | `src/state/selection.ts` | The Zustand store holding the selected part's `CrafterId`. Selection lives there and nowhere else (guidelines section 3, FR-55) |
 | `src/viewer/` | The smoke-test viewer: `model.ts` (parses `parts.glb` with three's `GLTFLoader`, builds a `three-mesh-bvh` tree and edge lines per part), `PartViewer.tsx` (the fiber canvas), `colours.ts` (the `part` tokens, read from CSS at run time), `format.ts` (sizes as "45 × 60 × 473.4 mm"), `probe.tsx` (the hook the browser tests use) |
 | `src/dev/UiTestPage.tsx`, `src/dev/PreviewFrame.tsx`, `src/dev/previewHtml.ts` | The component test page, at `/dev/ui`; `previewHtml.ts` bundles each ported component's `preview.html` |
@@ -41,6 +41,20 @@ pnpm --filter @crafter/web dev                       # http://127.0.0.1:5173/dev
 pnpm --filter @crafter/web build     # into apps/web/dist
 pnpm --filter @crafter/web preview   # serves the build at http://127.0.0.1:4173/dev/ui (no /api proxy)
 ```
+
+## The reconcile screen and the cut list (V1.7, V1.10)
+
+Two page components, each taking one prop, the design's code, and each fetching its own data through the hooks in `src/api/` (`reconcile.ts`, `cut-list.ts`, `settings.ts`). They render only the content below the shell; the shell (app bar, design bar with "Import again", destinations) is not theirs.
+
+| Export | From | Path the real router serves it at |
+| --- | --- | --- |
+| `ReconcilePage({ designCode })` | `src/screens/reconcile/index.ts` | `/designs/:code/reconcile` |
+
+**Development routes.** Until the real router exists they are mounted at `/dev/reconcile/:code` (and, for the cut list, `/dev/cut-list/:code` and `/dev/cut-list/:code/print`) by `src/screens/reconcile/DevRoutes.tsx`, inside a stand-in `Shell` fed from the reads that exist. `pages.ts` and `App.tsx` carry three lines for it (`dev-screen`). Scaffolding: remove it when the real routes are wired.
+
+**The reconcile screen** (`src/screens/reconcile/`, DT.1, guidelines 7.4, D6 to D11, D24, FR-61). From `GET /api/designs/:code/reconciliation`: the facts of the import (file, time, FreeCAD version, what was found, parameters, and the parameters the latest import changed); the counts as links; then one section per case, each with the brand book's status word and badge: parts missing from the model (reassign to any unlinked solid, the same-shape one only suggested, D9; delete the record in a danger dialog; or leave it), IDs the plan does not know (adopt, `adoptParts`, no write to the model), solids with no ID (tick, reorder by "Move up" and "Move down", see the code each will get, confirm; never dismissed, D8), geometry changed (shape with sizes before and after, volume and centre shift; moved with distance and direction), "check my model" (unsupported objects and findings by severity, in the bridge README's wording) and the unchanged parts, collapsed. One ID on several objects shows only the stop: the owner picks the object that keeps it, one code at a time.
+
+Every command that writes the model asks first in a dialog: what is written, how Crafter writes safely, and, as far as spike S6 knows it, what happens when the file is open in FreeCAD; afterwards a notice says to reopen the file in FreeCAD. The notice takes focus, so focus is never left on a control the command removed. Every typed failure (an import's bridge reason, a stamp's, `stamping-disabled`, `model-changed-since-import`, `design-busy`, `import-running`, a list that changed) is a notice with what to do next (`wording.ts`). An import started anywhere in the page load, the shell's "Import again" included, runs under one mutation key (`importModelKey`), so this screen shows its result (`useLastImport`). "Show in model" links to `/designs/:code?part=P-002`.
 
 ## The viewer test page
 
@@ -82,6 +96,7 @@ The config starts its own pair: the Crafter server with `CRAFTER_DEV_ROUTES=1` o
 | `e2e/viewer.spec.ts` | `/dev/viewer`: the scene holds exactly 28 meshes named `P-001` to `P-028`; a real mouse click on P-001 and on P-007, each at a point where that part is visible, selects it, shows its size and colours it `part-selected`; the readout uses the `code` and `dimension` type styles; Tab never lands on the canvas and reaches the clear button; clicking empty space clears the selection; every request went to 127.0.0.1. It prints a frame time while orbiting with the mouse (spike S5) |
 | `e2e/ui.spec.ts` | `/dev/ui`: for every ported component, every element of every specimen and its twin in the preview frame agree on colour, background colour, border (width, style and colour of each side, and radius), font family, size and weight, height and padding; a property the preview sets inline on an element is not compared there, nor a border colour where both borders are `none`. Also: the dialog over the page takes focus, traps Tab and Shift+Tab, closes on Escape and gives focus back to its opener; the working material picker opens, moves between woods with the arrow keys and closes on Escape with focus back on its button |
 | `e2e/phone.spec.ts` | Both pages at 390 × 844 with touch: no horizontal scrolling; a tap selects a part |
+| `e2e/reconcile.spec.ts` | `/dev/reconcile/:code` with real FreeCAD: the pinwheel imported from the screen, its six solids reordered by keyboard and confirmed, the codes following the order, the write dialog (focus in, Escape, focus back) and the reload notice; the hex pendant adopted (28), then the ring widened to 800 mm with sizes before and after; a missing part reassigned and another deleted; a duplicated ID settled; "check my model" for `fixtures/conventions`; no sideways scrolling at phone width. Designs are set up through the server's commands; variant models by the bridge's test job and stamp (`e2e/screens-support.ts`) |
 
 **The probe.** `/dev/viewer` mounts `window.crafterViewerProbe` (`src/viewer/probe.tsx`): part names, mesh count, a screen point where a named part is the first hit (found by raycasting the part's own triangles, so no pixel position is written in a test), a point that hits nothing, a part's fill colour, and a frame log. It only reads the scene.
 
