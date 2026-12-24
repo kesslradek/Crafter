@@ -9,6 +9,7 @@ import { useDesignParts, usePartsGlb } from '../../api/parts.ts';
 import type { DesignView } from '../../app/DesignShell.tsx';
 import { count, modelFilePath } from '../../app/format.ts';
 import { navigate } from '../../app/navigation.ts';
+import { useSelectionInAddress } from '../../app/selection-address.ts';
 import { ReadFailure } from '../../app/notices.tsx';
 import { settleSummary } from '../../app/settle.ts';
 import { reconcilePath } from '../../pages.ts';
@@ -194,6 +195,8 @@ function ImportedModel({ design }: { design: DesignView }) {
   const [find, setFind] = useState('');
   const list = useRef<HTMLDivElement>(null);
   const [colours] = useState(() => readPageViewerColours(document.documentElement));
+  const importedAt = detail.draft?.importedAt ?? null;
+  useSelectionInAddress();
 
   // A selection made in the viewer brings its row into view in the list.
   useEffect(() => {
@@ -214,10 +217,19 @@ function ImportedModel({ design }: { design: DesignView }) {
     return (
       <>
         {detail.model.state === 'changed-since-import' ? (
-          <ChangedSinceImportNotice importing={design.importing} onImport={design.importModel} />
+          <ChangedSinceImportNotice
+            importing={design.importing}
+            importedAt={importedAt}
+            onImport={design.importModel}
+          />
         ) : null}
         {summary !== undefined && !summary.isStopped && (summary.toSettle > 0 || summary.changed > 0) ? (
-          <SettleNotice summary={summary} missingNames={missingNames} onOpenReconcile={openReconcile} />
+          <SettleNotice
+            summary={summary}
+            missingNames={missingNames}
+            importedAt={importedAt}
+            onOpenReconcile={openReconcile}
+          />
         ) : null}
       </>
     );
@@ -329,6 +341,7 @@ function ImportedModel({ design }: { design: DesignView }) {
                   ? reconciliationRead.data.value.reconciliation
                   : undefined
               }
+              importedAt={importedAt}
               showingMatches={matchIds.length > 0}
               onShowMatches={showMatches}
               onSelect={select}

@@ -15,13 +15,15 @@ import {
   TableWrap,
   Text,
 } from '@crafter/ui';
+import { useEffect } from 'react';
 import { useDesignDetails, useDesigns, useReconciliations } from '../../api/designs.ts';
-import { count } from '../../app/format.ts';
+import { count, formatDateTime } from '../../app/format.ts';
 import { modelStateBadge } from '../../app/labels.ts';
 import { navigate } from '../../app/navigation.ts';
 import { ReadFailure } from '../../app/notices.tsx';
 import { planPartCount, settleSummary } from '../../app/settle.ts';
 import { designPath, designsPath, newDesignPath, reconcilePath } from '../../pages.ts';
+import { useSelection } from '../../state/selection.ts';
 
 export interface DesignRowData {
   readonly design: DesignSummary;
@@ -29,6 +31,8 @@ export interface DesignRowData {
   readonly modelState: ModelState | null | undefined;
   readonly partCount: number | null;
   readonly toSettle: number | null;
+  /** When the model was last imported; null when never (or not recorded), undefined while reading. */
+  readonly importedAt: string | null | undefined;
 }
 
 function NextStep({ row }: { row: DesignRowData }) {
@@ -62,19 +66,22 @@ export function DesignsTable({ rows }: { rows: readonly DesignRowData[] }) {
       <Table>
         <TableHead>
           <tr>
-            <Cell header="col" widthPercent={12}>
+            <Cell header="col" widthPercent={10}>
               Code
             </Cell>
-            <Cell header="col" widthPercent={40}>
+            <Cell header="col" widthPercent={32}>
               Design
             </Cell>
-            <Cell header="col" widthPercent={20}>
+            <Cell header="col" widthPercent={19}>
               Model
             </Cell>
-            <Cell header="col" widthPercent={10}>
+            <Cell header="col" widthPercent={19}>
+              Last import
+            </Cell>
+            <Cell header="col" widthPercent={7}>
               Parts
             </Cell>
-            <Cell header="col" widthPercent={18}>
+            <Cell header="col" widthPercent={13}>
               Next
             </Cell>
           </tr>
@@ -106,6 +113,15 @@ export function DesignsTable({ rows }: { rows: readonly DesignRowData[] }) {
                   <Badge {...modelStateBadge(row.modelState)} />
                 )}
               </Cell>
+              <Cell>
+                {row.importedAt === undefined ? null : row.importedAt === null ? (
+                  <Text style="body" muted>
+                    Never
+                  </Text>
+                ) : (
+                  formatDateTime(row.importedAt)
+                )}
+              </Cell>
               <Cell kind="dimension">{row.partCount === null ? 'None' : row.partCount}</Cell>
               <Cell>
                 <NextStep row={row} />
@@ -124,6 +140,11 @@ const createDesign = () => {
 
 export function DesignsPage() {
   const list = useDesigns();
+  const select = useSelection((state) => state.select);
+  // The selection belongs to one design: leaving its pages for the list ends it.
+  useEffect(() => {
+    select(null);
+  }, [select]);
   const designs = list.data?.ok === true ? list.data.value.designs : [];
   const details = useDesignDetails(designs.map((d) => d.code));
   const states = details.map((query) =>
@@ -138,11 +159,14 @@ export function DesignsPage() {
   const rows: DesignRowData[] = designs.map((design, i) => {
     const reconciliation = reconciliations[i]?.data;
     const value = reconciliation?.ok === true ? reconciliation.value.reconciliation : undefined;
+    const detail = details[i]?.data;
     return {
       design,
       modelState: states[i],
       partCount: value === undefined ? null : planPartCount(value),
       toSettle: value === undefined ? null : settleSummary(value).toSettle,
+      importedAt:
+        detail === undefined ? undefined : detail.ok ? (detail.value.draft?.importedAt ?? null) : null,
     };
   });
 

@@ -6,6 +6,7 @@
  */
 import type { Library } from '@crafter/schema';
 import type { CutListPrintResponse } from '@crafter/schema/api';
+import { modelFileName } from './design-files.ts';
 import { failure, type Failure } from './designs.ts';
 import { readCutList } from './part-records.ts';
 import { readLibrarySettings } from './start-library.ts';
@@ -38,7 +39,7 @@ export function readCutListPrint(
       issuedAt: now.toISOString(),
       author: settings.settings.author,
       units: 'mm',
-      modelFileName: 'model.FCStd',
+      modelFileName,
       isIncomplete: !list.isComplete,
       rowCount: list.counts.rowCount,
       incompleteRowCount: list.counts.incompleteRowCount,

@@ -170,6 +170,12 @@ export const revision = sqliteTable(
     /** SHA-256 of the `.FCStd` at the last import. Null until the first import. */
     modelSha256: text('model_sha256'),
     freecadVersion: text('freecad_version'),
+    /**
+     * When the model the revision holds was last imported (UTC, set by the server): by
+     * `importModel`, or by the import a reconcile command runs after its stamp. Null until then,
+     * after a new model is attached, and for an import recorded before migration 0005.
+     */
+    importedAt: text('imported_at'),
     createdAt: text('created_at').notNull(),
     releasedAt: text('released_at'),
     /** SHA-256 of the released snapshot's `manifest.json`. */
@@ -189,6 +195,9 @@ export const revision = sqliteTable(
     check('revision_snapshot_sha256_check', sha256Check('snapshot_sha256')),
     check('revision_created_at_check', utcTimestampCheck('created_at')),
     check('revision_released_at_check', utcTimestampCheck('released_at')),
+    check('revision_imported_at_check', utcTimestampCheck('imported_at')),
+    // An import time belongs to an imported model: never without a FreeCAD version.
+    check('revision_imported_check', sql`imported_at IS NULL OR freecad_version IS NOT NULL`),
     check(
       'revision_release_check',
       sql`(status = 'draft') = (released_at IS NULL) AND (status = 'draft' OR (model_sha256 IS NOT NULL AND snapshot_sha256 IS NOT NULL))`,

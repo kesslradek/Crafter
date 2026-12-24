@@ -25,6 +25,26 @@ export function formatDateTime(iso: string): string {
   return `${day}, ${time}`;
 }
 
+/**
+ * When an import happened, as a sentence names it ("the import of 16:42"): the time alone on the
+ * day it happened, the date and time on any later day. `now` is the browser's clock.
+ */
+export function formatImportTime(iso: string, now: Date = new Date()): string {
+  const date = new Date(iso);
+  if (Number.isNaN(date.getTime())) return iso;
+  const sameDay =
+    date.getFullYear() === now.getFullYear() &&
+    date.getMonth() === now.getMonth() &&
+    date.getDate() === now.getDate();
+  return sameDay
+    ? date.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' })
+    : formatDateTime(iso);
+}
+
+/** "the import of 16:42", or "the last import" when no time was recorded (before migration 0005). */
+export const theImportOf = (importedAt: string | null, now?: Date): string =>
+  importedAt === null ? 'the last import' : `the import of ${formatImportTime(importedAt, now)}`;
+
 /** "P-003", "P-003 and P-004", "P-003, P-004 and P-005". */
 export function joinList(items: readonly string[]): string {
   if (items.length <= 1) return items.join('');

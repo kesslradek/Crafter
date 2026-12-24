@@ -18,11 +18,11 @@ import {
   type SplitFromIdenticalGroupRequest,
   type SplitFromIdenticalGroupResponse,
 } from '@crafter/schema/api';
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useMutation, useQuery, useQueryClient, type QueryClient } from '@tanstack/react-query';
 import { parsePartsGlb, type ViewerModel } from '../viewer/model.ts';
 import { getBytes, getJson, type ApiResult } from './client.ts';
 import { postCommand, type CommandResult } from './command.ts';
-import { designKeys, designUrl, invalidateDesign } from './designs.ts';
+import { designKeys, designUrl, invalidateDesign, isStaleAfterCommand } from './designs.ts';
 
 export const partKeys = {
   list: (code: string) => [...designKeys.design(code), 'parts'] as const,
@@ -83,23 +83,28 @@ export type PartCommand =
  * Sends one command on one part. The answer is the saved record, which replaces the panel's;
  * every other read of the design (the list's completeness, the cut list) is read again.
  */
+export const partCommandMutation = (client: QueryClient) => ({
+  mutationFn: (command: PartCommand): Promise<CommandResult<PartRecordResponse>> =>
+    postCommand(command.name, command.request, partRecordResponseSchema),
+  onSuccess: async (result: CommandResult<PartRecordResponse>, command: PartCommand) => {
+    if (!result.ok) return;
+    const { designCode, code } = command.request;
+    client.setQueryData<ApiResult<PartRecordResponse>>(partKeys.record(designCode, code), {
+      ok: true,
+      value: result.value,
+    });
+    await client.invalidateQueries({
+      queryKey: designKeys.design(designCode),
+      predicate: (query) =>
+        isStaleAfterCommand(query.queryKey) &&
+        query.queryKey.join('/') !== partKeys.record(designCode, code).join('/'),
+    });
+  },
+});
+
 export function usePartCommand() {
   const client = useQueryClient();
-  return useMutation<CommandResult<PartRecordResponse>, never, PartCommand>({
-    mutationFn: (command) => postCommand(command.name, command.request, partRecordResponseSchema),
-    onSuccess: async (result, command) => {
-      if (!result.ok) return;
-      const { designCode, code } = command.request;
-      client.setQueryData<ApiResult<PartRecordResponse>>(partKeys.record(designCode, code), {
-        ok: true,
-        value: result.value,
-      });
-      await client.invalidateQueries({
-        queryKey: designKeys.design(designCode),
-        predicate: (query) => query.queryKey.join('/') !== partKeys.record(designCode, code).join('/'),
-      });
-    },
-  });
+  return useMutation<CommandResult<PartRecordResponse>, never, PartCommand>(partCommandMutation(client));
 }
 
 export function useConfirmIdenticalGroup() {

@@ -1,7 +1,7 @@
 // The notices above the model view (artboards C, H3, H4): what the last import left to settle,
 // with its counts and the way to the reconcile screen; and that the drawing is older than the file.
 import { Badge, Notice, Text } from '@crafter/ui';
-import { count, joinList } from '../../app/format.ts';
+import { count, formatImportTime, joinList, theImportOf } from '../../app/format.ts';
 import { notLinkedBadge, partStateBadge, toAdoptBadge } from '../../app/labels.ts';
 import type { SettleSummary } from '../../app/settle.ts';
 
@@ -9,10 +9,12 @@ export interface SettleNoticeProps {
   readonly summary: SettleSummary;
   /** "P-027 Cable gripper 3", for each part missing from the model. */
   readonly missingNames: readonly string[];
+  /** When the import was made; null when not recorded. */
+  readonly importedAt: string | null;
   readonly onOpenReconcile: () => void;
 }
 
-function sentence({ summary, missingNames }: Omit<SettleNoticeProps, 'onOpenReconcile'>): string {
+function sentence({ summary, missingNames }: Pick<SettleNoticeProps, 'summary' | 'missingNames'>): string {
   const parts: string[] = [];
   if (summary.toAdopt > 0)
     parts.push(
@@ -36,11 +38,14 @@ function sentence({ summary, missingNames }: Omit<SettleNoticeProps, 'onOpenReco
   return parts.join(' ');
 }
 
-export function SettleNotice({ summary, missingNames, onOpenReconcile }: SettleNoticeProps) {
+const capitalise = (text: string) => text.charAt(0).toUpperCase() + text.slice(1);
+
+export function SettleNotice({ summary, missingNames, importedAt, onOpenReconcile }: SettleNoticeProps) {
+  const theImport = capitalise(theImportOf(importedAt));
   const title =
     summary.toSettle > 0
-      ? `The last import left ${count(summary.toSettle, 'thing', 'things')} to settle`
-      : `The last import changed ${count(summary.changed, 'part', 'parts')}`;
+      ? `${theImport} left ${count(summary.toSettle, 'thing', 'things')} to settle`
+      : `${theImport} changed ${count(summary.changed, 'part', 'parts')}`;
   return (
     <Notice
       tone="raised"
@@ -78,16 +83,18 @@ export function SettleNotice({ summary, missingNames, onOpenReconcile }: SettleN
 /** H3: the model file was saved in FreeCAD after the import the drawing comes from. */
 export function ChangedSinceImportNotice({
   importing,
+  importedAt,
   onImport,
 }: {
   importing: boolean;
+  importedAt: string | null;
   onImport: () => void;
 }) {
   return (
     <Notice
       tone="open"
       icon="revision"
-      title="model.FCStd was saved in FreeCAD after the last import"
+      title={`model.FCStd was saved in FreeCAD after ${theImportOf(importedAt)}`}
       actions={[
         {
           variant: 'secondary',
@@ -97,8 +104,7 @@ export function ChangedSinceImportNotice({
         },
       ]}
     >
-      The drawing, the parts and their sizes are as of the last import. Your record can still be edited.
-      Crafter reads the new file only when you import again.
+      {`The drawing, the parts and their sizes are as of ${importedAt === null ? 'the last import' : formatImportTime(importedAt)}. Your record can still be edited. Crafter reads the new file only when you import again.`}
     </Notice>
   );
 }

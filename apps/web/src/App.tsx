@@ -1,13 +1,14 @@
 import { useEffect } from 'react';
 import { DesignShell } from './app/DesignShell.tsx';
 import { followLinksInApp, useAppLocation } from './app/navigation.ts';
-import { CutListPage, CutListPrintPage, ReconcilePage } from './app/pending-screens.tsx';
 import { UiTestPage } from './dev/UiTestPage.tsx';
 import { ViewerTestPage } from './dev/ViewerTestPage.tsx';
 import { designsPath, devUiPath, devViewerPath, routeFor } from './pages.ts';
+import { CutListPage, CutListPrintPage } from './screens/cut-list/index.ts';
 import { DesignsPage } from './screens/designs/DesignsPage.tsx';
 import { NewDesignPage } from './screens/designs/NewDesignPage.tsx';
 import { ModelPage } from './screens/model/ModelPage.tsx';
+import { ReconcilePage } from './screens/reconcile/index.ts';
 
 function NotFound({ pathname }: { pathname: string }) {
   return (
@@ -52,17 +53,17 @@ export function App({ pathname: initialPathname }: { pathname: string }) {
     case 'reconcile':
       return (
         <DesignShell key={route.code} code={route.code} current="reconcile">
-          {() => <ReconcilePage code={route.code} />}
+          {() => <ReconcilePage designCode={route.code} />}
         </DesignShell>
       );
     case 'cut-list':
       return (
         <DesignShell key={route.code} code={route.code} current="cut-list">
-          {() => <CutListPage code={route.code} />}
+          {() => <CutListPage designCode={route.code} />}
         </DesignShell>
       );
     case 'cut-list-print':
-      return <CutListPrintPage code={route.code} />;
+      return <CutListPrintPage designCode={route.code} />;
     case 'dev-ui':
       return <UiTestPage />;
     case 'dev-viewer':

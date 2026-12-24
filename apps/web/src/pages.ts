@@ -26,6 +26,16 @@ export const reconcilePath = (code: string) => `${designPath(code)}/reconcile`;
 export const cutListPath = (code: string) => `${designPath(code)}/cut-list`;
 export const cutListPrintPath = (code: string) => `${cutListPath(code)}/print`;
 
+/**
+ * The address parameter that names the selected part, `?part=P-002`. The model view and the cut
+ * list both read it on arrival and keep it up to date, so a link from one selects the same part in
+ * the other, and a reload keeps the selection (FR-55).
+ */
+export const partParam = 'part';
+const withPart = (href: string, partCode: string) => `${href}?${partParam}=${encodeURIComponent(partCode)}`;
+export const modelPartPath = (code: string, partCode: string) => withPart(designPath(code), partCode);
+export const cutListPartPath = (code: string, partCode: string) => withPart(cutListPath(code), partCode);
+
 /** The design screens' three destinations (Shell), in their order. */
 export type Destination = 'model' | 'reconcile' | 'cut-list';
 

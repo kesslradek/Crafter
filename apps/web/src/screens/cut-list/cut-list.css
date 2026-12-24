@@ -1,0 +1,21 @@
+/* Layout of the cut list on screen (roadmap V1.10). Tokens only; controls are bundle.css's. */
+.cl-print {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: var(--space-2);
+}
+.cr-section-head h2 {
+  margin: 0;
+}
+
+/* In a narrow cell the source mark ("Length only, from parameter led_len") wraps as one line of
+   words: as a flex row its sentence and its parameter would wrap as two separate columns. */
+.cr-table .cr-source {
+  display: inline;
+}
+.cr-table .cr-source .cr-icon {
+  display: inline-block;
+  vertical-align: middle;
+  margin-right: var(--space-1);
+}

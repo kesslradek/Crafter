@@ -134,12 +134,29 @@
 .app-model-view .cr-viewer {
   max-width: 100%;
 }
-/* The 3D canvas fills the frame; the frame's toolbar, note and foot sit over it. */
+/* The 3D canvas fills the frame above its foot: the frame is a column, the drawing takes the
+   height the foot leaves, and the foot (the gestures and "Clear selection") has its own line
+   below it, however many lines the hint wraps to. The toolbar and the note sit over the drawing
+   at its top corners, as the design system places them. */
+.app-model-view .cr-viewer {
+  flex-direction: column;
+}
 .app-model-view .cr-viewer-draw {
-  position: absolute;
-  inset: 0;
+  position: relative;
+  flex: 1 1 auto;
+  align-self: stretch;
+  min-height: 0;
   width: auto;
   max-width: none;
+}
+.app-model-view .cr-viewer-draw > .app-viewer-canvas {
+  position: absolute;
+  inset: 0;
+}
+.app-model-view .cr-viewer-foot {
+  position: static;
+  align-self: stretch;
+  padding: var(--space-2) var(--space-4) var(--space-3);
 }
 .app-viewer-canvas,
 .app-preview-canvas {
@@ -149,9 +166,13 @@
 .app-preview-canvas {
   height: var(--height-preview);
 }
+/* The preview's canvas keeps to the frame's padding (`cr-preview`: space-5 above, space-4 at the
+   sides, space-6 below), so the caption at the foot has its own room and never lies on the part. */
 .cr-preview .app-preview-canvas {
   position: absolute;
-  inset: 0;
+  inset: var(--space-5) var(--space-4) var(--space-6);
+  width: auto;
+  height: auto;
 }
 /* Turning the model with a finger must not scroll the page. */
 .app-viewer-canvas canvas,

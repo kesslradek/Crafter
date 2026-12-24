@@ -26,6 +26,9 @@ describe('pages', () => {
     expect(pageFor('/dev/uix')).toBe('not-found');
     expect(pageFor('/dev/viewer')).toBe('dev-viewer');
     expect(pageFor('/dev/viewer/')).toBe('dev-viewer');
+    // The reconcile branch's development routes are gone with its stand-in shell.
+    expect(pageFor('/dev/reconcile/HX-001')).toBe('not-found');
+    expect(pageFor('/dev/cut-list/HX-001/print')).toBe('not-found');
   });
 
   test('an unknown path names itself and offers the test page', () => {

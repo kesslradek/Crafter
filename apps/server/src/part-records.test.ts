@@ -764,6 +764,11 @@ describe.skipIf(skipFreecad)('the cut list of the hex pendant (V1.10)', { timeou
     });
     expect(Math.abs(Date.parse(print.titleBlock.issuedAt) - Date.now())).toBeLessThan(60_000);
     expect(print.cutList).toEqual(complete);
+    // The time of the import the sizes come from, on the cut list and its print data.
+    const read = okAs(cutListResponseSchema, await get(app, '/api/designs/HX-001/cut-list'));
+    expect(read.importedAt).not.toBeNull();
+    expect(Date.parse(read.importedAt ?? '')).toBeLessThanOrEqual(Date.parse(print.titleBlock.issuedAt));
+    expect(print.importedAt).toBe(read.importedAt);
   });
 
   test('an incomplete list prints, saying so (D18)', async () => {

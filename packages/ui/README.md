@@ -41,7 +41,7 @@ The general controls (roadmap V1.7 to V1.10), each proven against its preview:
 | `Panel.tsx` | `Panel`, `PanelHead`, `PanelGroup`, `PanelFoot`, `Section`, `SectionHead`, `SectionDescription` | `Panel { flex?, children }`; `PanelHead { code, name, closeLabel, onClose }`; `PanelGroup { title, caption?, action?: ButtonProps }`; `PanelFoot { cancel: { label, onClick }, confirm: ButtonProps without variant }`; `SectionHead { title, badge?, count?, disclosure?: { expanded, onToggle }, actions?: ButtonProps[] }` |
 | `PropertyList.tsx` | `PropertyList`, `ValueRow` | `PropertyList { items: { term, kind: code \| dimension \| missing \| plain, value }[] }`; `ValueRow { children }` |
 | `Notice.tsx` | `Notice` | `{ tone: raised \| quiet \| good \| open, icon? (never warning) }` or `{ tone: danger, badge }`, with `title`, `children` (the sentence), `actions?` (one or two), `role?` |
-| `Dialog.tsx` | `Dialog` | `{ id, title, children, cancel: { label }, confirm: { variant: primary \| danger, label, icon?, onClick }, closeLabel, onClose, contained? }`. Focus starts on its first control and is trapped; Escape, Cancel and the close button call `onClose`; focus returns to the opener on close |
+| `Dialog.tsx` | `Dialog` | `{ id, title, children, details?, cancel: { label }, confirm: { variant: primary \| danger, label, icon?, disabled?, onClick }, closeLabel, onClose, contained? }`. `children` is the one sentence `aria-describedby` names, in a `<p>`; `details` is block content after it inside `cr-dialog-body` (a table of what is written, a choice, steps, a notice, a short form's fields); without it the markup is the preview's. Focus starts on its first control and is trapped; Escape, Cancel and the close button call `onClose`; focus returns to the opener on close |
 | `Shell.tsx` | `Shell`, `AppBar`, `DesignBar`, `Destinations` | `Shell { appBar, designBar?, destinations? }`; `AppBar { homeHref, crumbs: { label, href }[], current }`; `DesignBar { name, code, revision, revisionBadge, model: { badge, time, action } }`; `Destinations { label, tabs: LinkTab[], onNavigate? }` |
 | `EmptyState.tsx` | `EmptyState` | `{ icon, title, body, action: { label, icon?, onClick }, help?: { label, href }, level? }` |
 | `FileField.tsx` | `FileField`, `ErrorLine` | `{ label, hint, buttonLabel, onChoose }` and one of: `emptyText`; `file: { name, description }`; `file: { name }` with `error` |
@@ -62,7 +62,7 @@ The specialised ones: the viewer and the part panel, and paper (roadmap V1.8 to 
 | `DraftMark.tsx` | `DraftMark` | `{ children: the sentence }` |
 | `TickBox.tsx` | `TickBox` | `{ crossed?, label? }` (no label only in a legend) |
 | `WritingLine.tsx` | `WritingLines` | `{ count: 1 \| 2 \| 3 }` |
-| `Legend.tsx` | `Legend` | `{ marks: { tick, crossed, grain }, modelFile, importedAt }`; the sentences are the preview's |
+| `Legend.tsx` | `Legend` | `{ marks: { tick, crossed, grain }, modelFile, importedAt }`; the sentences are the preview's. `importedAt` is text or an element (the printed cut list passes the time in a span that does not break at its hyphens); the markup is the same for text |
 | `PaperTable.tsx` | `PaperTableHeader`, `PaperTable` | `PaperTableHeader { columns }` (the sheet's one visible header row); `PaperTable { caption, columns: { label, widthPercent, numeric? }[], children (TableRows of Cells) }` |
 
 ## Styles and fonts
@@ -156,7 +156,7 @@ Each extension is an optional prop; without it the markup is the preview's, and 
 
 - **`DesignBar`**: `model.time` and `model.action` are optional (a design with no model, or one not imported, has neither; the H1 and H2 boards draw none); `details`, a quiet button after the revision's badge ("Edit design details…", D21).
 - **`PanelHead`**: `status`, a badge and a caption under the name ("Unchanged at the last import", boards D to H5).
-- **`Dialog`**: `extra`, more body after the described sentence (a second paragraph, a short form's fields); `confirm.disabled`, while the write runs.
+- **`Dialog`**: `details`, more body after the described sentence (a table of what is written, a choice, a short form's fields). The two branches of V1.7 to V1.10 each added this slot, as `extra` and as `details`; they were joined as `details`. `confirm.disabled`, while the write runs.
 - **`EmptyState`**: `children`, more body before the actions (H1's second sentence, H2's model file); `secondary`, a quiet second action ("Replace file…").
 - **`Radio` and `RadioGroup`**: `description`, a caption under the label in `cr-val` (the kinds, the grain's "Crafter's choice"); `figure`, the label in `dimension` ("473.4 mm"); `RadioGroup` `children`, after the options inside the fieldset (the consequence of the grain choice, the parameter select).
 - **`MaterialPicker`**: the owner's own materials (D12) in a second group of the popover (`plain`), with no pictogram and no swatch; a chosen plain material shows its name alone in the button; `footer` after the options ("Add a material…").

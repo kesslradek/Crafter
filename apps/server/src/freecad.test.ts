@@ -436,7 +436,13 @@ describe.skipIf(skipFreecad)('reconciliation with FreeCAD (V1.3)', { timeout: fr
     expect(result.counts).toMatchObject({ unchanged: 0, missing: 1, unlinked: 6, toAdopt: 0 });
     const planks = ['Plank1', 'Plank2', 'Plank3', 'Plank4'];
     expect(result.missing).toEqual([
-      { code: 'P-001', lastObjectName: 'Plank1', lastLabel: 'Oak plank 1', suggestedSolids: planks },
+      {
+        code: 'P-001',
+        lastObjectName: 'Plank1',
+        lastLabel: 'Oak plank 1',
+        lastFinishedSize: expect.objectContaining({ sizesMm: [22, 140, 1400] }) as unknown,
+        suggestedSolids: planks,
+      },
     ]);
     for (const name of planks) {
       expect(result.unlinked.find((u) => u.objectName === name)?.suggestedPartCodes).toEqual(['P-001']);
