@@ -153,6 +153,7 @@ Results with this rule, each against an expected-result file worked out from the
 | `repeats` (copy) | | | | | `duplicate-ids`, `Spacer` and `Spacer001`; unchanged |
 | `part-as-tool` | `Dowel` | `BaseFinished`, `Upright`, `UprightPeg` | 0 | 9 | both bodies silently dropped |
 | `conventions` | `TwinBlocks`, `BrokenPiece`, `ShelfPad` | `Drawer`, `Plinth`, `Shelf` | `LooseBroken`, `LooseTwins` | 9 | `Shelf` dropped; `LooseBroken`, `LooseTwins`, `EmptyBody` silent; no finding of any kind |
+| `starter` (V1.6) | 0 | `Base`, `CrossArm`, `Upright` | 0 | 12 | (new in V1.6) |
 
 **Supported**, shown by a fixture:
 

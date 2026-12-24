@@ -51,6 +51,7 @@ const beginnerFixtureSha256: Readonly<Record<string, string>> = {
     '5fc15686c2d3fb0d6fa10ba06b2dca458e2dfaa2934eff4b186ce9b9303acd80',
   [fixture('conventions/conventions_sheet_label_test.FCStd')]:
     'fbb9cf26c128bae36ec30b26f797b25ec3acfda81076fcb4d2cd6fb266d7827b',
+  [fixture('starter/starter_lamp.FCStd')]: 'd8e77b900be658b0f9ffc6f54421f7304f21029df24042e63b16dcca1b801b90',
 };
 
 const temporary: string[] = [];
