@@ -58,7 +58,9 @@ export {
   type CellProps,
   type RowButtonProps,
   type RowState,
+  type TableGroupHeadProps,
   type TableProps,
+  type TableRowProps,
   type TableScrollProps,
 } from './Table.tsx';
 export { LinkTabs, Tabs, type LinkTab, type LinkTabsProps, type Tab, type TabsProps } from './Tabs.tsx';

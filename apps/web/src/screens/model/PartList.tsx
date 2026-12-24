@@ -1,10 +1,14 @@
 // The list of parts beside the viewer (artboard C): the keyboard path to everything a click in
 // the model does (roadmap V1.8). Each row's name is a real button that selects the part, the same
-// selection the viewer shows (FR-55). Takes data and callbacks; fetches nothing.
+// selection the viewer shows (FR-55). Each row and each layer's head has a control that hides or
+// shows its parts in the drawing (FR-38), except on the safety layer, which is always shown
+// (FR-43). Takes data and callbacks; fetches nothing.
 import {
   Badge,
   Cell,
+  CellActions,
   CellStack,
+  IconButton,
   LayerLabel,
   RowButton,
   Table,
@@ -17,21 +21,41 @@ import {
 } from '@crafter/ui';
 import { Fragment } from 'react';
 import { partStateBadge, layerOf } from '../../app/labels.ts';
-import type { LayerGroup } from './part-list.ts';
+import type { HideTarget } from '../../state/selection.ts';
+import { hasVisibilityControl, layerAction, layerVisibility } from '../../state/visibility.ts';
+import type { LayerGroup, ListedPart } from './part-list.ts';
+import { layerCaption, layerToggleLabel, partToggleLabel } from './visibility-wording.ts';
 
 export interface PartListProps {
   readonly groups: readonly LayerGroup[];
-  readonly total: number;
+  /** Every part of the plan, whatever the finder holds: a layer's control acts on all of its parts. */
+  readonly parts: readonly ListedPart[];
   readonly find: string;
   readonly onFind: (text: string) => void;
   readonly selectedId: string | null;
   readonly onSelect: (code: string) => void;
+  /** The parts hidden from the drawing now. */
+  readonly hidden: ReadonlySet<string>;
+  readonly onHide: (parts: readonly HideTarget[]) => void;
+  readonly onShow: (codes: readonly string[]) => void;
   /** Shown instead of the rows when the plan holds no part. */
   readonly empty: string;
 }
 
-export function PartList({ groups, total, find, onFind, selectedId, onSelect, empty }: PartListProps) {
+export function PartList({
+  groups,
+  parts,
+  find,
+  onFind,
+  selectedId,
+  onSelect,
+  hidden,
+  onHide,
+  onShow,
+  empty,
+}: PartListProps) {
   const shown = groups.reduce((sum, group) => sum + group.parts.length, 0);
+  const total = parts.length;
   return (
     <div className="app-model-list">
       <TextField
@@ -50,31 +74,71 @@ export function PartList({ groups, total, find, onFind, selectedId, onSelect, em
         ) : (
           groups.map((group) => {
             const layer = layerOf(group.layerCode);
+            const state = layerVisibility(group.layerCode, parts, hidden);
+            const action = layerAction(state);
+            const actionLabel = layerToggleLabel(group.layerCode, state);
+            const caption = layerCaption(state);
+            const layerParts = parts.filter((part) => part.layerCode === group.layerCode);
+            const name =
+              layer === undefined ? (
+                <Text style="label">{group.layerCode}</Text>
+              ) : (
+                <LayerLabel layer={layer.layer} name={layer.name} />
+              );
             return (
               <Fragment key={group.layerCode}>
-                <TableGroupHead count={group.parts.length}>
-                  {layer === undefined ? (
-                    <Text style="label">{group.layerCode}</Text>
+                <TableGroupHead
+                  count={group.parts.length}
+                  {...(action === null || actionLabel === null
+                    ? {}
+                    : {
+                        actions: (
+                          <IconButton
+                            icon={action === 'hide' ? 'show' : 'hide'}
+                            label={actionLabel}
+                            onClick={() => {
+                              if (action === 'hide') onHide(layerParts.filter(hasVisibilityControl));
+                              else onShow(layerParts.map((part) => part.code));
+                            }}
+                          />
+                        ),
+                      })}
+                >
+                  {caption === null ? (
+                    name
                   ) : (
-                    <LayerLabel layer={layer.layer} name={layer.name} />
+                    <CellStack>
+                      {name}
+                      <Text style="caption" muted>
+                        {caption}
+                      </Text>
+                    </CellStack>
                   )}
                 </TableGroupHead>
                 <Table compact>
                   <TableHead hidden>
                     <tr>
-                      <Cell header="col" widthPercent={26}>
+                      <Cell header="col" widthPercent={24}>
                         ID
                       </Cell>
-                      <Cell header="col" widthPercent={74}>
+                      <Cell header="col" widthPercent={60}>
                         Part
+                      </Cell>
+                      <Cell header="col" widthPercent={16}>
+                        Shown
                       </Cell>
                     </tr>
                   </TableHead>
                   <tbody>
                     {group.parts.map((part) => {
                       const selected = part.code === selectedId;
+                      const isHidden = hidden.has(part.code);
                       return (
-                        <TableRow key={part.code} {...(selected ? { state: 'selected' as const } : {})}>
+                        <TableRow
+                          key={part.code}
+                          {...(selected ? { state: 'selected' as const } : {})}
+                          muted={isHidden}
+                        >
                           <Cell kind="code">{part.code}</Cell>
                           <Cell header="row">
                             <CellStack>
@@ -85,6 +149,7 @@ export function PartList({ groups, total, find, onFind, selectedId, onSelect, em
                                   onSelect(part.code);
                                 }}
                               />
+                              {isHidden ? <Text style="caption">Hidden</Text> : null}
                               {part.modelState === 'unchanged' ? null : (
                                 <Badge {...partStateBadge(part.modelState)} />
                               )}
@@ -94,6 +159,20 @@ export function PartList({ groups, total, find, onFind, selectedId, onSelect, em
                                 </Text>
                               )}
                             </CellStack>
+                          </Cell>
+                          <Cell>
+                            {hasVisibilityControl(part) ? (
+                              <CellActions>
+                                <IconButton
+                                  icon={isHidden ? 'hide' : 'show'}
+                                  label={partToggleLabel(part, isHidden)}
+                                  onClick={() => {
+                                    if (isHidden) onShow([part.code]);
+                                    else onHide([part]);
+                                  }}
+                                />
+                              </CellActions>
+                            ) : null}
                           </Cell>
                         </TableRow>
                       );
@@ -107,7 +186,7 @@ export function PartList({ groups, total, find, onFind, selectedId, onSelect, em
       </TableScroll>
       <Text style="caption" muted as="p">
         A part with no mark is unchanged since the last import. The list selects what a click in the model
-        selects.
+        selects. Hiding a part takes it out of the drawing only, never out of the plan.
       </Text>
     </div>
   );

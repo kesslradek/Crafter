@@ -13,6 +13,11 @@ export type ViewerFrameProps = {
   tools?: readonly IconButtonProps[];
   /** A notice at the top left (`cr-viewer-note`). */
   note?: ReactNode;
+  /**
+   * A line in the foot, before the hint, about what the drawing leaves out: "2 parts are hidden"
+   * with the action that brings them back. The app gives it its own row of the foot.
+   */
+  status?: ReactNode;
   /** The one-line hint at the bottom left: "Drag to turn, scroll to zoom, click a part to select it." */
   hint: string;
   /** Once something is selected: "Clear selection" at the bottom right. */
@@ -31,6 +36,7 @@ export function ViewerFrame({
   onFit,
   tools = [],
   note,
+  status,
   hint,
   onClearSelection,
   height,
@@ -50,6 +56,7 @@ export function ViewerFrame({
       </div>
       {note === undefined ? null : <div className="cr-viewer-note">{note}</div>}
       <div className="cr-viewer-foot">
+        {status}
         <Text style="caption" muted as="p">
           {hint}
         </Text>

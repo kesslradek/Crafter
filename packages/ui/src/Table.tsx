@@ -41,9 +41,19 @@ const rowClass = (state: RowState | undefined): string | undefined => {
   }
 };
 
+export type TableRowProps = {
+  state?: RowState;
+  /**
+   * The row's text in `ink-muted` (`cr-muted` on the row): a record that is there but set aside,
+   * such as a part hidden from the drawing. Never the only sign of it: the row also says so in words.
+   */
+  muted?: boolean;
+  children: ReactNode;
+};
+
 /** A table row. A ticked checkbox does not tint it; only `selected` does. */
-export function TableRow({ state, children }: { state?: RowState; children: ReactNode }) {
-  return <tr className={rowClass(state)}>{children}</tr>;
+export function TableRow({ state, muted = false, children }: TableRowProps) {
+  return <tr className={cx(rowClass(state), muted && 'cr-muted') || undefined}>{children}</tr>;
 }
 
 /**
@@ -161,14 +171,32 @@ export function TableScroll({ label, height, width, children }: TableScrollProps
   );
 }
 
+export type TableGroupHeadProps = {
+  /** What the group is: a layer label, or a label over a caption. */
+  children: ReactNode;
+  count: number;
+  /** The group's actions, after the count on one line (`cr-cell-row`): a show or hide icon button. */
+  actions?: ReactNode;
+};
+
 /** The head before each table in a `TableScroll` (`cr-table-group`): what the group is, and how many. */
-export function TableGroupHead({ children, count }: { children: ReactNode; count: number }) {
+export function TableGroupHead({ children, count, actions }: TableGroupHeadProps) {
+  const counted = (
+    <Text style="code" muted>
+      {count}
+    </Text>
+  );
   return (
     <div className="cr-table-group">
       {children}
-      <Text style="code" muted>
-        {count}
-      </Text>
+      {actions === undefined ? (
+        counted
+      ) : (
+        <div className="cr-cell-row">
+          {counted}
+          {actions}
+        </div>
+      )}
     </div>
   );
 }

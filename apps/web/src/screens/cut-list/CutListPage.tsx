@@ -67,7 +67,7 @@ export function CutListPage({ designCode }: { designCode: string }) {
   const importModel = useImportModel();
   const lastImport = useLastImport(designCode);
   const author = useAuthor();
-  useSelectionInAddress();
+  useSelectionInAddress(designCode);
   const selected = useSelection((state) => state.selectedId);
   const select = useSelection((state) => state.select);
   const showMatches = useSelection((state) => state.showMatches);

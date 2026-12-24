@@ -37,7 +37,7 @@ The general controls (roadmap V1.7 to V1.10), each proven against its preview:
 | `SegmentedControl.tsx` | `SegmentedControl` | `{ label, name, segments: two or more { value, label, icon? }, value, onChange(value) }` |
 | `Link.tsx` | `Link` | `{ label, size?: body \| caption }` and either `href` (an `<a>`) or `onClick` (a `<button>`) |
 | `Labels.tsx` | `LayerLabel`, `LayerSwatch`, `MaterialLabel`, `layerIcon` | `LayerLabel { layer: base \| wood \| electrical \| stone \| finish \| safety, name }`; `MaterialLabel { wood, children }` |
-| `Table.tsx` | `TableWrap`, `Table`, `TableHead`, `TableRow`, `Cell`, `RowButton`, `CellStack`, `CellRow`, `CellActions`, `WasValue`, `TableScroll`, `TableGroupHead` | `Table { compact?, fixed?, children }`; `TableHead { hidden? }`; `TableRow { state?: selected \| hover }`; `Cell { kind?: code \| dimension \| plain, numeric?, header?: col \| row, widthPercent? }`; `RowButton { label, selected, onSelect }`; `WasValue { value, was }`; `TableScroll { label, height, width? }`; `TableGroupHead { count, children }`. Checkbox and radio columns are `Checkbox`/`Radio` with `labelHidden` |
+| `Table.tsx` | `TableWrap`, `Table`, `TableHead`, `TableRow`, `Cell`, `RowButton`, `CellStack`, `CellRow`, `CellActions`, `WasValue`, `TableScroll`, `TableGroupHead` | `Table { compact?, fixed?, children }`; `TableHead { hidden? }`; `TableRow { state?: selected \| hover, muted? }`; `Cell { kind?: code \| dimension \| plain, numeric?, header?: col \| row, widthPercent? }`; `RowButton { label, selected, onSelect }`; `WasValue { value, was }`; `TableScroll { label, height, width? }`; `TableGroupHead { count, children, actions? }`. Checkbox and radio columns are `Checkbox`/`Radio` with `labelHidden` |
 | `Panel.tsx` | `Panel`, `PanelHead`, `PanelGroup`, `PanelFoot`, `Section`, `SectionHead`, `SectionDescription` | `Panel { flex?, children }`; `PanelHead { code, name, closeLabel, onClose }`; `PanelGroup { title, caption?, action?: ButtonProps }`; `PanelFoot { cancel: { label, onClick }, confirm: ButtonProps without variant }`; `SectionHead { title, badge?, count?, disclosure?: { expanded, onToggle }, actions?: ButtonProps[] }` |
 | `PropertyList.tsx` | `PropertyList`, `ValueRow` | `PropertyList { items: { term, kind: code \| dimension \| missing \| plain, value }[] }`; `ValueRow { children }` |
 | `Notice.tsx` | `Notice` | `{ tone: raised \| quiet \| good \| open, icon? (never warning) }` or `{ tone: danger, badge }`, with `title`, `children` (the sentence), `actions?` (one or two), `role?` |
@@ -51,7 +51,7 @@ The specialised ones: the viewer and the part panel, and paper (roadmap V1.8 to 
 | File | Exports | Props, in outline |
 | --- | --- | --- |
 | `Mark.tsx` | `Mark`, `MarkSlot`, `GrainSwatch` | `Mark { name: grain-along \| grain-across \| tick \| tick-crossed, label? }` (twin of `Crafter.mark`); `MarkSlot { className, name, label? }` (the `data-mark` element, filled); `GrainSwatch { wood, width? }` (twin of `Crafter.grain`) |
-| `Viewer.tsx` | `ViewerFrame`, `viewerPaints`, `paintClass`, `viewerTokens`, `readViewerColours` | `ViewerFrame { children (the drawing or the app's canvas), onReset, onFit, tools?, note?, hint, onClearSelection?, height? }`; `paintClass(paint)` gives `cr-vw-<paint>` for an SVG drawing; `viewerTokens` names the token of each state (rest, selected, dim, match, through, outline, dimension lines, line widths); `readViewerColours(read)` reads them from the page at run time, throwing on a missing token, for the 3D renderer |
+| `Viewer.tsx` | `ViewerFrame`, `viewerPaints`, `paintClass`, `viewerTokens`, `readViewerColours` | `ViewerFrame { children (the drawing or the app's canvas), onReset, onFit, tools?, note?, status?, hint, onClearSelection?, height? }`; `paintClass(paint)` gives `cr-vw-<paint>` for an SVG drawing; `viewerTokens` names the token of each state (rest, selected, dim, match, through, outline, dimension lines, line widths); `readViewerColours(read)` reads them from the page at run time, throwing on a missing token, for the 3D renderer |
 | `PartPreview.tsx` | `PartPreview` | `{ label, children, onReset, onFit, caption }` or `{ missing: { title, reason } }` |
 | `MaterialPicker.tsx` | `MaterialPicker`, `MaterialPopover`, `PickerSwatch` | `MaterialPicker { label, value?: { wood, name, facts }, ids: { label, value }, open, onToggle, onOpenChange, popover }`; `MaterialPopover { search: { label, placeholder, value, onChange }, legend, name, options, value, onChange, onClose, inFlow?, looks? }`. Options are real radio inputs (arrow keys move the choice); Escape closes the popover and focus returns to the button |
 | `GrainMark.tsx` | `GrainMark` | `{ direction: along \| across, figure, label, stacked? }`, or `{ direction, legend: true }` for a sheet's legend |
@@ -143,14 +143,14 @@ Known blind spots:
 ## Not ported, and not tested
 
 - **Not ported:** Chip, Slider and Toggle (no V1 screen uses one); Cover, DosAndDonts and WoodTypes (pages of the brand book, not controls). `src/previews.tsx` lists each with its reason. The 3D canvas stays in `apps/web`, which reads its paints through `readViewerColours`.
-- **Not in any preview, so not compared:** the viewer's `note`, extra tools and a frame without "Clear selection"; the title block's released status and its "Incomplete" caption (taken from the accepted cut-list design); a legend without some marks; a material label with no pictogram outside a paper caption; the material picker open inside its field (the preview shows the popover alone). The working picker and the dialog are exercised in the browser (`e2e/ui.spec.ts`).
+- **Not in any preview, so not compared:** the viewer's `note` and `status`, extra tools and a frame without "Clear selection"; the title block's released status and its "Incomplete" caption (taken from the accepted cut-list design); a legend without some marks; a material label with no pictogram outside a paper caption; a group head with actions; a muted row; the material picker open inside its field (the preview shows the popover alone). The working picker and the dialog are exercised in the browser (`e2e/ui.spec.ts`).
 - **Tooltip** is the face only. The snapshot gives no position or show-and-hide rule for it, so placing it beside its button on hover and focus is left to the screen.
 - **Tabs** are each a Tab stop; arrow-key movement between them (the ARIA tabs pattern) is not wired.
 - **Dialog** has no narrow form: the README's "give a short one a smaller `max-width`" has no class or token. Its behaviour (focus start, trap, Escape, return of focus) is tested in the browser only (`e2e/ui.spec.ts`), as this package has no DOM library.
 - **LinkTabs** follow `href` unless `onNavigate` is given; client routing is the app's.
 - Hover, focus and pressed looks are compared only where a preview draws them with a class (`cr-row-hover`); the rest is for a person on the test page.
 
-## Extended for the model screens (V1.8, V1.9)
+## Extended for the model screens (V1.8, V1.9, and showing and hiding parts)
 
 Each extension is an optional prop; without it the markup is the preview's, and the markup and computed-style tests are unchanged.
 
@@ -160,6 +160,10 @@ Each extension is an optional prop; without it the markup is the preview's, and 
 - **`EmptyState`**: `children`, more body before the actions (H1's second sentence, H2's model file); `secondary`, a quiet second action ("Replace file…").
 - **`Radio` and `RadioGroup`**: `description`, a caption under the label in `cr-val` (the kinds, the grain's "Crafter's choice"); `figure`, the label in `dimension` ("473.4 mm"); `RadioGroup` `children`, after the options inside the fieldset (the consequence of the grain choice, the parameter select).
 - **`MaterialPicker`**: the owner's own materials (D12) in a second group of the popover (`plain`), with no pictogram and no swatch; a chosen plain material shows its name alone in the button; `footer` after the options ("Add a material…").
+
+- **`TableGroupHead`**: `actions`, after the count on one line in `cr-cell-row` (the model view's show or hide button for a whole layer, FR-38).
+- **`TableRow`**: `muted`, `cr-muted` on the row, which its cells inherit: a part hidden from the drawing. The row also says so in words; a row button sets its own ink, so the model view mutes it in `app.css`.
+- **`ViewerFrame`**: `status`, a line in the foot before the hint (the model view's "16 parts are hidden, …" with "Show all parts"); the app gives it its own row of the foot.
 
 None of these has a preview in the snapshot, so none is compared with one; they are proposed to the master.
 
