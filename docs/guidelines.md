@@ -2,7 +2,7 @@
 
 Version 1, 24 December 2026. Owner: Radek.
 
-Amended 24 December 2026 after the first session on the owner's Mac: FreeCAD version, library versions and install policy (section 3), repository layout (section 9), erasable syntax (section 10.2), definition of done and subagents (sections 10.6, 10.7), status of S1 (section 13). `eslint-plugin-react-hooks` added to the stack (section 3). Data model brought in line with the first migration (sections 6.1, 6.2, 8 rule 4, 10.4). The `import` job as built, fingerprints, the unlinked-solid rule and S2 closed (sections 6.4, 7.2, 7.4, 12, 13). Amended again the same day after spike S1 (`docs/spikes/S1-bridge-on-macos.md`): FreeCAD path resolution, settings isolation and the stdout rule (section 7.2), behaviour observed on macOS with FreeCAD 26.3.0 (section 12), S1 closed (section 13).
+Amended 24 December 2026 after the first session on the owner's Mac: FreeCAD version, library versions and install policy (section 3), repository layout (section 9), erasable syntax (section 10.2), definition of done and subagents (sections 10.6, 10.7), status of S1 (section 13). `eslint-plugin-react-hooks` added to the stack (section 3). Data model brought in line with the first migration (sections 6.1, 6.2, 8 rule 4, 10.4). The `import` job as built, fingerprints, the unlinked-solid rule and S2 closed (sections 6.4, 7.2, 7.4, 12, 13). Natural pieces, the owner's FreeCAD experience and the scope of V1 (sections 7.1, 14). Amended again the same day after spike S1 (`docs/spikes/S1-bridge-on-macos.md`): FreeCAD path resolution, settings isolation and the stdout rule (section 7.2), behaviour observed on macOS with FreeCAD 26.3.0 (section 12), S1 closed (section 13).
 
 This document fixes how Crafter is built: the stack, where each piece of data lives, who may change it, and the rules every change to the code must follow. It implements "Crafter: functional requirements" (FR-01 to FR-61) and uses the Crafter design system for everything visual.
 
@@ -241,6 +241,9 @@ A `.FCStd` file works with Crafter when:
 - Each part is exactly one valid solid.
 - Key dimensions live in a spreadsheet object named `Params`, each with an alias and a comment in column C. Geometry reads them through expressions.
 - Detailed drawings are TechDraw pages in the same file.
+- A natural piece, such as a hollow log, is one envelope solid with a `CrafterId`: the largest shape the piece may have. Its minimum and maximum sizes, required flat or bored areas and photos are kept in Crafter (FR-10). Decided 24 December 2026; not yet tried on a real design.
+
+These conventions are also how the owner learns to model: the owner is new to FreeCAD, so there are no earlier habits to fit. Two consequences for V1. A starter model and a short modelling guide are part of the product, not an afterthought. And the rule that finds parts without an ID must be proven on the kinds of object a beginner is taught first, PartDesign bodies above all, and on links, arrays and mirrors; today it is proven only on plain Part-workbench solids.
 
 `hex_pendant_test.FCStd` follows all of these and is the reference example.
 
@@ -490,7 +493,7 @@ This follows the delivery order in the requirements.
 | Phase | Build | Requirements |
 | --- | --- | --- |
 | 0 | Repository, schema, fixture tests, spikes S1 and S2 | FR-58 |
-| 1 | Bridge `import` and `stamp`, reconcile screen, viewer with selection and part panel | FR-54 to FR-56, FR-60, FR-61 |
+| 1 | Bridge `import` and `stamp`, reconcile screen, viewer with selection and part panel. Decided 24 December 2026: V1 extends this to a usable slice, which also edits a part's record and prints a cut list, and is then used on one real design before anything more is built (`roadmap/V1.md`) | FR-54 to FR-56, FR-60, FR-61, and from Phase 2: FR-04, FR-05 |
 | 2 | Parts, joints, items, steps, builds, issues; revisions, release with system checks, full PDF | FR-01, FR-02, FR-04 to FR-08, FR-11, FR-14, FR-21, FR-26 to FR-29 |
 | 3 | Layers and trades, trade packs, placeholders, notes | FR-31, FR-33, FR-37 to FR-39, FR-44, FR-49 to FR-51 |
 | 4 | Safety and calculation: movement, tolerances, electrical and heat records, check sheets, clashes, handovers | FR-10, FR-12, FR-13, FR-17 to FR-20, FR-24, FR-25, FR-32, FR-35, FR-41, FR-43, FR-45 to FR-47, FR-53 |
