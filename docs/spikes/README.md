@@ -1,6 +1,6 @@
 # Spike results
 
-Last true on 24 December 2026. No spike has been written up yet.
+Last true on 24 December 2026. Written up so far: S1, `S1-bridge-on-macos.md`.
 
 One file per spike, named `S<n>-<short-name>.md`. The list of spikes and the status of each are in `../guidelines.md` section 13; this folder holds the evidence.
 

@@ -22,7 +22,7 @@ This is the home for what is installed and where. Which library versions the cod
 ## Things to know
 
 - **Two Node installations.** `fnm` provides Node 26. An older Node 22 sits in `/usr/local/bin` and is what a shell gets if `fnm` is not initialised in it. If `node -v` does not say 26, that is why.
-- **FreeCAD settings.** Running `freecadcmd` reads and may write the owner's FreeCAD settings. To keep a run from touching them, point `FREECAD_USER_HOME` at an empty folder, as the fixture command in `CLAUDE.md` does. Whether the bridge always does this is decided in roadmap task P0.2.
+- **FreeCAD settings.** The owner's settings are in `~/Library/Preferences/FreeCAD/v26-3/` and `~/Library/Application Support/FreeCAD/v26-3/`. Running `freecadcmd` without `FREECAD_USER_HOME` rewrites them on every exit. To keep a run from touching them, point `FREECAD_USER_HOME` at an empty folder, as the fixture command in `CLAUDE.md` does. The bridge always does this (guidelines section 7.2).
 - **Python bytecode.** FreeCAD writes `__pycache__/` beside any script it runs. The folder is ignored by git.
 - **No virtual display.** Scripts that need FreeCAD's interface open a real window on macOS; there is no `xvfb`.
 

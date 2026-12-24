@@ -1,0 +1,7 @@
+{
+  "freecad": {
+    "commandPath": "/Applications/FreeCAD.app/Contents/Resources/bin/freecadcmd",
+    "expectedMajorMinor": "26.3"
+  },
+  "isLanModeEnabled": false
+}

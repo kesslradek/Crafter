@@ -2,7 +2,7 @@
 
 Version 1, 24 December 2026. Owner: Radek.
 
-Amended 24 December 2026 after the first session on the owner's Mac: FreeCAD version, library versions and install policy (section 3), repository layout (section 9), erasable syntax (section 10.2), definition of done and subagents (sections 10.6, 10.7), status of S1 (section 13).
+Amended 24 December 2026 after the first session on the owner's Mac: FreeCAD version, library versions and install policy (section 3), repository layout (section 9), erasable syntax (section 10.2), definition of done and subagents (sections 10.6, 10.7), status of S1 (section 13). Amended again the same day after spike S1 (`docs/spikes/S1-bridge-on-macos.md`): FreeCAD path resolution, settings isolation and the stdout rule (section 7.2), behaviour observed on macOS with FreeCAD 26.3.0 (section 12), S1 closed (section 13).
 
 This document fixes how Crafter is built: the stack, where each piece of data lives, who may change it, and the rules every change to the code must follow. It implements "Crafter: functional requirements" (FR-01 to FR-61) and uses the Crafter design system for everything visual.
 
@@ -248,9 +248,11 @@ A `.FCStd` file works with Crafter when:
 The bridge is a set of Python scripts in `packages/bridge/freecad/`, each run as a separate `freecadcmd` process.
 
 - Input: the path of a job file, passed in the environment variable `CRAFTER_JOB`. The job file is JSON.
-- Output: a result JSON file whose path the job names. **Never parse stdout**: FreeCAD prints recompute progress there.
+- Output: a result JSON file whose path the job names. **Never parse stdout**: what FreeCAD prints there is not a contract. 1.1.3 printed recompute progress; 26.3 prints a banner, OCCT messages and warnings, unordered with the script's own output (section 12).
 - One job at a time, through a queue in the server. Each job has a timeout.
 - Scripts use only FreeCAD's bundled Python and its standard library.
+- **Which `freecadcmd`.** The wrapper takes the first that is set: the environment variable `CRAFTER_FREECADCMD`; then `freecad.commandPath` in the library's `settings.json`; then the default macOS path `/Applications/FreeCAD.app/Contents/Resources/bin/freecadcmd`. Tests and anything else that runs without a library use the first or the last. The installed version must match `freecad.expectedMajorMinor` (`"26.3"`) or the job is refused. `settings.example.json` at the repository root shows the shape.
+- **FreeCAD settings are always isolated.** Every job runs with `FREECAD_USER_HOME` set to a new, empty folder inside the job's temporary folder, deleted afterwards. The owner's FreeCAD settings are never read or written: `freecadcmd` rewrites `user.cfg` on every exit and archives crash reports, and results must not depend on interface preferences. The price is that a preference which legitimately changes output is ignored, so a job script sets anything that matters (tessellation tolerance, export options) explicitly. Decided after spike S1.
 
 | Job | Does | Writes the `.FCStd` |
 | --- | --- | --- |
@@ -449,13 +451,28 @@ Observed while building the test fixtures with FreeCAD 1.1.3:
 - Expressions that read the `Params` sheet survive save and reopen, and a parameter change recomputes the whole model headless. The hex pendant was resized between 520 and 1,200 mm with every part still valid and no overlaps.
 - After the desktop app is killed, the next start shows a recovery dialog. This does not affect `freecadcmd`.
 
+Observed on macOS with FreeCAD 26.3.0, headless only (spike S1, 24 December 2026; evidence in `docs/spikes/S1-bridge-on-macos.md`):
+
+- Confirmed on 26.3: custom properties survive save and reopen; expressions survive and a parameter change recomputes headless; mesh export is empty unless each shape is tessellated first; GLB node names are object labels. Not reproduced on 26.3: recompute progress on stdout (only a four-line banner, through a pipe or a terminal). The interface items above were not tested.
+- **The exit code does not report failure.** An uncaught exception, a syntax error and a missing script all exit 0, with one line on stderr. `sys.exit(n)` and `os._exit(n)` do give `n`. Only the result file says whether a job worked.
+- **A `.py` script is imported by its file name, not run as `__main__`.** Its folder goes at the end of `sys.path`, so a script named like a bundled module never runs and still exits 0: `build.py` loses to the bundled PyPA `build` package. A `.FCMacro` file is run as `__main__` and is not affected.
+- **`PYTHON*` environment variables are ignored** (`sys.flags.ignore_environment = 1`). `PYTHONDONTWRITEBYTECODE` does not stop `__pycache__/`; `sys.dont_write_bytecode = True` inside the script does, for what it imports, and a `.FCMacro` leaves none.
+- Every positional argument is processed as a file after the script, by extension; an unknown option prints the usage and exits 1 without running the script. With no script argument `freecadcmd` waits on stdin as a console.
+- `freecadcmd` never stayed alive after a script ended. SIGTERM to the process group ends it at once; a killed run leaves `$FREECAD_USER_HOME/temp/FreeCAD_Doc_*` behind.
+- `App.Version()` is a list of eight strings, `['26', '3', '0', '20261203 (Git shallow)', …]`; `major.minor` is `v[0]` and `v[1]`. `freecadcmd --version` prints it in 0.03 s.
+- With `FREECAD_USER_HOME` set, FreeCAD keeps `user.cfg`, `system.cfg`, `temp/` and `CrashReports/` flat in that folder and rewrites `user.cfg` on every normal exit. `~/Library/Application Support/FreeCAD/Mod` stays on `sys.path` even then.
+- Opening, recomputing and closing without saving leaves the `.FCStd` byte-identical and creates nothing beside it. `save()` in place creates `<name>.<YYYYMMDD-HHMMSS>.FCBak` beside it; `saveAs()` to a new path does not.
+- The GLB exporter writes metres and Y up, one root node named after the document, part placements as node transforms, and one glTF primitive per B-rep face (331 for the hex pendant's 28 parts). No materials headless.
+- Labels are made unique silently: setting a label already in use gives the next free number (`P-002` becomes `P-003`).
+- Hex pendant: open 0.13 s, full recompute 0.17 s, whole process 0.37 s.
+
 ## 13. Spikes and open risks
 
 Each spike is a small test to run before building on the assumption. This table keeps the status; the evidence for a spike that has been run is in `docs/spikes/`.
 
 | ID | Question | Status | If it fails |
 | --- | --- | --- | --- |
-| S1 | Does the bridge behave the same with FreeCAD on macOS as in the Linux tests, and where is `freecadcmd` in the app bundle? | Partly tested, 24 December 2026: `freecadcmd` is at `/Applications/FreeCAD.app/Contents/Resources/bin/`, and the hex pendant check passes on FreeCAD 26.3.0. The rest is roadmap task P0.2 | Fix paths in settings; run the fixture tests on the Mac before anything else |
+| S1 | Does the bridge behave the same with FreeCAD on macOS as in the Linux tests, and where is `freecadcmd` in the app bundle? | **Closed** for the headless bridge, 24 December 2026: works on FreeCAD 26.3.0 with the precautions in sections 7.2 and 12. `freecadcmd` is at `/Applications/FreeCAD.app/Contents/Resources/bin/`. Not run: `gui.py` and anything with the interface, which needs the owner present. Evidence: `docs/spikes/S1-bridge-on-macos.md` | Fix paths in settings; run the fixture tests on the Mac before anything else |
 | S2 | Can `import` report finished T × W × L along each part's own axes reliably? | Not tested | Let you set the length axis per part in Crafter, stored on `part` |
 | S3 | Can TechDraw pages and DXF be exported headless? | Not tested | Export from the desktop app with a macro; Crafter imports the files |
 | S4 | Can an iPhone use the app over HTTPS on the home network with a locally trusted certificate, so offline caching works? | Not tested | Use the PDF pack offline; phone capture only while connected |
