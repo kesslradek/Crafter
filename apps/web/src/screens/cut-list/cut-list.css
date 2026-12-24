@@ -8,3 +8,14 @@
 .cr-section-head h2 {
   margin: 0;
 }
+
+/* In a narrow cell the source mark ("Length only, from parameter led_len") wraps as one line of
+   words: as a flex row its sentence and its parameter would wrap as two separate columns. */
+.cr-table .cr-source {
+  display: inline;
+}
+.cr-table .cr-source .cr-icon {
+  display: inline-block;
+  vertical-align: middle;
+  margin-right: var(--space-1);
+}

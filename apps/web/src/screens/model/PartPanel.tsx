@@ -14,7 +14,7 @@ import {
   TextField,
   type ViewerColours,
 } from '@crafter/ui';
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { useCreateMaterial, useMaterials } from '../../api/materials.ts';
 import {
   useConfirmIdenticalGroup,
@@ -229,10 +229,18 @@ function PreviewOf({
   viewerPart: ViewerPart | undefined;
   colours: ViewerColours;
 }) {
-  const points = viewerPart === undefined ? [] : [viewerPart.geometry.getAttribute('position').array];
-  const [view, setView] = useState<ViewRequest | null>(() =>
-    viewerPart === undefined ? null : { kind: 'reset', points, seq: 0 },
+  const points = useMemo(
+    () => (viewerPart === undefined ? [] : [viewerPart.geometry.getAttribute('position').array]),
+    [viewerPart],
   );
+  // The first view waits for the drawing: after a reload the panel can open (the part is in the
+  // address) before `parts.glb` has been read, and it must draw the part once it arrives.
+  const first = useMemo<ViewRequest | null>(
+    () => (viewerPart === undefined ? null : { kind: 'reset', points, seq: 0 }),
+    [viewerPart, points],
+  );
+  const [asked, setView] = useState<ViewRequest | null>(null);
+  const view = asked ?? first;
   const name = part.fromModel?.label ?? part.lastSeen?.label ?? part.code;
   if (viewerPart === undefined || view === null) {
     return (
@@ -316,7 +324,12 @@ function LoadedPanel({
         onClose={props.onClose}
         status={headStatus(part, props.importedAt)}
       />
-      <PreviewOf key={part.code} part={part} viewerPart={props.viewerPart} colours={props.colours} />
+      <PreviewOf
+        key={`preview-${part.code}`}
+        part={part}
+        viewerPart={props.viewerPart}
+        colours={props.colours}
+      />
       {isFollower && leaderCode !== null ? (
         <Notice
           tone="raised"
@@ -344,7 +357,7 @@ function LoadedPanel({
       ) : null}
       {part.modelState === 'missing' ? <LastSeenSection part={part} /> : <FromModelSection part={part} />}
       <RecordSection
-        key={part.code}
+        key={`record-${part.code}`}
         part={part}
         lengthParameters={response.lengthParameters}
         materials={materials.data?.ok === true ? materials.data.value.materials : null}

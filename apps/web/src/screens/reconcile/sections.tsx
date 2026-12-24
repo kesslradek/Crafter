@@ -9,6 +9,7 @@ import type {
   PartToAdopt,
   ReconciliationResponse,
   ShapeChangedPart,
+  Shift,
   UnchangedPart,
   UnlinkedSolidFinding,
 } from '@crafter/schema/api';
@@ -39,6 +40,7 @@ import {
   formatList,
   formatParameterChange,
   formatShift,
+  shiftParts,
   formatVolumeMm3,
 } from './format.ts';
 import { planPartCount, settleSummary } from '../../app/settle.ts';
@@ -707,9 +709,7 @@ export function ChangedSection({
                     ) : (
                       <CellStack>
                         <Text style="body">Position</Text>
-                        <Text style="dimension" muted>
-                          {formatShift(row.part.shift)}
-                        </Text>
+                        <ShiftValue shift={row.part.shift} />
                       </CellStack>
                     )}
                   </Cell>
@@ -935,5 +935,27 @@ export function ModelCheckSection({ modelCheck }: { modelCheck: ModelCheck }) {
         )}
       </Section>
     </div>
+  );
+}
+
+/**
+ * How far a part moved: the figure in the `dimension` style, the direction in words after it in
+ * the caption style, so a long direction wraps as words and never splits the figure.
+ */
+function ShiftValue({ shift }: { shift: Shift | null }) {
+  const { figure, words } = shiftParts(shift);
+  return (
+    <span className="rc-shift">
+      {figure === null ? null : (
+        <Text style="dimension" muted>
+          {figure}
+        </Text>
+      )}
+      {words === null ? null : (
+        <Text style="caption" muted>
+          {words}
+        </Text>
+      )}
+    </span>
   );
 }

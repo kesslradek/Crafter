@@ -62,7 +62,7 @@ The specialised ones: the viewer and the part panel, and paper (roadmap V1.8 to 
 | `DraftMark.tsx` | `DraftMark` | `{ children: the sentence }` |
 | `TickBox.tsx` | `TickBox` | `{ crossed?, label? }` (no label only in a legend) |
 | `WritingLine.tsx` | `WritingLines` | `{ count: 1 \| 2 \| 3 }` |
-| `Legend.tsx` | `Legend` | `{ marks: { tick, crossed, grain }, modelFile, importedAt }`; the sentences are the preview's |
+| `Legend.tsx` | `Legend` | `{ marks: { tick, crossed, grain }, modelFile, importedAt }`; the sentences are the preview's. `importedAt` is text or an element (the printed cut list passes the time in a span that does not break at its hyphens); the markup is the same for text |
 | `PaperTable.tsx` | `PaperTableHeader`, `PaperTable` | `PaperTableHeader { columns }` (the sheet's one visible header row); `PaperTable { caption, columns: { label, widthPercent, numeric? }[], children (TableRows of Cells) }` |
 
 ## Styles and fonts

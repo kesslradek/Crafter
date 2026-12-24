@@ -210,7 +210,12 @@ function Printable({ designCode, data }: { designCode: string; data: CutListPrin
           },
           modelFile: titleBlock.modelFileName,
           importedAt:
-            data.importedAt === null ? 'a date Crafter did not record' : formatIsoMinute(data.importedAt),
+            data.importedAt === null ? (
+              'a date Crafter did not record'
+            ) : (
+              // A date and time is one figure: never broken at its hyphens in the narrow legend.
+              <span className="clp-nowrap">{formatIsoMinute(data.importedAt)}</span>
+            ),
         }}
         titleBlock={{
           design: titleBlock.designName,

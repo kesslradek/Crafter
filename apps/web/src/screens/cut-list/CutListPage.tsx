@@ -70,6 +70,12 @@ export function CutListPage({ designCode }: { designCode: string }) {
   useSelectionInAddress();
   const selected = useSelection((state) => state.selectedId);
   const select = useSelection((state) => state.select);
+  const showMatches = useSelection((state) => state.showMatches);
+  /** A row selects its leading part; a row of several shows the others with it, in the model view too. */
+  const choose = (row: CutListRow | null) => {
+    select(row === null ? null : row.leaderCode);
+    if (row !== null && row.codes.length > 1) showMatches(row.codes);
+  };
   const [dialog, setDialog] = useState<'moisture' | 'author' | null>(null);
 
   const actions: NoticeActions = {
@@ -99,7 +105,7 @@ export function CutListPage({ designCode }: { designCode: string }) {
         designCode={designCode}
         response={read.data.value}
         selected={selected}
-        onSelect={select}
+        onSelect={choose}
         onPrint={print}
         onSetMoisture={() => {
           setDialog('moisture');
@@ -219,7 +225,7 @@ function List({
   designCode: string;
   response: CutListResponse;
   selected: string | null;
-  onSelect: (code: string | null) => void;
+  onSelect: (row: CutListRow | null) => void;
   onPrint: () => void;
   onSetMoisture: () => void;
   actions: NoticeActions;
@@ -372,7 +378,7 @@ function GroupSection({
   designCode: string;
   group: CutListGroup;
   selected: string | null;
-  onSelect: (code: string | null) => void;
+  onSelect: (row: CutListRow | null) => void;
 }) {
   const title = groupTitle(group);
   const heading = group.heading;
@@ -450,7 +456,7 @@ function Row({
   designCode: string;
   row: CutListRow;
   isSelected: boolean;
-  onSelect: (code: string | null) => void;
+  onSelect: (row: CutListRow | null) => void;
 }) {
   const dims = dimensionsView(row.dimensions);
   const grain = grainView(row.grain, row.dimensions);
@@ -471,7 +477,7 @@ function Row({
             label={row.name}
             selected={isSelected}
             onSelect={() => {
-              onSelect(isSelected ? null : row.leaderCode);
+              onSelect(isSelected ? null : row);
             }}
           />
           {sameBlank === null ? null : (

@@ -79,3 +79,7 @@
     break-after: auto;
   }
 }
+
+.clp-nowrap {
+  white-space: nowrap;
+}

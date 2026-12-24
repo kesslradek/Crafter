@@ -10,6 +10,7 @@ import {
   formatShift,
   formatSizesMm,
   formatVolumeMm3,
+  shiftParts,
 } from './format.ts';
 import { codesInOrder, keptOrder, moved } from './order.ts';
 
@@ -28,6 +29,18 @@ describe('figures', () => {
     expect(formatShift({ distanceMm: 50.15, direction: [0.6, 0, 0.8] })).toBe('50.1 mm, mostly up');
     expect(formatShift({ distanceMm: 0, direction: null })).toBe('Turned in place');
     expect(formatShift(null)).toBe('Not known');
+  });
+
+  test('a shift as its figure and its words, for the screen to style apart', () => {
+    expect(shiftParts({ distanceMm: 50, direction: [0.8, 0.6, 0] })).toEqual({
+      figure: '50.0 mm',
+      words: 'mostly along +X',
+    });
+    expect(shiftParts({ distanceMm: 5, direction: [0, 0, 1] })).toEqual({ figure: '5.0 mm', words: 'up' });
+    expect(shiftParts({ distanceMm: 0, direction: null })).toEqual({
+      figure: null,
+      words: 'Turned in place',
+    });
   });
 
   test('a parameter change, as the head shows it', () => {

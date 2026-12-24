@@ -167,3 +167,14 @@
 .rc-page .cr-table-wrap {
   position: relative;
 }
+
+/* A shift: "50.0 mm" in the dimension style, then its direction in words, wrapping as words. */
+.rc-shift {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0 var(--space-2);
+}
+.rc-shift > * {
+  white-space: nowrap;
+}
