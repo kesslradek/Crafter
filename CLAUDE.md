@@ -16,7 +16,7 @@ If a request conflicts with `docs/guidelines.md`, say so and ask before deviatin
 
 ## Current state
 
-Phase 0 (V0), in progress. The pnpm workspace exists with six workspaces. `packages/schema` has the first nine tables, two migrations, seeds and the released-revision triggers. `packages/ui` has tokens, `Icon`, `Button` and `Badge`; `apps/web` has a component test page at `/dev/ui`. `packages/bridge` runs `freecadcmd` jobs and has the `import` job, which writes `geometry.json` and `parts.glb`. There is no server route and no plan-editing logic yet. The task list and its status are in `roadmap/V0.md` section 5.
+Phase 0 (V0), built; close-out in progress. The pnpm workspace exists with six workspaces. `packages/schema` has the first nine tables, two migrations, seeds and the released-revision triggers. `packages/ui` has tokens, `Icon`, `Button` and `Badge`; `apps/web` has a component test page at `/dev/ui`. `packages/bridge` runs `freecadcmd` jobs and has the `import` job, which writes `geometry.json` and `parts.glb`. `apps/server` has a health route and development routes (`CRAFTER_DEV_ROUTES=1`); `/dev/viewer` draws the hex pendant from a FreeCAD import. Nothing edits a plan yet. V0 is being closed; V1 is planned in `roadmap/V1.md`. The task list and its status are in `roadmap/V0.md` section 5.
 
 ## Rules that are easy to break
 
@@ -37,7 +37,9 @@ All three must pass before any change is called done:
 ```
 pnpm lint        # ESLint, then Prettier in check mode
 pnpm typecheck
-pnpm test        # Vitest, one project per workspace; add --project <name> for one
+pnpm test        # Vitest, then the browser tests on the installed Google Chrome
+                 # one workspace: pnpm test:unit --project <name>
+                 # CRAFTER_SKIP_E2E=1 skips the browser tests; CRAFTER_SKIP_FREECAD=1 skips the FreeCAD tests
 ```
 
 `pnpm install` first, on Node 26 (it refuses any other). `pnpm format` rewrites files to Prettier's style. Prettier does not touch Markdown, the design-system snapshot, `fixtures/` or `spikes/`.

@@ -2,7 +2,7 @@
 
 Version 1, 24 December 2026. Owner: Radek.
 
-Amended 24 December 2026 after the first session on the owner's Mac: FreeCAD version, library versions and install policy (section 3), repository layout (section 9), erasable syntax (section 10.2), definition of done and subagents (sections 10.6, 10.7), status of S1 (section 13). `eslint-plugin-react-hooks` added to the stack (section 3). Data model brought in line with the first migration (sections 6.1, 6.2, 8 rule 4, 10.4). The `import` job as built, fingerprints, the unlinked-solid rule and S2 closed (sections 6.4, 7.2, 7.4, 12, 13). Natural pieces, the owner's FreeCAD experience and the scope of V1 (sections 7.1, 14). Amended again the same day after spike S1 (`docs/spikes/S1-bridge-on-macos.md`): FreeCAD path resolution, settings isolation and the stdout rule (section 7.2), behaviour observed on macOS with FreeCAD 26.3.0 (section 12), S1 closed (section 13).
+Amended 24 December 2026 after the first session on the owner's Mac: FreeCAD version, library versions and install policy (section 3), repository layout (section 9), erasable syntax (section 10.2), definition of done and subagents (sections 10.6, 10.7), status of S1 (section 13). `eslint-plugin-react-hooks` added to the stack (section 3). Data model brought in line with the first migration (sections 6.1, 6.2, 8 rule 4, 10.4). The `import` job as built, fingerprints, the unlinked-solid rule and S2 closed (sections 6.4, 7.2, 7.4, 12, 13). Natural pieces, the owner's FreeCAD experience and the scope of V1 (sections 7.1, 14). Browser tests on the installed Chrome, the API contract's home, and a first number for S5 (sections 3, 9, 13). Amended again the same day after spike S1 (`docs/spikes/S1-bridge-on-macos.md`): FreeCAD path resolution, settings isolation and the stdout rule (section 7.2), behaviour observed on macOS with FreeCAD 26.3.0 (section 12), S1 closed (section 13).
 
 This document fixes how Crafter is built: the stack, where each piece of data lives, who may change it, and the rules every change to the code must follow. It implements "Crafter: functional requirements" (FR-01 to FR-61) and uses the Crafter design system for everything visual.
 
@@ -57,9 +57,9 @@ Three rules hold the design together:
 | UI state | Zustand, for selection, layer visibility and camera only | Viewer, cut list and step list must share one selection (FR-55) | Redux |
 | 3D | three.js via `@react-three/fiber` and `drei`; `three-mesh-bvh` for picking | Click-to-select, dimming, section planes and exploded view are all standard three.js | Parsing `.FCStd` in the browser as the main path |
 | Styling | CSS custom properties generated from the design system's `tokens.json`; components in `packages/ui` | The design system is the single source of look | Tailwind or any other CSS framework |
-| PDF | Print routes rendered to PDF by Playwright's Chromium | One layout engine for screen and paper; title block on every sheet (FR-01) | PDF libraries that need a second layout |
+| PDF | Print routes rendered to PDF by a Chromium-family browser driven by Playwright | One layout engine for screen and paper; title block on every sheet (FR-01) | PDF libraries that need a second layout |
 | Images | `sharp` for thumbnails | Fast, no external service | Storing only originals |
-| Tests | Vitest for unit and integration; Playwright for end-to-end | One runner for TypeScript; real browser for the viewer | Jest |
+| Tests | Vitest for unit and integration; Playwright for end-to-end, driving the installed Google Chrome (channel `chrome`). No browser is downloaded | One runner for TypeScript; real browser for the viewer; the owner's earlier projects already test on Chrome | Jest; Playwright's own Chromium download, about 590 MB for each Playwright version |
 | Lint and format | ESLint with `typescript-eslint` and `eslint-plugin-react-hooks`, Prettier | Widest tool support; the hooks rules catch stale values and misordered hooks, and fail the build | None |
 | Bridge | Python scripts run by `freecadcmd`, FreeCAD's own interpreter | FreeCAD is the only tool that reads its files with full fidelity | Re-implementing FreeCAD's document model in JavaScript |
 
@@ -71,6 +71,7 @@ Points decided on 24 December 2026:
 - **Drizzle on the stable 0.45 line, not the 1.0 release candidate.** Checked before the first migration was merged: 1.0 does change the migration folder layout, and Drizzle's own `drizzle-kit up` converts a folder with the SQL preserved (https://orm.drizzle.team/docs/upgrade-v1). That one mechanical conversion is the single exception to "a merged migration is never edited" (section 10.4). The upgrade also needs the migration checks in `packages/schema` rewritten, because they read the 0.45 history table.
 - **"Latest stable" means latest that is at least one day old.** pnpm holds back a release published in the last 24 hours, as a guard against a compromised package. The hold-back is left on; no exception is added for a library that happens to have released today.
 - **No dependency runs an install script.** pnpm blocks them unless allowed in `pnpm-workspace.yaml`. Nothing is allowed today: `better-sqlite3` and `sharp` ship prebuilt binaries, and `esbuild` is denied by name.
+- **Browser tests run on the installed Google Chrome.** Chrome updates itself, so a rendering difference can appear between two test runs without any change here. That is accepted for tests. For PDF packs it is open: a released pack is a frozen file, but two releases months apart would be laid out by different Chrome versions. Decide when PDF rendering is built (Phase 2) whether packs need a pinned browser.
 - **The server runs its TypeScript directly on Node**, with no build step and no loader. Workspace packages are consumed as source the same way. This is why section 10.2 limits the code to syntax Node can strip.
 
 **FreeCAD version.** The supported version is 26.3, the one installed on the owner's Mac, because the bridge must run the installation you model with (section 1). The planning-phase tests ran on 1.1.3 on Linux, and the fixtures were saved by it. Spike S1 repeated the headless evidence on 26.3.0 and it holds; what behaves differently is in section 12. Record the version in settings; the bridge refuses to run against a different `major.minor` until the fixture tests pass on it.
@@ -339,7 +340,7 @@ crafter/
     server/            Hono API, command handlers, job queue, PDF rendering
     web/               React client: desktop editor and phone views
   packages/
-    schema/            Drizzle tables, Zod types, migrations
+    schema/            Drizzle tables, Zod types, migrations; the API's response shapes (`@crafter/schema/api`)
     domain/            Pure rules: gate, cut list, movement, diff
     bridge/            Node wrapper and freecad/ Python scripts
     ui/                Design-system components and generated tokens.css
@@ -481,7 +482,7 @@ Each spike is a small test to run before building on the assumption. This table 
 | S2 | Can `import` report finished T × W × L along each part's own axes reliably? | **Closed**, 24 December 2026: yes. Candidate frames from the normals of planar faces, measured with the exact box; all six ring segments give 45 × 60 × 473.427 mm, equal to the model's `seg_len` within 0.001 mm, and stable under rotation. Principal axes alone were 4 to 5 mm out, because the finger joints tilt them. Not covered: parts with no planar face other than a sphere; flexible or bent parts. Evidence: `docs/spikes/S2-finished-size.md` | Not needed. What remains for Crafter is the grain axis: one of the three reported directions, stored on `part`, the longest by default |
 | S3 | Can TechDraw pages and DXF be exported headless? | Not tested | Export from the desktop app with a macro; Crafter imports the files |
 | S4 | Can an iPhone use the app over HTTPS on the home network with a locally trusted certificate, so offline caching works? | Not tested | Use the PDF pack offline; phone capture only while connected |
-| S5 | Is viewer performance acceptable for the largest realistic model? | Not tested; the fixture has 28 parts | Merge meshes per layer when nothing is selected |
+| S5 | Is viewer performance acceptable for the largest realistic model? | Not tested on a large model. First number, 24 December 2026: the 28-part hex pendant takes 2.3 ms a frame (mean; 2.7 ms at the 95th percentile) to render in headless Chrome on an Apple M3, against a budget of 16.7 ms. Nothing larger than 28 parts exists to test | Merge meshes per layer when nothing is selected |
 | S6 | Does stamping an ID or changing a parameter while the file is open in FreeCAD ever lose work? | Not tested | Require the file to be closed; detect by modified time before and after |
 
 Already shown to work: permanent IDs in the file, headless parameter changes with validation, STEP export, and reading a `.FCStd` in the browser.
