@@ -1,45 +1,102 @@
 /**
  * Starts the Crafter server: `node apps/server/src/main.ts` (Node runs the TypeScript directly).
  *
- * Today it serves a temporary library made at start and deleted at stop; there is no real library
- * yet. It listens on 127.0.0.1 only. Settings are in README.md.
+ * It opens the library named by `CRAFTER_LIBRARY` or `crafter.local.json` (roadmap V1, D4),
+ * creating it on first use, and refuses to start without one. `CRAFTER_TEMP_LIBRARY=1` uses a
+ * throwaway library instead. It listens on 127.0.0.1 only. Settings are in README.md.
  */
 import { createBridge, defaultExpectedMajorMinor, resolveFreecadcmdPath } from '@crafter/bridge';
+import type { Library } from '@crafter/schema';
 import { serve } from '@hono/node-server';
 import { createApp } from './app.ts';
 import { readConfig } from './config.ts';
 import { createFixtureImports } from './fixture-import.ts';
-import { createTempLibrary } from './temp-library.ts';
+import { createModelImports } from './model-import.ts';
+import { resolveLibraryLocation } from './library-location.ts';
+import { startNightlyBackups, type NightlyBackups } from './nightly-backup.ts';
+import { readLibrarySettings, startLibrary } from './start-library.ts';
+import { createTempLibrary, type TempLibrary } from './temp-library.ts';
 
-const configResult = readConfig(process.env);
-if (!configResult.ok) {
-  console.error(configResult.message);
+function refuse(message: string): never {
+  console.error(`Crafter cannot start. ${message}`);
   process.exit(1);
 }
+
+const configResult = readConfig(process.env);
+if (!configResult.ok) refuse(configResult.message);
 const { config } = configResult;
 
-const temp = createTempLibrary();
+const locationResult = resolveLibraryLocation({ env: process.env });
+if (!locationResult.ok) refuse(locationResult.message);
+const { location } = locationResult;
+
+/** Temporary libraries made by this process, removed however it ends. */
+const temporaries: TempLibrary[] = [];
+const disposeTemporaries = () => {
+  for (const temp of temporaries) temp.dispose();
+};
+
+let library: Library;
+let libraryNote: string;
+if (location.kind === 'temporary') {
+  const temp = createTempLibrary();
+  temporaries.push(temp);
+  library = temp.library;
+  libraryNote = `temporary library ${library.folderPath}, deleted at stop`;
+} else {
+  const started = await startLibrary(location.folderPath);
+  if (!started.ok) refuse(started.message);
+  library = started.library;
+  libraryNote = `library ${library.folderPath} (from ${location.source})${started.created ? ', created now' : ''}${
+    started.backupPath === null
+      ? ''
+      : `, ${started.migrationsApplied} migration(s) applied after a backup to ${started.backupPath}`
+  }`;
+}
+
+const settings = readLibrarySettings(library.folderPath);
+const closeLibrary = () => {
+  // A temporary library is closed by its dispose.
+  if (location.kind === 'folder' && library.sqlite.open) library.close();
+};
+if (!settings.ok) {
+  closeLibrary();
+  disposeTemporaries();
+  refuse(settings.message);
+}
+const expectedMajorMinor = settings.settings.expectedMajorMinor ?? defaultExpectedMajorMinor;
 const bridge = createBridge({
-  freecadcmdPath: resolveFreecadcmdPath(),
-  expectedMajorMinor: defaultExpectedMajorMinor,
+  freecadcmdPath: resolveFreecadcmdPath(settings.settings.freecadCommandPath ?? undefined),
+  expectedMajorMinor,
 });
+
+// The development routes import committed fixtures into a temporary library of their own, never
+// into the library above.
 const devFixtures = config.devRoutes
-  ? createFixtureImports({
-      libraryFolder: temp.library.folderPath,
-      importModel: (input) => bridge.importModel(input),
-    })
+  ? (() => {
+      const devLibrary = createTempLibrary('crafter-server-dev-');
+      temporaries.push(devLibrary);
+      return createFixtureImports({
+        libraryFolder: devLibrary.library.folderPath,
+        importModel: (input) => bridge.importModel(input),
+      });
+    })()
   : null;
 
-const app = createApp({ library: temp.library, freecadMajorMinor: defaultExpectedMajorMinor, devFixtures });
+const backups: NightlyBackups | null = location.kind === 'folder' ? startNightlyBackups({ library }) : null;
+
+const modelImports = createModelImports({ library, importModel: (input) => bridge.importModel(input) });
+const app = createApp({ library, freecadMajorMinor: expectedMajorMinor, devFixtures, modelImports });
 
 const server = serve({ fetch: app.fetch, hostname: config.hostname, port: config.port }, (info) => {
   console.log(
-    `Crafter server on http://${info.address}:${info.port}; development routes ${config.devRoutes ? 'on' : 'off'}; temporary library ${temp.library.folderPath}`,
+    `Crafter server on http://${info.address}:${info.port}; ${libraryNote}; development routes ${config.devRoutes ? 'on' : 'off'}`,
   );
 });
 
 server.on('error', (error: NodeJS.ErrnoException) => {
-  temp.dispose();
+  closeLibrary();
+  disposeTemporaries();
   if (error.code === 'EADDRINUSE') {
     console.error(
       `Port ${config.port} on ${config.hostname} is already in use by another program. Stop that program, or set CRAFTER_SERVER_PORT to a free port.`,
@@ -54,15 +111,16 @@ let stopping = false;
 async function stop(signal: NodeJS.Signals): Promise<void> {
   if (stopping) return;
   stopping = true;
-  console.log(`${signal}: stopping; waiting for any FreeCAD job to end, then removing the temporary library`);
+  console.log(`${signal}: stopping; waiting for any FreeCAD job and backup to end`);
   server.close();
+  await modelImports.settle();
   await devFixtures?.settle();
-  temp.dispose();
+  await backups?.stop();
+  closeLibrary();
+  disposeTemporaries();
   process.exit(0);
 }
 process.on('SIGINT', (signal) => void stop(signal));
-// However the process ends, the temporary library goes with it.
-process.on('exit', () => {
-  temp.dispose();
-});
 process.on('SIGTERM', (signal) => void stop(signal));
+// However the process ends, the temporary libraries go with it.
+process.on('exit', disposeTemporaries);

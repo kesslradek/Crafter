@@ -46,7 +46,7 @@ export const codePrefixSchema = z.enum(codePrefixes);
  * triggers; the conventions test fails if one is missing or if a table that
  * points at a revision or a plan object is in neither list below.
  */
-export const planTables = ['plan_object', 'part', 'parameter'] as const;
+export const planTables = ['plan_object', 'part', 'parameter', 'part_geometry'] as const;
 export type PlanTable = (typeof planTables)[number];
 
 /**
@@ -66,6 +66,15 @@ export const planObjectCodePattern = new RegExp(
   `^(${[...codePrefixes].sort((a, b) => b.length - a.length).join('|')})-(?!000$)(\\d{3}|[1-9]\\d{3,})$`,
 );
 export const planObjectCodeSchema = z.string().regex(planObjectCodePattern);
+
+/**
+ * Design code, for example `HX-001` (guidelines section 5.2): two to four capital letters chosen
+ * by the owner, a hyphen and three digits, 001 to 999. Unique in a library and never changed; it
+ * also starts the name of the design's folder. The same rule is written in SQL by
+ * `designCodeCheck` in sql-checks.ts; a test runs both on the same samples.
+ */
+export const designCodePattern = /^[A-Z]{2,4}-(?!000$)\d{3}$/;
+export const designCodeSchema = z.string().regex(designCodePattern);
 
 /** Code of a lookup row (`layer`, `trade`, `material`): lower case, digits and hyphens, starting with a letter. */
 export const lookupCodePattern = /^[a-z][a-z0-9-]*$/;

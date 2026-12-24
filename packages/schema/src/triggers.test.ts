@@ -2,7 +2,7 @@ import { eq } from 'drizzle-orm';
 import { afterEach, beforeEach, describe, expect, test } from 'vitest';
 import { databaseRefusalOf } from './database.ts';
 import { fixedLayers } from './seed/layers.ts';
-import { parameter, part, planObject, revision } from './tables.ts';
+import { parameter, part, partGeometry, planObject, revision } from './tables.ts';
 import {
   insertDesign,
   insertPart,
@@ -24,7 +24,29 @@ afterEach(() => {
   temp.dispose();
 });
 
-/** A revision holding one part and one parameter. */
+const geometryOf = (id: string) => ({
+  id,
+  objectName: 'Segment1',
+  label: 'Ring segment 1',
+  shapeFingerprint: 'v1:0cf386cf7a32c91a',
+  placementFingerprint: 'v1:0123456789abcdef',
+  volumeMm3: 1000,
+  areaMm2: 600,
+  centreXMm: 1,
+  centreYMm: 2,
+  centreZMm: 3,
+  finishedSizeMinMm: 45,
+  finishedSizeMidMm: 60,
+  finishedSizeMaxMm: 473.427,
+  finishedSizeAxes: [
+    [0, 0, 1],
+    [1, 0, 0],
+    [0, 1, 0],
+  ] as [[number, number, number], [number, number, number], [number, number, number]],
+  recordedAt: timestamp,
+});
+
+/** A revision holding one part with its stored geometry, and one parameter. */
 const populatedRevision = () => {
   const designId = insertDesign(temp.library);
   const revisionId = insertRevision(temp.library, designId);
@@ -34,6 +56,7 @@ const populatedRevision = () => {
     .insert(parameter)
     .values({ id: parameterId, revisionId, modelSha256: sha('a'), name: 'ring_af', valueMm: 700 })
     .run();
+  temp.library.db.insert(partGeometry).values(geometryOf(partId)).run();
   return { designId, revisionId, partId, parameterId };
 };
 
@@ -64,6 +87,12 @@ const writes = (revisionId: string, partId: string, parameterId: string) => {
       update: () => db.update(part).set({ kind: 'bought' }).where(eq(part.id, partId)).run(),
       delete: () => db.delete(part).where(eq(part.id, partId)).run(),
     },
+    part_geometry: {
+      insert: () => db.insert(partGeometry).values(geometryOf(partId)).run(),
+      update: () =>
+        db.update(partGeometry).set({ label: 'Renamed' }).where(eq(partGeometry.id, partId)).run(),
+      delete: () => db.delete(partGeometry).where(eq(partGeometry.id, partId)).run(),
+    },
     parameter: {
       insert: () =>
         db
@@ -79,13 +108,16 @@ const writes = (revisionId: string, partId: string, parameterId: string) => {
 describe.each(['released', 'superseded'] as const)(
   'a %s revision is read-only (guidelines 8, rule 4)',
   (status) => {
-    for (const table of ['plan_object', 'part', 'parameter'] as const) {
+    for (const table of ['plan_object', 'part', 'part_geometry', 'parameter'] as const) {
       for (const operation of ['insert', 'update', 'delete'] as const) {
         test(`${operation} on ${table} is refused`, () => {
           const { revisionId, partId, parameterId } = populatedRevision();
           if (table === 'part' && operation === 'insert') {
             // A part row needs a plan_object row that is not yet a part: delete the part first.
             temp.library.db.delete(part).where(eq(part.id, partId)).run();
+          }
+          if (table === 'part_geometry' && operation === 'insert') {
+            temp.library.db.delete(partGeometry).where(eq(partGeometry.id, partId)).run();
           }
           setStatus(temp.library, revisionId, 'released');
           if (status === 'superseded') setStatus(temp.library, revisionId, 'superseded');
@@ -100,12 +132,14 @@ describe.each(['released', 'superseded'] as const)(
 );
 
 describe('a draft revision accepts every write', () => {
-  for (const table of ['plan_object', 'part', 'parameter'] as const) {
+  for (const table of ['plan_object', 'part', 'part_geometry', 'parameter'] as const) {
     for (const operation of ['insert', 'update', 'delete'] as const) {
       test(`${operation} on ${table} is allowed`, () => {
         const { revisionId, partId, parameterId } = populatedRevision();
         if (table === 'part' && operation === 'insert')
           temp.library.db.delete(part).where(eq(part.id, partId)).run();
+        if (table === 'part_geometry' && operation === 'insert')
+          temp.library.db.delete(partGeometry).where(eq(partGeometry.id, partId)).run();
         expect(refusal(writes(revisionId, partId, parameterId)[table][operation])).toBe('allowed');
       });
     }

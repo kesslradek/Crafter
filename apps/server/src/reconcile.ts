@@ -1,0 +1,403 @@
+/**
+ * Reconciliation on the server (roadmap V1.3, guidelines 7.4, FR-61, FR-58): the read
+ * `GET /api/designs/:code/reconciliation`, computed on every call from the last import and the
+ * plan (derived, never stored), and the one reconcile command that needs no write to the model,
+ * `adoptParts`.
+ *
+ * The rules are `reconcile` in `@crafter/domain`. This module only gathers its input: the plan's
+ * parts with their stored geometry (`part_geometry`), and what the last import found, mapped from
+ * `geometry.json` field by field so that fields the bridge adds later change nothing here.
+ *
+ * The commands that need the bridge's `stamp` job (confirming unlinked solids, reassigning a
+ * missing part, resolving a duplicate, deleting a part's record) are not here yet. They are meant
+ * to use `loadReconcileInput` for their preconditions, `insertPart` and `partGeometryValues` to
+ * write, and to run `stamp` and then `importModel` as guidelines 7.3 says.
+ */
+import { existsSync, readFileSync } from 'node:fs';
+import path from 'node:path';
+import { geometryFileName, geometrySchema, type Geometry } from '@crafter/bridge';
+import {
+  compareCodes,
+  reconcile,
+  type FoundPart,
+  type ImportFindings,
+  type PartGeometry,
+  type PlanPart,
+} from '@crafter/domain';
+import {
+  and,
+  eq,
+  layer,
+  material,
+  part,
+  partGeometry,
+  partKinds,
+  planObject,
+  recordExistingCode,
+  ulid,
+  type CrafterWriter,
+  type Library,
+  type PartKind,
+} from '@crafter/schema';
+import type {
+  AdoptPartsResponse,
+  FinishedSize,
+  ModelState,
+  Reconciliation,
+  ReconciliationResponse,
+} from '@crafter/schema/api';
+import { designPaths, sha256OfFile } from './design-files.ts';
+import {
+  failure,
+  modelStateOf,
+  requireDesign,
+  requireDraft,
+  type DesignRow,
+  type Failure,
+  type RevisionRow,
+} from './designs.ts';
+import { importStopFileName, importStopSchema } from './model-import.ts';
+
+type GeometryPart = Geometry['parts'][number];
+type GeometrySolid = Geometry['unlinkedSolids'][number];
+type Measures = NonNullable<GeometryPart['measures']>;
+
+const finishedSizeOf = (measures: Measures | null): FinishedSize | null =>
+  measures?.finishedSize == null
+    ? null
+    : { sizesMm: measures.finishedSize.sizesMm, axes: measures.finishedSize.axes };
+
+/** One part of `geometry.json` as the rules see it. Only these fields are read. */
+export function foundPartOf(found: GeometryPart): FoundPart {
+  return {
+    crafterId: found.crafterId,
+    objectName: found.objectName,
+    label: found.label,
+    shapeFingerprint: found.shapeFingerprint,
+    placementFingerprint: found.placementFingerprint,
+    volumeMm3: found.measures?.volumeMm3 ?? null,
+    centreMm: found.measures?.centreMm ?? null,
+    finishedSize: finishedSizeOf(found.measures),
+    problems: [...found.problems],
+    hints: { ...found.hints },
+  };
+}
+
+const foundSolidOf = (solid: GeometrySolid) => ({
+  objectName: solid.objectName,
+  label: solid.label,
+  shapeFingerprint: solid.shapeFingerprint,
+  finishedSize: finishedSizeOf(solid.measures),
+});
+
+/** What the rules need from `geometry.json`. */
+export const findingsOf = (geometry: Geometry): ImportFindings => ({
+  parts: geometry.parts.map(foundPartOf),
+  unlinkedSolids: geometry.unlinkedSolids.map(foundSolidOf),
+  duplicateIds: [],
+});
+
+/** The `part_geometry` row for a part as the import found it: what it looks like now, accepted. */
+export function partGeometryValues(
+  partId: string,
+  found: GeometryPart,
+  now: Date,
+): typeof partGeometry.$inferInsert {
+  const measures = found.measures;
+  const size = measures?.finishedSize ?? null;
+  const centre = measures?.centreMm ?? null;
+  return {
+    id: partId,
+    objectName: found.objectName,
+    label: found.label,
+    shapeFingerprint: found.shapeFingerprint,
+    placementFingerprint: found.placementFingerprint,
+    volumeMm3: measures?.volumeMm3 ?? null,
+    areaMm2: measures?.areaMm2 ?? null,
+    centreXMm: centre?.[0] ?? null,
+    centreYMm: centre?.[1] ?? null,
+    centreZMm: centre?.[2] ?? null,
+    finishedSizeMinMm: size?.sizesMm[0] ?? null,
+    finishedSizeMidMm: size?.sizesMm[1] ?? null,
+    finishedSizeMaxMm: size?.sizesMm[2] ?? null,
+    finishedSizeAxes: size?.axes ?? null,
+    recordedAt: now.toISOString(),
+  };
+}
+
+type GeometryRow = typeof partGeometry.$inferSelect;
+
+function storedOf(row: GeometryRow): PartGeometry {
+  const { centreXMm: x, centreYMm: y, centreZMm: z } = row;
+  const {
+    finishedSizeMinMm: min,
+    finishedSizeMidMm: mid,
+    finishedSizeMaxMm: max,
+    finishedSizeAxes: axes,
+  } = row;
+  return {
+    objectName: row.objectName,
+    label: row.label,
+    shapeFingerprint: row.shapeFingerprint,
+    placementFingerprint: row.placementFingerprint,
+    volumeMm3: row.volumeMm3,
+    centreMm: x === null || y === null || z === null ? null : [x, y, z],
+    finishedSize:
+      min === null || mid === null || max === null || axes === null
+        ? null
+        : { sizesMm: [min, mid, max], axes },
+  };
+}
+
+/** The draft's parts with what they looked like when last reconciled. */
+export function planPartsOf(db: CrafterWriter, revisionId: string): PlanPart[] {
+  const rows = db
+    .select({
+      id: planObject.id,
+      code: planObject.code,
+      sameAsPartId: part.sameAsPartId,
+      geometry: partGeometry,
+    })
+    .from(planObject)
+    .innerJoin(part, eq(part.id, planObject.id))
+    .leftJoin(partGeometry, eq(partGeometry.id, part.id))
+    .where(and(eq(planObject.revisionId, revisionId), eq(planObject.objectType, 'part')))
+    .all();
+  const codeById = new Map(rows.map((row) => [row.id, row.code]));
+  return rows.map((row) => ({
+    code: row.code,
+    sameAsCode: row.sameAsPartId === null ? null : (codeById.get(row.sameAsPartId) ?? null),
+    stored: row.geometry === null ? null : storedOf(row.geometry),
+  }));
+}
+
+export interface ReconcileInput {
+  readonly modelState: ModelState;
+  /** The model the findings come from. */
+  readonly importedSha256: string;
+  readonly plan: readonly PlanPart[];
+  readonly findings: ImportFindings;
+  /** The parsed `geometry.json`; null when the last import stopped on duplicated IDs. */
+  readonly geometry: Geometry | null;
+}
+
+/**
+ * Everything a reconciliation needs for the draft revision, or why there is nothing to reconcile:
+ * no model, or no import of the revision's model whose output is still in `derived/`.
+ */
+export function loadReconcileInput(
+  library: Library,
+  db: CrafterWriter,
+  designRow: DesignRow,
+  draft: RevisionRow,
+): ReconcileInput | Failure {
+  const paths = designPaths(library.folderPath, designRow.folderPath);
+  const fileSha256 = sha256OfFile(paths.model);
+  if (fileSha256 === null)
+    return failure('no-model', `${designRow.code} has no model. Attach its .FCStd file first.`);
+  const modelState = modelStateOf(fileSha256, draft);
+  const plan = planPartsOf(db, draft.id);
+
+  const stopFile = path.join(paths.derived, importStopFileName);
+  if (existsSync(stopFile)) {
+    const stop = importStopSchema.safeParse(JSON.parse(readFileSync(stopFile, 'utf8')));
+    if (stop.success && stop.data.modelSha256 === fileSha256) {
+      return {
+        modelState,
+        importedSha256: fileSha256,
+        plan,
+        findings: { parts: [], unlinkedSolids: [], duplicateIds: stop.data.duplicates },
+        geometry: null,
+      };
+    }
+  }
+
+  const notImported = (why: string) =>
+    failure('not-imported', `${why} Import the model of ${designRow.code} to see what it holds.`);
+  if (draft.modelSha256 === null || draft.freecadVersion === null) {
+    return notImported(`The model of ${designRow.code} has not been imported since it was attached.`);
+  }
+  const geometryFile = path.join(paths.derived, geometryFileName);
+  if (!existsSync(geometryFile))
+    return notImported('The output of the last import is missing from derived/.');
+  let json: unknown;
+  try {
+    json = JSON.parse(readFileSync(geometryFile, 'utf8'));
+  } catch {
+    return notImported('The output of the last import in derived/ cannot be read.');
+  }
+  // A geometry.json from an older bridge fails here: derived/ is rebuilt by importing again.
+  const parsed = geometrySchema.safeParse(json);
+  if (!parsed.success)
+    return notImported('The output of the last import in derived/ is from another version of Crafter.');
+  if (parsed.data.model.sha256 !== draft.modelSha256) {
+    return notImported('The output in derived/ is of another model than the one the revision holds.');
+  }
+  return {
+    modelState,
+    importedSha256: draft.modelSha256,
+    plan,
+    findings: findingsOf(parsed.data),
+    geometry: parsed.data,
+  };
+}
+
+/** `GET /api/designs/:code/reconciliation`. */
+export function readReconciliation(library: Library, code: string): ReconciliationResponse | Failure {
+  const found = requireDesign(library.db, code);
+  if (!found.ok) return found;
+  const draft = requireDraft(library.db, found.design);
+  if (!draft.ok) return draft;
+  const input = loadReconcileInput(library, library.db, found.design, draft.revision);
+  if ('ok' in input) return input;
+  return {
+    ok: true,
+    designCode: found.design.code,
+    modelState: input.modelState,
+    importedSha256: input.importedSha256,
+    reconciliation: reconcile(input.plan, input.findings),
+  };
+}
+
+/** The settled findings a command acts on: the model must be the one imported, and not stopped. */
+function settledInput(
+  library: Library,
+  db: CrafterWriter,
+  designRow: DesignRow,
+  draft: RevisionRow,
+):
+  | {
+      ok: true;
+      input: ReconcileInput & { geometry: Geometry };
+      reconciliation: Extract<Reconciliation, { status: 'reconciled' }>;
+    }
+  | Failure {
+  const input = loadReconcileInput(library, db, designRow, draft);
+  if ('ok' in input) return input;
+  const reconciliation = reconcile(input.plan, input.findings);
+  if (reconciliation.status === 'stopped') {
+    return failure(
+      'import-stopped',
+      `The last import of ${designRow.code} stopped: ${reconciliation.duplicateIds.map((d) => d.crafterId).join(', ')} ${reconciliation.duplicateIds.length === 1 ? 'is' : 'are'} on more than one object. Settle that first.`,
+    );
+  }
+  if (input.modelState !== 'imported' || input.geometry === null) {
+    return failure(
+      'model-changed-since-import',
+      `The model of ${designRow.code} changed since it was imported. Import it again, then settle what it holds.`,
+    );
+  }
+  return { ok: true, input: { ...input, geometry: input.geometry }, reconciliation };
+}
+
+/** Inserts a part's `plan_object` and `part` rows. For the reconcile commands. */
+export function insertPart(
+  db: CrafterWriter,
+  values: { revisionId: string; code: string; layerId: string; kind: PartKind; materialId: string | null },
+): string {
+  const id = ulid();
+  db.insert(planObject)
+    .values({
+      id,
+      revisionId: values.revisionId,
+      code: values.code,
+      objectType: 'part',
+      layerId: values.layerId,
+    })
+    .run();
+  db.insert(part).values({ id, kind: values.kind, materialId: values.materialId }).run();
+  return id;
+}
+
+/** Where an adopted part goes when its layer hint names no layer (FR-37: every object has one). */
+export const defaultLayerCode = 'wood';
+/** The kind of an adopted part whose hint is not one of `partKinds`. */
+export const defaultPartKind: PartKind = 'made';
+
+const normalised = (text: string) => text.trim().toLowerCase();
+
+export interface AdoptPartsInput {
+  readonly designCode: string;
+  readonly codes: readonly string[];
+}
+
+/**
+ * `adoptParts`: parts found in the model with IDs the plan does not know become parts of the
+ * draft, with the codes they carry, their import hints mapped where they map, and their geometry
+ * stored. The code counter is raised past each, so no code is handed out twice. One transaction.
+ */
+export function adoptParts(
+  library: Library,
+  input: AdoptPartsInput,
+  now: Date,
+): AdoptPartsResponse | Failure {
+  return library.db.transaction((tx): AdoptPartsResponse | Failure => {
+    const found = requireDesign(tx, input.designCode);
+    if (!found.ok) return found;
+    const draft = requireDraft(tx, found.design);
+    if (!draft.ok) return draft;
+    const settled = settledInput(library, tx, found.design, draft.revision);
+    if (!settled.ok) return settled;
+
+    const adoptable = new Set(
+      settled.reconciliation.toAdopt.filter((p) => p.hasValidCode).map((p) => p.code),
+    );
+    const requested = [...new Set(input.codes)];
+    const refused = requested.filter((code) => !adoptable.has(code));
+    if (refused.length > 0) {
+      return failure(
+        'not-adoptable',
+        `${refused.join(', ')} ${refused.length === 1 ? 'is' : 'are'} not among the parts to adopt: either not in the model or already in the plan.`,
+        { issues: refused },
+      );
+    }
+
+    const layers = tx.select().from(layer).all();
+    const materials = tx.select().from(material).all();
+    const fallbackLayer = layers.find((row) => row.code === defaultLayerCode);
+    if (fallbackLayer === undefined) throw new Error(`The fixed layer ${defaultLayerCode} is missing`);
+    const partsById = new Map(settled.input.geometry.parts.map((p) => [p.crafterId, p]));
+
+    const adopted: AdoptPartsResponse['adopted'] = [];
+    const unmapped: AdoptPartsResponse['unmapped'] = [];
+    for (const code of [...requested].sort(compareCodes)) {
+      const geometryPart = partsById.get(code);
+      if (geometryPart === undefined) throw new Error(`${code} was to adopt but is not in geometry.json`);
+      const { hints } = geometryPart;
+
+      const layerRow = layers.find((row) => hints.layer !== null && row.code === normalised(hints.layer));
+      if (layerRow === undefined)
+        unmapped.push({ code, field: 'layer', hint: hints.layer, applied: defaultLayerCode });
+      const kind = partKinds.find((candidate) => hints.kind !== null && candidate === normalised(hints.kind));
+      if (kind === undefined)
+        unmapped.push({ code, field: 'kind', hint: hints.kind, applied: defaultPartKind });
+      const materialRow = materials.find(
+        (row) => hints.material !== null && normalised(row.name) === normalised(hints.material),
+      );
+      if (materialRow === undefined && hints.material !== null) {
+        unmapped.push({ code, field: 'material', hint: hints.material, applied: null });
+      }
+
+      const partId = insertPart(tx, {
+        revisionId: draft.revision.id,
+        code,
+        layerId: (layerRow ?? fallbackLayer).id,
+        kind: kind ?? defaultPartKind,
+        materialId: materialRow?.id ?? null,
+      });
+      tx.insert(partGeometry)
+        .values(partGeometryValues(partId, geometryPart, now))
+        .run();
+      const recorded = recordExistingCode(tx, found.design.id, code);
+      // The code came through planObjectCodeSchema and the rules; a bad one here is a bug.
+      if (!recorded.ok) throw new Error(`${code} is not a part code`);
+      adopted.push({
+        code,
+        layerCode: (layerRow ?? fallbackLayer).code,
+        kind: kind ?? defaultPartKind,
+        materialCode: materialRow?.code ?? null,
+      });
+    }
+    return { ok: true, designCode: found.design.code, adopted, unmapped };
+  });
+}

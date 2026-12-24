@@ -1,7 +1,12 @@
 import { eq } from 'drizzle-orm';
 import { afterEach, beforeEach, describe, expect, test } from 'vitest';
-import { codePrefixByObjectType, planObjectCodePattern, planObjectTypes } from './closed-sets.ts';
-import { codeCounter, parameter, part, planObject, revision } from './tables.ts';
+import {
+  codePrefixByObjectType,
+  designCodePattern,
+  planObjectCodePattern,
+  planObjectTypes,
+} from './closed-sets.ts';
+import { codeCounter, parameter, part, partGeometry, planObject, revision } from './tables.ts';
 import {
   insertDesign,
   insertPart,
@@ -163,10 +168,16 @@ describe('closed sets', () => {
 
   test('ids, timestamps and hashes must have their format', () => {
     expect(() =>
-      raw("INSERT INTO design (id, code, name, created_at) VALUES ('not-a-ulid', 'X', 'X', ?)", timestamp),
+      raw(
+        "INSERT INTO design (id, code, name, folder_path, created_at) VALUES ('not-a-ulid', 'HX-001', 'X', 'designs/HX-001', ?)",
+        timestamp,
+      ),
     ).toThrow(check);
     expect(() =>
-      raw("INSERT INTO design (id, code, name, created_at) VALUES (?, 'X', 'X', '24 December 2026')", ulid()),
+      raw(
+        "INSERT INTO design (id, code, name, folder_path, created_at) VALUES (?, 'HX-001', 'X', 'designs/HX-001', '24 December 2026')",
+        ulid(),
+      ),
     ).toThrow(check);
     const designId = insertDesign(temp.library);
     expect(() =>
@@ -236,5 +247,107 @@ describe('plan object codes', () => {
     expect(() =>
       temp.library.db.insert(codeCounter).values({ id: ulid(), designId, prefix: 'P', lastNumber: 4 }).run(),
     ).toThrow(/UNIQUE constraint failed/);
+  });
+});
+
+describe('design codes and folders', () => {
+  const insert = (code: string, folderPath: string) => () =>
+    raw(
+      'INSERT INTO design (id, code, name, folder_path, created_at) VALUES (?, ?, ?, ?, ?)',
+      ulid(),
+      code,
+      'Hex pendant',
+      folderPath,
+      timestamp,
+    );
+
+  test('the SQL CHECK and the TypeScript pattern accept exactly the same codes', () => {
+    const samples = ['HX-001', 'PW-999', 'ABC-010', 'ABCD-123', 'H-001', 'ABCDE-001', 'HX-000', 'HX-01'];
+    for (const code of [...samples, 'hx-001', 'HX-0001', 'HX001', 'HX-1a1', 'HX-001 ', 'ÁX-001']) {
+      let accepted = true;
+      try {
+        insert(code, `designs/${code}`)();
+      } catch {
+        accepted = false;
+      }
+      expect(accepted, code).toBe(designCodePattern.test(code));
+    }
+  });
+
+  test('the folder is designs/ and the code, with an optional slug', () => {
+    insert('HX-001', 'designs/HX-001')();
+    insert('HX-002', 'designs/HX-002-hex-pendant-2')();
+    for (const [code, folder] of [
+      ['HX-003', 'designs/HX-004'],
+      ['HX-003', 'HX-003'],
+      ['HX-003', 'designs/HX-003-Hex'],
+      ['HX-003', 'designs/HX-003-hex/x'],
+      ['HX-003', 'designs/HX-003-../x'],
+      ['HX-003', 'designs/HX-003hex'],
+    ] as const) {
+      expect(insert(code, folder), folder).toThrow(/CHECK constraint failed/);
+    }
+  });
+});
+
+describe('part_geometry', () => {
+  const row = (id: string) => ({
+    id,
+    objectName: 'Segment1',
+    label: 'Ring segment 1',
+    shapeFingerprint: 'v1:0cf386cf7a32c91a',
+    placementFingerprint: 'v1:0123456789abcdef',
+    volumeMm3: 1000,
+    areaMm2: 600,
+    centreXMm: 1,
+    centreYMm: 2,
+    centreZMm: 3,
+    finishedSizeMinMm: 45,
+    finishedSizeMidMm: 60,
+    finishedSizeMaxMm: 473.427,
+    finishedSizeAxes: [
+      [0, 0, 1],
+      [1, 0, 0],
+      [0, 1, 0],
+    ] as [[number, number, number], [number, number, number], [number, number, number]],
+    recordedAt: timestamp,
+  });
+
+  test('a part without a solid has no measures, and the groups are all or nothing', () => {
+    const revisionId = insertRevision(temp.library, insertDesign(temp.library));
+    const id = insertPart(temp.library, revisionId, 'P-001');
+    const insert = (values: Partial<typeof partGeometry.$inferInsert>) => () =>
+      temp.library.db
+        .insert(partGeometry)
+        .values({ ...row(id), ...values })
+        .run();
+    expect(insert({ finishedSizeAxes: null })).toThrow(/CHECK constraint failed/);
+    expect(insert({ centreZMm: null })).toThrow(/CHECK constraint failed/);
+    expect(insert({ areaMm2: null })).toThrow(/CHECK constraint failed/);
+    expect(insert({ finishedSizeMinMm: 70 })).toThrow(/CHECK constraint failed/);
+    insert({
+      shapeFingerprint: null,
+      placementFingerprint: null,
+      volumeMm3: null,
+      areaMm2: null,
+      centreXMm: null,
+      centreYMm: null,
+      centreZMm: null,
+      finishedSizeMinMm: null,
+      finishedSizeMidMm: null,
+      finishedSizeMaxMm: null,
+      finishedSizeAxes: null,
+    })();
+  });
+
+  test('it belongs to a part and goes with it', () => {
+    const revisionId = insertRevision(temp.library, insertDesign(temp.library));
+    expect(() => temp.library.db.insert(partGeometry).values(row(ulid())).run()).toThrow(
+      /FOREIGN KEY constraint failed/,
+    );
+    const id = insertPart(temp.library, revisionId, 'P-001');
+    temp.library.db.insert(partGeometry).values(row(id)).run();
+    raw('DELETE FROM plan_object WHERE id = ?', id);
+    expect(temp.library.db.select().from(partGeometry).all()).toEqual([]);
   });
 });

@@ -50,7 +50,16 @@ export const woodLayerId = fixedLayers[1].id;
 
 export const insertDesign = (library: Library, code = 'HX-001'): string => {
   const id = ulid();
-  library.db.insert(design).values({ id, code, name: 'Hex pendant', createdAt: timestamp }).run();
+  library.db
+    .insert(design)
+    .values({
+      id,
+      code,
+      name: 'Hex pendant',
+      folderPath: `designs/${code}-hex-pendant`,
+      createdAt: timestamp,
+    })
+    .run();
   return id;
 };
 
