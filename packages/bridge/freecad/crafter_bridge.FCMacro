@@ -1,0 +1,98 @@
+# Entry point of every Crafter bridge job.
+#
+# Run as:  CRAFTER_JOB=<path of job.json> freecadcmd <absolute path of this file>
+#
+# Why a .FCMacro and not a .py (spike S1): freecadcmd imports a .py script by its file name, so a
+# script named like a bundled module never runs and still exits 0. A .FCMacro is executed as
+# __main__, cannot be shadowed, and leaves no __pycache__.
+#
+# What it does, in order:
+#   1. Turns bytecode writing off for everything imported after it.
+#   2. Reads the job file named by CRAFTER_JOB. Without one it cannot know where to write a
+#      result, so it exits 2 and the wrapper reports "no result file".
+#   3. Refuses to run the job when FreeCAD's major.minor version differs from the job's
+#      expectedMajorMinor (outcome "version-mismatch"), so a write job never runs on an untested
+#      FreeCAD.
+#   4. Runs the job script named in the job file, which must be inside this folder, and calls its
+#      run(job) function. A crafter_common.JobFailure becomes outcome "job-failed"; any other
+#      exception, SystemExit included, becomes "script-error".
+#   5. Always writes the result file, atomically (temporary name, then rename), and exits 0 on
+#      success and 1 otherwise. The wrapper trusts the result file, never the exit code alone:
+#      freecadcmd exits 0 even after an uncaught exception.
+#
+# The result file is JSON: resultSchemaVersion, outcome, freecad {version, majorMinor}, then
+# value (ok), code/message/details (job-failed), expected (version-mismatch) or
+# errorType/message/traceback (script-error).
+
+import sys
+
+sys.dont_write_bytecode = True
+
+import json  # noqa: E402  (after the bytecode switch on purpose)
+import os  # noqa: E402
+import runpy  # noqa: E402
+import traceback  # noqa: E402
+
+import FreeCAD as App  # noqa: E402
+
+RESULT_SCHEMA_VERSION = 1
+HERE = os.path.dirname(os.path.abspath(__file__))
+if HERE not in sys.path:
+    sys.path.insert(0, HERE)
+
+import crafter_common  # noqa: E402
+
+
+def freecad_version():
+    """FreeCAD's version as reported by App.Version(), and its major.minor."""
+    v = [str(x) for x in App.Version()]
+    return {"version": v, "majorMinor": f"{v[0]}.{v[1]}"}
+
+
+def job_script_path(name):
+    """Absolute path of a job script, refusing anything outside this folder."""
+    path = os.path.realpath(os.path.join(HERE, name))
+    if not path.startswith(os.path.realpath(HERE) + os.sep) or not os.path.isfile(path):
+        raise crafter_common.JobFailure("unknown-script", f"No job script {name!r} in the bridge folder.")
+    return path
+
+
+def write_result(path, result):
+    """Write the result file under a temporary name, then rename it into place."""
+    tmp = path + ".tmp"
+    with open(tmp, "w", encoding="utf-8") as handle:
+        json.dump(result, handle, indent=1, ensure_ascii=False)
+        handle.write("\n")
+    os.replace(tmp, path)
+
+
+def main():
+    job_path = os.environ.get("CRAFTER_JOB")
+    if not job_path:
+        sys.exit(2)
+    with open(job_path, encoding="utf-8") as handle:
+        job = json.load(handle)
+    version = freecad_version()
+    result = {"resultSchemaVersion": RESULT_SCHEMA_VERSION, "freecad": version}
+    try:
+        expected = job.get("expectedMajorMinor")
+        if expected != version["majorMinor"]:
+            result.update(outcome="version-mismatch", expected=str(expected))
+        else:
+            namespace = runpy.run_path(job_script_path(job["script"]), run_name="crafter_job")
+            value = namespace["run"](job)
+            result.update(outcome="ok", value=value)
+    except crafter_common.JobFailure as failure:
+        result.update(outcome="job-failed", code=failure.code, message=failure.message, details=failure.details)
+    except BaseException as error:  # SystemExit included: a job reports, it does not exit
+        result.update(
+            outcome="script-error",
+            errorType=type(error).__name__,
+            message=str(error),
+            traceback=traceback.format_exc(),
+        )
+    write_result(job["resultPath"], result)
+    sys.exit(0 if result["outcome"] == "ok" else 1)
+
+
+main()
