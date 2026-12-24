@@ -1,0 +1,34 @@
+{
+ "fixture": "conventions_sheet_label_test.FCStd",
+ "note": "The sheet is named Spreadsheet and labelled Params, as FreeCAD's interface leaves it after a rename. Its parameters are read.",
+ "outcome": "ok",
+ "parts": [],
+ "unlinkedSolids": [
+  {
+   "objectName": "Block",
+   "typeId": "Part::Box",
+   "finishedSizeMm": [
+    50,
+    50,
+    50
+   ],
+   "boxMinMm": [
+    0,
+    0,
+    0
+   ],
+   "boxMaxMm": [
+    50,
+    50,
+    50
+   ],
+   "volumeMm3": 125000
+  }
+ ],
+ "helperCount": 0,
+ "unsupportedObjects": [],
+ "conventionFindings": [],
+ "parameterAliases": [
+  "size"
+ ]
+}

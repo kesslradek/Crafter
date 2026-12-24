@@ -1,0 +1,110 @@
+{
+ "fixture": "partdesign_bodies_test.FCStd",
+ "note": "Expected import result, worked out from the parameters in generator/bodies_build.py, not copied from an import run. Lengths in mm, compared within 0.001 mm; volumes within 0.01 mm3. '*' means not compared.",
+ "outcome": "ok",
+ "parts": [
+  {
+   "crafterId": "P-001",
+   "objectName": "BaseBody",
+   "typeId": "PartDesign::Body",
+   "finishedSizeMm": [
+    24,
+    140,
+    240
+   ],
+   "boxMinMm": [
+    -120,
+    -70,
+    0
+   ],
+   "boxMaxMm": [
+    120,
+    70,
+    24
+   ],
+   "volumeMm3": 803101.327714,
+   "problems": []
+  }
+ ],
+ "unlinkedSolids": [
+  {
+   "objectName": "ArmBody",
+   "typeId": "PartDesign::Body",
+   "finishedSizeMm": [
+    20,
+    30,
+    180
+   ],
+   "boxMinMm": [
+    -25.442286,
+    -57.990381,
+    334
+   ],
+   "boxMaxMm": [
+    145.442286,
+    57.990381,
+    354
+   ],
+   "volumeMm3": 106429.203673
+  },
+  {
+   "objectName": "CapBody",
+   "typeId": "PartDesign::Body",
+   "finishedSizeMm": [
+    10,
+    50,
+    50
+   ],
+   "boxMinMm": [
+    35,
+    -25,
+    324
+   ],
+   "boxMaxMm": [
+    85,
+    25,
+    334
+   ],
+   "volumeMm3": 25000
+  },
+  {
+   "objectName": "PostBody",
+   "typeId": "PartDesign::Body",
+   "finishedSizeMm": [
+    40,
+    40,
+    300
+   ],
+   "boxMinMm": [
+    40,
+    -20,
+    24
+   ],
+   "boxMaxMm": [
+    80,
+    20,
+    324
+   ],
+   "volumeMm3": 456438.055098
+  }
+ ],
+ "helperCount": 18,
+ "unsupportedObjects": [],
+ "conventionFindings": [],
+ "parameterAliases": [
+  "base_length",
+  "base_width",
+  "base_thickness",
+  "hole_d",
+  "screw_d",
+  "screw_pitch",
+  "post_size",
+  "post_height",
+  "post_x",
+  "cap_size",
+  "cap_thickness",
+  "arm_length",
+  "arm_width",
+  "arm_thickness"
+ ]
+}

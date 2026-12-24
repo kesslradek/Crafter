@@ -1,0 +1,109 @@
+{
+ "fixture": "part_as_tool_test.FCStd",
+ "note": "Expected import result, worked out from generator/tool_build.py. DriverBlock is the known miss: a piece without an ID that cuts its own recess is a helper, and nothing reports it. Lengths in mm within 0.001; volumes within 0.01 mm3.",
+ "outcome": "ok",
+ "parts": [
+  {
+   "crafterId": "P-001",
+   "objectName": "Dowel",
+   "typeId": "Part::Cylinder",
+   "finishedSizeMm": [
+    10,
+    10,
+    50
+   ],
+   "boxMinMm": [
+    45,
+    55,
+    5
+   ],
+   "boxMaxMm": [
+    55,
+    65,
+    55
+   ],
+   "volumeMm3": 3926.990817,
+   "problems": []
+  }
+ ],
+ "unlinkedSolids": [
+  {
+   "objectName": "BaseFinished",
+   "typeId": "Part::Cut",
+   "finishedSizeMm": [
+    30,
+    120,
+    200
+   ],
+   "boxMinMm": [
+    0,
+    0,
+    0
+   ],
+   "boxMaxMm": [
+    200,
+    120,
+    30
+   ],
+   "volumeMm3": 654036.504592
+  },
+  {
+   "objectName": "Upright",
+   "typeId": "PartDesign::Body",
+   "finishedSizeMm": [
+    40,
+    40,
+    150
+   ],
+   "boxMinMm": [
+    280,
+    -20,
+    15
+   ],
+   "boxMaxMm": [
+    320,
+    20,
+    165
+   ],
+   "volumeMm3": 238303.539967
+  },
+  {
+   "objectName": "UprightPeg",
+   "typeId": "PartDesign::Body",
+   "finishedSizeMm": [
+    12,
+    12,
+    30
+   ],
+   "boxMinMm": [
+    294,
+    -6,
+    0
+   ],
+   "boxMaxMm": [
+    306,
+    6,
+    30
+   ],
+   "volumeMm3": 3392.920066
+  }
+ ],
+ "helperCount": 9,
+ "unsupportedObjects": [],
+ "conventionFindings": [],
+ "parameterAliases": [
+  "base_length",
+  "base_width",
+  "base_thickness",
+  "dowel_d",
+  "dowel_length",
+  "driver_length",
+  "driver_width",
+  "driver_height",
+  "upright_size",
+  "upright_height",
+  "peg_d",
+  "peg_length",
+  "upright_x"
+ ]
+}

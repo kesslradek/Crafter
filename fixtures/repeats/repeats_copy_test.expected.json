@@ -1,0 +1,14 @@
+{
+ "fixture": "repeats_copy_test.FCStd",
+ "note": "A whole-object copy carries the CrafterId with it. The import stops and names both objects (guidelines 7.4).",
+ "outcome": "duplicate-ids",
+ "duplicates": [
+  {
+   "crafterId": "P-001",
+   "objectNames": [
+    "Spacer",
+    "Spacer001"
+   ]
+  }
+ ]
+}

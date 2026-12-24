@@ -1,0 +1,35 @@
+# Crafter starter model: show the three pieces and hide the steps they are made from.
+#
+# Why: the starter model was built by a script without FreeCAD's interface, so the file holds no
+# view settings. It may open with everything hidden, or with sketches and planes showing. This
+# macro sets what is shown once; save the file afterwards and it stays that way.
+#
+# How: open your copy of starter_lamp.FCStd in FreeCAD, then Macro -> Macros..., choose the folder
+# that holds this file, select show_parts.FCMacro and press Execute. Then save the file.
+#
+# Written without access to FreeCAD's interface and not run there: if it fails, select every body
+# in the tree view and press Space (Std ToggleVisibility) instead.
+#
+# What it does: hides everything, then shows each PartDesign Body and its Tip (the feature whose
+# shape is the body's shape), turns the view isometric and fits the model in the window. It changes
+# only what is shown, never a shape, a dimension or an ID.
+
+import FreeCAD as App
+import FreeCADGui as Gui
+
+doc = App.ActiveDocument
+if doc is None:
+    raise RuntimeError("Open your copy of the starter model first, then run this macro again.")
+for obj in doc.Objects:
+    view = getattr(obj, "ViewObject", None)
+    if view is not None and hasattr(view, "Visibility"):
+        view.Visibility = False
+bodies = [obj for obj in doc.Objects if obj.isDerivedFrom("PartDesign::Body")]
+for body in bodies:
+    body.ViewObject.Visibility = True
+    if body.Tip is not None:
+        body.Tip.ViewObject.Visibility = True
+active = Gui.ActiveDocument.ActiveView
+active.viewIsometric()
+active.fitAll()
+App.Console.PrintMessage(f"Showing {len(bodies)} bodies. Save the file to keep this view.\n")

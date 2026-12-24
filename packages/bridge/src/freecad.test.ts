@@ -206,7 +206,7 @@ describe.skipIf(skipFreecad)('FreeCAD bridge', { timeout: freecadTimeoutMs }, ()
     });
 
     test('header: schema version, model hash, FreeCAD version', () => {
-      expect(geometry.schemaVersion).toBe(1);
+      expect(geometry.schemaVersion).toBe(2);
       expect(geometry.model.sha256).toBe(committedFixtureSha256[hexPendantPath]);
       expect(geometry.freecad.majorMinor).toBe('26.3');
     });

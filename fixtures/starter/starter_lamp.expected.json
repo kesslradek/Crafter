@@ -1,0 +1,80 @@
+{
+ "fixture": "starter_lamp.FCStd",
+ "note": "The starter model imports cleanly: three unlinked solids, no part, nothing unsupported, no finding. Worked out from the parameters in generator/starter_build.py. Lengths in mm within 0.001; volumes within 0.01 mm3.",
+ "outcome": "ok",
+ "parts": [],
+ "unlinkedSolids": [
+  {
+   "objectName": "Base",
+   "typeId": "PartDesign::Body",
+   "finishedSizeMm": [
+    30,
+    200,
+    200
+   ],
+   "boxMinMm": [
+    -100,
+    -100,
+    0
+   ],
+   "boxMaxMm": [
+    100,
+    100,
+    30
+   ],
+   "volumeMm3": 1198492.035526
+  },
+  {
+   "objectName": "CrossArm",
+   "typeId": "PartDesign::Body",
+   "finishedSizeMm": [
+    20,
+    40,
+    180
+   ],
+   "boxMinMm": [
+    -90,
+    -20,
+    330
+   ],
+   "boxMaxMm": [
+    90,
+    20,
+    350
+   ],
+   "volumeMm3": 142994.690351
+  },
+  {
+   "objectName": "Upright",
+   "typeId": "PartDesign::Body",
+   "finishedSizeMm": [
+    40,
+    40,
+    300
+   ],
+   "boxMinMm": [
+    -20,
+    -20,
+    30
+   ],
+   "boxMaxMm": [
+    20,
+    20,
+    330
+   ],
+   "volumeMm3": 464920.355263
+  }
+ ],
+ "helperCount": 12,
+ "unsupportedObjects": [],
+ "conventionFindings": [],
+ "parameterAliases": [
+  "base_size",
+  "base_thickness",
+  "post_size",
+  "post_height",
+  "arm_length",
+  "arm_thickness",
+  "cable_hole_d"
+ ]
+}

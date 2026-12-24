@@ -12,6 +12,7 @@ One line per document: what it is for and when it changes. The rules for keeping
 | [`guidelines.md`](guidelines.md) | Binding rules and decisions: stack, data ownership, schema conventions, bridge contract, definition of done | A decision in it changes, in the same change |
 | [`handover.md`](handover.md) | State at the end of the planning phase, and the standing instructions for Claude Code (section 10) | Only section 10. The rest is a snapshot |
 | [`environment.md`](environment.md) | The development machine: tools, versions, paths | A tool is installed, updated or moved |
+| [`modelling-guide.md`](modelling-guide.md) | How to model in FreeCAD for Crafter, for someone new to FreeCAD. Read before the first real design | A convention changes, or the owner finds a step that does not match FreeCAD |
 | [`spikes/`](spikes/README.md) | One file per spike, S1 to S6: question, method, result, consequence | A spike is run |
 | [`../settings.example.json`](../settings.example.json) | The shape of a library's `settings.json`: FreeCAD path and expected version | A setting is added or renamed |
 | [`../spikes/s1-bridge-on-macos/README.md`](../spikes/s1-bridge-on-macos/README.md) | Scripts that repeat spike S1 | FreeCAD is updated and the spike is run again |
@@ -23,6 +24,8 @@ One line per document: what it is for and when it changes. The rules for keeping
 | [`../packages/ui/design-system/README.md`](../packages/ui/design-system/README.md) | How everything must look | Never by hand. The folder is a snapshot; see its `SNAPSHOT.md` |
 | [`../fixtures/hex-pendant/README.md`](../fixtures/hex-pendant/README.md) | The reference model with 28 identified parts | The fixture changes |
 | [`../fixtures/pinwheel-lamp/README.md`](../fixtures/pinwheel-lamp/README.md) | The small model with no part IDs | The fixture changes |
+| [`../fixtures/starter/README.md`](../fixtures/starter/README.md) | The starter model the owner copies for a first design | The starter changes |
+| `fixtures/partdesign-bodies/`, `repeats/`, `part-as-tool/`, `conventions/`, each with a `README.md` | Small models that prove what the import understands, reports or misses | The fixture changes |
 | [`../spikes/browser-fcstd-reader/README.md`](../spikes/browser-fcstd-reader/README.md) | Source of the planning-phase test that read a `.FCStd` in a browser. Reference only | Not expected to change |
 
 `docs/spikes/` holds written results. `spikes/` at the root holds the code of a spike that is kept for reference.
