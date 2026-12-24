@@ -1,0 +1,60 @@
+/* Layout of the viewer test page. Every value is a design-system token. */
+
+/* The drawing above, the readout below; side by side when there is room. The design system
+   has no breakpoint token; the readout's minimum is derived from space-7. */
+.viewer-layout {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, calc(var(--space-7) * 6)), 1fr));
+  gap: var(--space-5);
+  align-items: start;
+}
+.viewer-layout > .viewer-canvas {
+  grid-column: 1 / -1;
+}
+.viewer-canvas {
+  min-width: 0;
+  height: min(70vh, calc(var(--space-7) * 12));
+  border: thin solid var(--line);
+  border-radius: var(--radius-lg);
+  overflow: hidden;
+  background: var(--surface);
+}
+/* Fiber's canvas: turning the model with a finger must not scroll the page. */
+.viewer-canvas canvas {
+  touch-action: none;
+}
+
+.viewer-readout {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: var(--space-4);
+}
+.viewer-readout-empty,
+.viewer-message {
+  margin: 0;
+  color: var(--ink-muted);
+}
+.viewer-facts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-5);
+  margin: 0;
+}
+.viewer-facts dt {
+  font: var(--type-overline);
+  letter-spacing: var(--type-overline-tracking);
+  text-transform: uppercase;
+  color: var(--ink-muted);
+}
+.viewer-facts dd {
+  margin: var(--space-1) 0 0;
+}
+.viewer-code {
+  font: var(--type-code);
+  letter-spacing: var(--type-code-tracking);
+}
+.viewer-dimension {
+  font: var(--type-dimension);
+  letter-spacing: var(--type-dimension-tracking);
+}

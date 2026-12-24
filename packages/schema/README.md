@@ -8,7 +8,9 @@ Specification: `docs/guidelines.md` sections 5.3 (conventions), 6 (data model) a
 
 No other workspace. It is the bottom of the dependency order. `pnpm lint` enforces this (`eslint.config.js`, from guidelines section 9).
 
-The root entry (`@crafter/schema`) loads `better-sqlite3` and `node:fs`, so only server-side code may import it at run time. The browser imports `@crafter/schema/closed-sets` (Zod and constants only), or uses `import type`.
+The root entry (`@crafter/schema`) loads `better-sqlite3` and `node:fs`, so only server-side code may import it at run time. The browser imports `@crafter/schema/closed-sets` and `@crafter/schema/api` (Zod and constants only), or uses `import type`.
+
+`@crafter/schema/api` (`src/api.ts`, added by roadmap P0.8) holds the HTTP API's response shapes: the failure shape and its closed set of reasons, `GET /api/health`, and the development routes' part list. The server builds its answers with these schemas and the client parses them with the same ones, so the contract has one home.
 
 ## What it exports
 
@@ -108,4 +110,4 @@ pnpm typecheck
 pnpm test
 ```
 
-To run only this workspace's tests: `pnpm test --project schema`.
+To run only this workspace's tests: `pnpm test:unit --project schema`.

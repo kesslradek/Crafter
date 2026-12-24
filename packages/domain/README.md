@@ -20,4 +20,4 @@ pnpm typecheck
 pnpm test
 ```
 
-To run only this workspace's tests: `pnpm test --project domain`.
+To run only this workspace's tests: `pnpm test:unit --project domain`.

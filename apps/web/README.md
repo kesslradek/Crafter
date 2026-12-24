@@ -1,6 +1,6 @@
 # @crafter/web
 
-The React client: what it contains today and how to run it. Last true on 24 December 2026 (roadmap task P0.7). The editor and the phone views follow in P0.8 and Phase 1.
+The React client: what it contains today, how to run it, and how the browser tests run. Last true on 24 December 2026, after roadmap task P0.8 (the stack smoke test). The editor and the phone views follow in Phase 1.
 
 It talks only to the API.
 
@@ -8,39 +8,88 @@ It talks only to the API.
 
 | Path | What it is |
 | --- | --- |
-| `index.html`, `src/main.tsx` | The entry. Imports `@crafter/ui/styles.css` once |
+| `index.html`, `src/main.tsx` | The entry. Imports `@crafter/ui/styles.css` once and provides the TanStack Query client |
 | `src/pages.ts`, `src/App.tsx` | The pages, chosen by `location.pathname`; no router |
-| `src/dev/UiTestPage.tsx` | The component test page, at `/dev/ui` |
-| `src/dev/PreviewFrame.tsx` | Shows a design-system `preview.html` in a frame, with the snapshot's `tokens.css`, `bundle.css` and `bundle.js`, bundled at build time |
-| `vite.config.ts` | Vite with the React plugin. Both servers bind to `127.0.0.1` only |
+| `src/api/` | The only code that reaches the server. `client.ts` fetches and parses every answer with Zod (`@crafter/schema/api`), returning typed results; `dev-fixtures.ts` holds the TanStack Query hooks for the development routes |
+| `src/state/selection.ts` | The Zustand store holding the selected part's `CrafterId`. Selection lives there and nowhere else (guidelines section 3, FR-55) |
+| `src/viewer/` | The smoke-test viewer: `model.ts` (parses `parts.glb` with three's `GLTFLoader`, builds a `three-mesh-bvh` tree and edge lines per part), `PartViewer.tsx` (the fiber canvas), `colours.ts` (the `part` tokens, read from CSS at run time), `format.ts` (sizes as "45 × 60 × 473.4 mm"), `probe.tsx` (the hook the browser tests use) |
+| `src/dev/UiTestPage.tsx`, `src/dev/PreviewFrame.tsx` | The component test page, at `/dev/ui` |
+| `src/dev/ViewerTestPage.tsx` | The viewer test page, at `/dev/viewer` |
+| `vite.config.ts` | Vite with the React plugin. Binds to `127.0.0.1` only; proxies `/api` to the Crafter server on `127.0.0.1` |
 
-Pages: `/` (nothing built yet), `/dev/ui` (the test page), anything else (says there is no page there).
+Pages: `/` (nothing built yet), `/dev/ui`, `/dev/viewer`, anything else (says there is no page there).
+
+Components take data and callbacks; they do not fetch. `PartViewer` and `SelectionReadout` receive the model, the part list and `onSelect`; the page wires them to the hooks and the store.
+
+## Running it
+
+Two processes: the Crafter server with its development routes, and Vite.
+
+```
+CRAFTER_DEV_ROUTES=1 node apps/server/src/main.ts   # http://127.0.0.1:4310
+pnpm --filter @crafter/web dev                       # http://127.0.0.1:5173/dev/viewer
+```
+
+| Variable | Default | Read by | What it does |
+| --- | --- | --- | --- |
+| `CRAFTER_SERVER_PORT` | `4310` | `vite.config.ts` | Where `/api` is proxied; the same variable sets the server's port |
+| `CRAFTER_WEB_PORT` | `5173` | `vite.config.ts` | Vite's own port (strict: a taken port fails, it does not move on) |
+
+`/dev/ui` works without the server. `/dev/viewer` without it says the server does not answer.
+
+```
+pnpm --filter @crafter/web build     # into apps/web/dist
+pnpm --filter @crafter/web preview   # serves the build at http://127.0.0.1:4173/dev/ui (no /api proxy)
+```
+
+## The viewer test page
+
+`/dev/viewer` shows the hex pendant: the server copies the fixture into its temporary library and runs FreeCAD's `import` on the first request (a second or two), then the page draws `parts.glb`.
+
+- Parts are drawn in `part` with `part-edge` edges on a `surface` ground, flat fill, no lights, shading, shadows or reflections. The colours are read from the CSS custom properties at run time; the source holds no colour value.
+- Drag to turn the model (drei's `OrbitControls`), scroll to zoom. The camera frames the whole model once on load.
+- Click a part: its `CrafterId` goes into the Zustand store; the part turns `part-selected`; the readout shows the ID (`code` type style), the label and the finished size (`dimension` type style). Click empty space, or the "Clear selection" button, to clear it. A press that moves more than a few pixels before release is an orbit, not a click.
+- Not built (Phase 1): dimming of the other parts, a part panel, a preview, section and exploded views, keyboard selection of parts.
+- **Keyboard.** The canvas is not in the tab order, so focus never enters it and Tab moves on past it; the "Clear selection" button is reachable and shows the focus ring. Nothing in the drawing itself can be operated by keyboard yet. The drawing is a `role="img"` with an accessible name.
+- Nothing is fetched from outside: three's `GLTFLoader` is used with no Draco, KTX2 or meshopt decoder, and no drei helper that loads from a CDN (`Environment`, `Text`, `useGLTF`) is used. The browser test checks every request.
 
 ## The component test page
 
-```
-pnpm --filter @crafter/web dev       # http://127.0.0.1:5173/dev/ui
-pnpm --filter @crafter/web build     # into apps/web/dist
-pnpm --filter @crafter/web preview   # serves the build at http://127.0.0.1:4173/dev/ui
-```
-
-For Button and Badge, the page puts the design system's own preview (left, run by `bundle.js` in its own document) next to the same rows rendered by the React components (right). The rows on the right are the ones `packages/ui/src/preview.test.tsx` compares with the preview's markup. Below that are the Button combinations the preview does not show: each variant at both sizes, with and without an icon, enabled and disabled.
+For Button and Badge, `/dev/ui` puts the design system's own preview (left, run by `bundle.js` in its own document) next to the same rows rendered by the React components (right). The rows on the right are the ones `packages/ui/src/preview.test.tsx` compares with the preview's markup; the browser test compares their computed styles. Below that are the Button combinations the preview does not show.
 
 At desk width the two columns sit side by side; when the page is narrower than about 480 px they stack.
 
-What to check, at desktop width and at phone width (a browser's device mode is enough; the server is not reachable from another device):
-
-- Left and right look the same: colours, fonts, sizes, icon drawing and position.
-- The fonts are IBM Plex, not a system font.
-- Hovering each button changes its fill as on the left.
-- The Tab key reaches every enabled button and shows the focus ring: a paper gap and a copper ring. Disabled buttons are skipped.
-- The disabled buttons have the sunken ground and muted text, not lowered opacity.
+What still needs a person, at desktop and phone width: hovering each button changes its fill as on the left; the Tab key reaches every enabled button and shows the focus ring (a paper gap and a copper ring); disabled buttons have the sunken ground and muted text, not lowered opacity.
 
 The page is in every build, not only in development, so that the built CSS is what gets compared.
 
+## Browser tests
+
+```
+pnpm test:e2e                       # the browser tests alone
+pnpm test                           # Vitest, then the browser tests
+CRAFTER_SKIP_E2E=1 pnpm test        # Vitest only; the run prints that the browser tests were skipped
+```
+
+**They need Google Chrome installed** (`/Applications/Google Chrome.app` on macOS). `playwright.config.ts` uses Playwright's `chrome` channel, which drives the installed Chrome, so no browser is downloaded and `playwright install` is never needed. If Chrome is missing the run stops at once and says so. Chrome runs headless; WebGL works with no launch flag (on 24 December 2026: Chrome 159, ANGLE on Metal, Apple M3).
+
+The config starts its own pair: the Crafter server with `CRAFTER_DEV_ROUTES=1` on port 47310 and Vite on port 47311, both on 127.0.0.1, and stops both with SIGTERM afterwards (the server then removes its temporary library). If either port is taken, the run stops with a message naming the port; it never stops a program it did not start. The ports are not the development defaults, so a running development pair does not get in the way.
+
+| File | What it checks |
+| --- | --- |
+| `e2e/viewer.spec.ts` | `/dev/viewer`: the scene holds exactly 28 meshes named `P-001` to `P-028`; a real mouse click on P-001 and on P-007, each at a point where that part is visible, selects it, shows its size and colours it `part-selected`; the readout uses the `code` and `dimension` type styles; Tab never lands on the canvas and reaches the clear button; clicking empty space clears the selection; every request went to 127.0.0.1. It prints a frame time while orbiting with the mouse (spike S5) |
+| `e2e/ui.spec.ts` | `/dev/ui`: each Button and Badge specimen and its twin in the preview frame agree on colour, background colour, border (width, style and colour of each side, and radius), font family, size and weight, height and padding |
+| `e2e/phone.spec.ts` | Both pages at 390 × 844 with touch: no horizontal scrolling; a tap selects a part |
+
+**The probe.** `/dev/viewer` mounts `window.crafterViewerProbe` (`src/viewer/probe.tsx`): part names, mesh count, a screen point where a named part is the first hit (found by raycasting the part's own triangles, so no pixel position is written in a test), a point that hits nothing, a part's fill colour, and a frame log. It only reads the scene.
+
+**Frame time.** While the test drags the mouse, each frame is rendered by the probe as `gl.render` followed by a one-pixel `readPixels`, which waits for the GPU; the log holds that time per frame and the interval between frames. A rough number, not a benchmark: the interval is held to the display rate, and the render time is CPU plus GPU for one frame at device pixel ratio 1.
+
+Screenshots: with `CRAFTER_SCREENSHOT_DIR=<folder>` set the tests save the viewer at rest and with a part selected, and `/dev/ui`, at desktop and phone width, into that folder; otherwise into `test-results/` (not committed).
+
 ## May import
 
-`@crafter/schema`, `@crafter/domain`, `@crafter/ui`. No file, database or bridge access. `pnpm lint` enforces this (`eslint.config.js`, from guidelines section 9).
+`@crafter/schema` (types only at the root; values from `@crafter/schema/closed-sets` and `@crafter/schema/api`), `@crafter/domain`, `@crafter/ui`. No file, database or bridge access. `pnpm lint` enforces this (`eslint.config.js`, from guidelines section 9).
 
 ## Commands
 
@@ -52,4 +101,4 @@ pnpm typecheck
 pnpm test
 ```
 
-To run only this workspace's tests: `pnpm test --project web`.
+To run only this workspace's unit tests: `pnpm test:unit --project web`.

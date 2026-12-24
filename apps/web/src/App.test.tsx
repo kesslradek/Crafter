@@ -11,12 +11,15 @@ describe('pages', () => {
     expect(pageFor('/dev/ui')).toBe('dev-ui');
     expect(pageFor('/dev/ui/')).toBe('dev-ui');
     expect(pageFor('/dev/uix')).toBe('not-found');
+    expect(pageFor('/dev/viewer')).toBe('dev-viewer');
+    expect(pageFor('/dev/viewer/')).toBe('dev-viewer');
   });
 
   test('an unknown path names itself and offers the test page', () => {
     const html = renderToStaticMarkup(<App pathname="/nowhere" />);
     expect(html).toContain('There is no page at /nowhere.');
     expect(html).toContain('href="/dev/ui"');
+    expect(html).toContain('href="/dev/viewer"');
   });
 });
 

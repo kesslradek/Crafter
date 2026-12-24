@@ -179,9 +179,9 @@ The relabelling route worked here (no label was renamed). The own writer was cho
 ## Tests
 
 ```
-pnpm test                          # everything, bridge included
-pnpm test --project bridge         # this workspace only
-CRAFTER_SKIP_FREECAD=1 pnpm test   # skip every test that starts FreeCAD
+pnpm test                               # everything, bridge and browser tests included
+pnpm test:unit --project bridge         # this workspace only
+CRAFTER_SKIP_FREECAD=1 pnpm test:unit   # skip every test that starts FreeCAD
 ```
 
 All FreeCAD tests are in `src/freecad.test.ts`, one file, so only one `freecadcmd` runs at a time. Without `CRAFTER_SKIP_FREECAD=1` a missing FreeCAD fails them; with it they are skipped and the test named "FreeCAD integration tests were SKIPPED" prints a warning (a normal run names it "… ran"). Each test copies the fixture it needs into a new temporary folder; a variant model (a duplicated ID, a changed parameter) is made by `freecad/testing/crafter_test_variant.py` with `saveAs()` to a new path. The suite ends by checking that no `__pycache__` exists under `freecad/` and that both committed fixtures have their committed SHA-256. The whole bridge suite takes about 5 s.

@@ -1,5 +1,6 @@
 import { UiTestPage } from './dev/UiTestPage.tsx';
-import { devUiPath, pageFor } from './pages.ts';
+import { ViewerTestPage } from './dev/ViewerTestPage.tsx';
+import { devUiPath, devViewerPath, pageFor } from './pages.ts';
 
 function Placeholder({ message }: { message: string }) {
   return (
@@ -9,6 +10,11 @@ function Placeholder({ message }: { message: string }) {
       <p>
         <a className="app-link" href={devUiPath}>
           Open the component test page
+        </a>
+      </p>
+      <p>
+        <a className="app-link" href={devViewerPath}>
+          Open the viewer test page
         </a>
       </p>
     </main>
@@ -22,6 +28,8 @@ export function App({ pathname }: { pathname: string }) {
       return <Placeholder message="Nothing is built here yet." />;
     case 'dev-ui':
       return <UiTestPage />;
+    case 'dev-viewer':
+      return <ViewerTestPage />;
     case 'not-found':
       return <Placeholder message={`There is no page at ${pathname}.`} />;
   }

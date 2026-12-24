@@ -1,2 +1,5 @@
-/** The name of this workspace. Replaced by real exports as the package is built. */
-export const workspaceName = '@crafter/server';
+// @crafter/server: the Hono API. `main.ts` starts it; see README.md.
+export { createApp, type AppOptions } from './app.ts';
+export { defaultServerPort, readConfig, type ServerConfig } from './config.ts';
+export { createFixtureImports, fixtureModelPaths, type FixtureImports } from './fixture-import.ts';
+export { createTempLibrary, type TempLibrary } from './temp-library.ts';

@@ -5,7 +5,8 @@
   "type": "module",
   "exports": {
     ".": "./src/index.ts",
-    "./closed-sets": "./src/closed-sets.ts"
+    "./closed-sets": "./src/closed-sets.ts",
+    "./api": "./src/api.ts"
   },
   "dependencies": {
     "better-sqlite3": "^13.2.0",
