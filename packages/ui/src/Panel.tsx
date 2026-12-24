@@ -29,10 +29,12 @@ export type PanelHeadProps = {
   /** The close button's own label: "Close details". */
   closeLabel: string;
   onClose: () => void;
+  /** Under the name: the record's status as a badge, and a caption that says since when. */
+  status?: { badge: BadgeProps; caption?: string };
 };
 
 /** The panel's head: the record's code and name on the left, one close button on the right. */
-export function PanelHead({ code, name, closeLabel, onClose }: PanelHeadProps) {
+export function PanelHead({ code, name, closeLabel, onClose, status }: PanelHeadProps) {
   return (
     <div className="cr-panel-head">
       <div className="cr-val">
@@ -40,6 +42,16 @@ export function PanelHead({ code, name, closeLabel, onClose }: PanelHeadProps) {
         <Text style="heading" as="h3">
           {name}
         </Text>
+        {status === undefined ? null : (
+          <span className="cr-val-row">
+            <Badge {...status.badge} />
+            {status.caption === undefined ? null : (
+              <Text style="caption" muted>
+                {status.caption}
+              </Text>
+            )}
+          </span>
+        )}
       </div>
       <IconButton icon="close" label={closeLabel} onClick={onClose} />
     </div>

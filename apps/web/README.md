@@ -1,6 +1,6 @@
 # @crafter/web
 
-The React client: what it contains today, how to run it, and how the browser tests run. Last true on 24 December 2026, after roadmap task DT.4 (the snapshot replaced and the controls ported). The editor and the phone views follow in Phase 1.
+The React client: what it contains today, how to run it, and how the browser tests run. Last true on 24 December 2026, after roadmap tasks V1.8 and V1.9 (the frame, the designs, the model view with its viewer, the part panel). The reconcile screen and the cut list are built on another branch; until it is merged their routes show a placeholder (`src/app/pending-screens.tsx`).
 
 It talks only to the API.
 
@@ -9,26 +9,46 @@ It talks only to the API.
 | Path | What it is |
 | --- | --- |
 | `index.html`, `src/main.tsx` | The entry. Imports `@crafter/ui/styles.css` once and provides the TanStack Query client |
-| `src/pages.ts`, `src/App.tsx` | The pages, chosen by `location.pathname`; no router |
-| `src/api/` | The only code that reaches the server. `client.ts` fetches and parses every answer with Zod (`@crafter/schema/api`), returning typed results; `dev-fixtures.ts` holds the TanStack Query hooks for the development routes |
-| `src/state/selection.ts` | The Zustand store holding the selected part's `CrafterId`. Selection lives there and nowhere else (guidelines section 3, FR-55) |
-| `src/viewer/` | The smoke-test viewer: `model.ts` (parses `parts.glb` with three's `GLTFLoader`, builds a `three-mesh-bvh` tree and edge lines per part), `PartViewer.tsx` (the fiber canvas), `colours.ts` (the `part` tokens, read from CSS at run time), `format.ts` (sizes as "45 × 60 × 473.4 mm"), `probe.tsx` (the hook the browser tests use) |
-| `src/dev/UiTestPage.tsx`, `src/dev/PreviewFrame.tsx`, `src/dev/previewHtml.ts` | The component test page, at `/dev/ui`; `previewHtml.ts` bundles each ported component's `preview.html` |
+| `src/pages.ts`, `src/App.tsx` | The routes, matched from the path (`routeFor`), and the page for each. No router library |
+| `src/app/navigation.ts` | History navigation: every link is a real `<a href>`; a click on one inside the app becomes `history.pushState`, so back, forward and reload work on every page. A page may hand the next one a notice through the history entry (`navigate(href, flash)`) |
+| `src/app/DesignShell.tsx` | The shell of every design page: app bar and breadcrumb, design bar (name, code, revision, draft badge, model state, "Import again", "Edit design details…"), the destinations Model, Reconcile (with the count left to settle) and Cut list. It runs the import and shows its failure; holds the design details dialog (D21) |
+| `src/app/pending-screens.tsx` | `ReconcilePage`, `CutListPage`, `CutListPrintPage`: placeholders, replaced by re-exports when the other branch is merged |
+| `src/app/format.ts`, `labels.ts`, `settle.ts`, `notices.tsx` | Wording: figures, times, lists; the badge and word of every state; what an import left to settle; read and import failures as notices |
+| `src/api/` | The only code that reaches the server. `client.ts` (reads) and `command.ts` (commands, returning the API's whole refusal) parse every answer with Zod (`@crafter/schema/api`). Hooks: `designs.ts` (list, design, reconciliation counts, create, attach, import, design details), `parts.ts` (parts, `parts.glb`, a part's record, the part commands, identical groups), `materials.ts`, `dev-fixtures.ts`. Every query of a design is keyed `['designs', code, …]`, so a command invalidates all reads of its design |
+| `src/state/selection.ts` | The Zustand store: the selected part's `CrafterId`, and the parts shown as the same shape while its group is shown. Selection lives there and nowhere else (FR-55) |
+| `src/screens/designs/` | `DesignsPage` (artboard A) and `NewDesignPage` (B: `createDesign`, `attachModel`, `importModel`) |
+| `src/screens/model/` | `ModelPage` (C, H1 to H5), `PartList`, the notices, `PartPanel` with `RecordSection` and `PanelSections` (D to G2), and the pure helpers `part-list.ts`, `record.ts` |
+| `src/viewer/` | `model.ts` (parses `parts.glb`: parts and unlinked solids by their glTF extras), `ModelViewer.tsx` (the model view's canvas: paints, dimming, the hidden selection drawn through, dashed unlinked solids, picking, framing), `PartPreviewCanvas.tsx` (the panel's own preview), `framing.ts` (tight framing of the drawing's vertices), `colours.ts` (the paints through `readViewerColours` of `@crafter/ui`), `format.ts`, `probe.tsx` (the browser tests' hook), and the test page's `PartViewer.tsx` |
+| `src/dev/UiTestPage.tsx`, `src/dev/PreviewFrame.tsx`, `src/dev/previewHtml.ts` | The component test page, at `/dev/ui` |
 | `src/dev/ViewerTestPage.tsx` | The viewer test page, at `/dev/viewer` |
 | `vite.config.ts` | Vite with the React plugin. Binds to `127.0.0.1` only; proxies `/api` to the Crafter server on `127.0.0.1` |
 
-Pages: `/` (nothing built yet), `/dev/ui`, `/dev/viewer`, anything else (says there is no page there).
+## Routes
 
-Components take data and callbacks; they do not fetch. `PartViewer` and `SelectionReadout` receive the model, the part list and `onSelect`; the page wires them to the hooks and the store.
+| Path | Page |
+| --- | --- |
+| `/`, `/designs` | The designs of the library, with each model's state, the parts in the plan and what to do next |
+| `/designs/new` | New design: code, name, intended use, optional `.FCStd`; creates, copies the file into the library, imports |
+| `/designs/:code` | The model view: no model (attach), not imported (import), or the part list beside the 3D viewer, and the part panel once a part is selected |
+| `/designs/:code/reconcile`, `/designs/:code/cut-list` | Inside the shell; placeholders until the other branch is merged |
+| `/designs/:code/cut-list/print` | No shell; placeholder |
+| `/dev/ui`, `/dev/viewer` | The test pages |
+| anything else | Says there is no page there, with links |
+
+**The viewer.** Parts at rest in `part` with `part-edge` edges; one selected: it in `part-selected`, the rest in `part-dim` with `part-edge-dim` edges; while its group is shown, the same-shape parts in `part-match`; a selected part hidden inside others drawn through them in outline (D23: `part-selected` lines at `viewer-line-selected`, drawn only where something is in front); solids with no ID as dashed `accent-text` outlines, never selectable (D24). Flat fills, no lights. The camera frames the drawing's vertices tightly once the canvas has its size; "Fit model" frames the selection if there is one, "Reset view" goes back to the first view; when the canvas changes size and the view has not been moved since, it is framed again. A part still to adopt is drawn but cannot be selected. The canvas is not a Tab stop: the part list is the keyboard path, and closing the panel puts focus back on the part's row.
+
+**The part panel.** Each edit is its own command, sent when a choice is made (material, kind, grain, parameter) or when "Save" is pressed (rough size, typed length); the panel shows the record the server answers, and a refusal under the field it concerns, in the server's words.
 
 ## Running it
 
-Two processes: the Crafter server with its development routes, and Vite.
+Two processes: the Crafter server and Vite. The server needs a library: `CRAFTER_LIBRARY` (a real one, outside this repository, D4) or `CRAFTER_TEMP_LIBRARY=1` (a throwaway one, deleted when the server stops); `CRAFTER_DEV_ROUTES=1` adds `/dev/viewer`'s fixture routes.
 
 ```
-CRAFTER_DEV_ROUTES=1 node apps/server/src/main.ts   # http://127.0.0.1:4310
-pnpm --filter @crafter/web dev                       # http://127.0.0.1:5173/dev/viewer
+CRAFTER_TEMP_LIBRARY=1 CRAFTER_DEV_ROUTES=1 node apps/server/src/main.ts   # http://127.0.0.1:4310
+pnpm --filter @crafter/web dev                                             # http://127.0.0.1:5173/
 ```
+
+With a real library the server does not stamp model files yet (`stamping-disabled`, roadmap V1.4); everything on these screens works without stamping.
 
 | Variable | Default | Read by | What it does |
 | --- | --- | --- | --- |
@@ -82,8 +102,10 @@ The config starts its own pair: the Crafter server with `CRAFTER_DEV_ROUTES=1` o
 | `e2e/viewer.spec.ts` | `/dev/viewer`: the scene holds exactly 28 meshes named `P-001` to `P-028`; a real mouse click on P-001 and on P-007, each at a point where that part is visible, selects it, shows its size and colours it `part-selected`; the readout uses the `code` and `dimension` type styles; Tab never lands on the canvas and reaches the clear button; clicking empty space clears the selection; every request went to 127.0.0.1. It prints a frame time while orbiting with the mouse (spike S5) |
 | `e2e/ui.spec.ts` | `/dev/ui`: for every ported component, every element of every specimen and its twin in the preview frame agree on colour, background colour, border (width, style and colour of each side, and radius), font family, size and weight, height and padding; a property the preview sets inline on an element is not compared there, nor a border colour where both borders are `none`. Also: the dialog over the page takes focus, traps Tab and Shift+Tab, closes on Escape and gives focus back to its opener; the working material picker opens, moves between woods with the arrow keys and closes on Escape with focus back on its button |
 | `e2e/phone.spec.ts` | Both pages at 390 × 844 with touch: no horizontal scrolling; a tap selects a part |
+| `e2e/designs.spec.ts` | A design created without a model (refusals of a bad code, no name, a code taken); back, forward and reload; the list's row; a model attached through the model view's file chooser, a file that is not one refused, imported (the starter's three unlinked solids counted on Reconcile); the placeholders; the design details dialog (a refused moisture content, saved, kept, focus back on its opener); a design whose 28 parts went missing (set up through `createDesign`, `attachModel`, `importModel`, `adoptParts`, `attachModel` of the pinwheel lamp), the H5 panel; the list and the new design page at phone width; every request to 127.0.0.1 |
+| `e2e/model.spec.ts` | The hex pendant created through the form with the real file field and imported; 28 parts in the scene before adoption, adopted through the server's `adoptParts` (the reconcile screen is another branch's), 28 in the list; list to viewer and a real canvas click back (paints read from the scene); focus back on the row on close; the canvas never a Tab stop; material and grain set and kept across a reload; the refused rough size in the server's words; the LED strip's length from `led_len`, 2068.1 mm, kept; the group of five shown in the match paint, confirmed, P-004 split out through its dialog; phone width; every request to 127.0.0.1 |
 
-**The probe.** `/dev/viewer` mounts `window.crafterViewerProbe` (`src/viewer/probe.tsx`): part names, mesh count, a screen point where a named part is the first hit (found by raycasting the part's own triangles, so no pixel position is written in a test), a point that hits nothing, a part's fill colour, and a frame log. It only reads the scene.
+**The probe.** `/dev/viewer`, and the model view when Vite runs in development (`import.meta.env.DEV`), mount `window.crafterViewerProbe` (`src/viewer/probe.tsx`): part names, mesh count, a screen point where a named part is the first hit (found by raycasting the part's own triangles, so no pixel position is written in a test), a point that hits nothing, a part's fill colour, and a frame log. It only reads the scene.
 
 **Frame time.** While the test drags the mouse, each frame is rendered by the probe as `gl.render` followed by a one-pixel `readPixels`, which waits for the GPU; the log holds that time per frame and the interval between frames. A rough number, not a benchmark: the interval is held to the display rate, and the render time is CPU plus GPU for one frame at device pixel ratio 1.
 

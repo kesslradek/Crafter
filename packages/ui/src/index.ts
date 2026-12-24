@@ -94,6 +94,7 @@ export {
   type MaterialPickerProps,
   type MaterialPopoverProps,
   type OptionLook,
+  type PlainMaterialOption,
 } from './MaterialPicker.tsx';
 export {
   MissingValue,

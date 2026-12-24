@@ -142,13 +142,26 @@ Known blind spots:
 
 ## Not ported, and not tested
 
-- **Not ported:** Chip, Slider and Toggle (no V1 screen uses one); Cover, DosAndDonts and WoodTypes (pages of the brand book, not controls). `src/previews.tsx` lists each with its reason. The 3D canvas stays in `apps/web`; `apps/web/src/viewer/colours.ts` does not yet read its paints through `readViewerColours`.
+- **Not ported:** Chip, Slider and Toggle (no V1 screen uses one); Cover, DosAndDonts and WoodTypes (pages of the brand book, not controls). `src/previews.tsx` lists each with its reason. The 3D canvas stays in `apps/web`, which reads its paints through `readViewerColours`.
 - **Not in any preview, so not compared:** the viewer's `note`, extra tools and a frame without "Clear selection"; the title block's released status and its "Incomplete" caption (taken from the accepted cut-list design); a legend without some marks; a material label with no pictogram outside a paper caption; the material picker open inside its field (the preview shows the popover alone). The working picker and the dialog are exercised in the browser (`e2e/ui.spec.ts`).
 - **Tooltip** is the face only. The snapshot gives no position or show-and-hide rule for it, so placing it beside its button on hover and focus is left to the screen.
 - **Tabs** are each a Tab stop; arrow-key movement between them (the ARIA tabs pattern) is not wired.
 - **Dialog** has no narrow form: the README's "give a short one a smaller `max-width`" has no class or token. Its behaviour (focus start, trap, Escape, return of focus) is tested in the browser only (`e2e/ui.spec.ts`), as this package has no DOM library.
 - **LinkTabs** follow `href` unless `onNavigate` is given; client routing is the app's.
 - Hover, focus and pressed looks are compared only where a preview draws them with a class (`cr-row-hover`); the rest is for a person on the test page.
+
+## Extended for the model screens (V1.8, V1.9)
+
+Each extension is an optional prop; without it the markup is the preview's, and the markup and computed-style tests are unchanged.
+
+- **`DesignBar`**: `model.time` and `model.action` are optional (a design with no model, or one not imported, has neither; the H1 and H2 boards draw none); `details`, a quiet button after the revision's badge ("Edit design details…", D21).
+- **`PanelHead`**: `status`, a badge and a caption under the name ("Unchanged at the last import", boards D to H5).
+- **`Dialog`**: `extra`, more body after the described sentence (a second paragraph, a short form's fields); `confirm.disabled`, while the write runs.
+- **`EmptyState`**: `children`, more body before the actions (H1's second sentence, H2's model file); `secondary`, a quiet second action ("Replace file…").
+- **`Radio` and `RadioGroup`**: `description`, a caption under the label in `cr-val` (the kinds, the grain's "Crafter's choice"); `figure`, the label in `dimension` ("473.4 mm"); `RadioGroup` `children`, after the options inside the fieldset (the consequence of the grain choice, the parameter select).
+- **`MaterialPicker`**: the owner's own materials (D12) in a second group of the popover (`plain`), with no pictogram and no swatch; a chosen plain material shows its name alone in the button; `footer` after the options ("Add a material…").
+
+None of these has a preview in the snapshot, so none is compared with one; they are proposed to the master.
 
 ## Where a preview and its README or the brand book disagree
 

@@ -11,13 +11,22 @@ export type DialogProps = {
   title: string;
   /** What will happen and what will not, in `body`. */
   children: ReactNode;
+  /** More of the body after that sentence: a second paragraph, or the fields of a short form. */
+  extra?: ReactNode;
   /** The quiet Cancel. */
   cancel: { label: string };
   /**
    * The confirming action, last. `primary` for a write that can be undone or repeated;
    * `danger` for a deletion.
    */
-  confirm: { variant: 'primary' | 'danger'; label: string; icon?: IconName; onClick: () => void };
+  confirm: {
+    variant: 'primary' | 'danger';
+    label: string;
+    icon?: IconName;
+    /** While the write runs. */
+    disabled?: boolean;
+    onClick: () => void;
+  };
   /** The close button's own label: "Close without writing". */
   closeLabel: string;
   /** Cancel, the close button and Escape all call this. */
@@ -44,6 +53,7 @@ export function Dialog({
   id,
   title,
   children,
+  extra,
   cancel,
   confirm,
   closeLabel,
@@ -113,6 +123,7 @@ export function Dialog({
           <Text style="body" as="p" id={`${id}-desc`}>
             {children}
           </Text>
+          {extra}
         </div>
         <div className="cr-dialog-foot">
           <Button variant="quiet" label={cancel.label} onClick={onClose} />
@@ -120,6 +131,7 @@ export function Dialog({
             variant={confirm.variant}
             label={confirm.label}
             {...(confirm.icon === undefined ? {} : { icon: confirm.icon })}
+            {...(confirm.disabled === true ? { disabled: true } : {})}
             onClick={confirm.onClick}
           />
         </div>
