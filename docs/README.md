@@ -13,6 +13,8 @@ One line per document: what it is for and when it changes. The rules for keeping
 | [`handover.md`](handover.md) | State at the end of the planning phase, and the standing instructions for Claude Code (section 10) | Only section 10. The rest is a snapshot |
 | [`environment.md`](environment.md) | The development machine: tools, versions, paths | A tool is installed, updated or moved |
 | [`spikes/`](spikes/README.md) | One file per spike, S1 to S6: question, method, result, consequence | A spike is run |
+| [`../settings.example.json`](../settings.example.json) | The shape of a library's `settings.json`: FreeCAD path and expected version | A setting is added or renamed |
+| [`../spikes/s1-bridge-on-macos/README.md`](../spikes/s1-bridge-on-macos/README.md) | Scripts that repeat spike S1 | FreeCAD is updated and the spike is run again |
 | [`../roadmap/V0.md`](../roadmap/V0.md) | Plan and task status for V0, the foundation | A task starts or finishes, or a decision in it is taken |
 | `packages/<name>/README.md`, `apps/<name>/README.md` | What each of the six workspaces is for and what it may import | The workspace gains a public surface or a command |
 | [`../packages/ui/design-system/README.md`](../packages/ui/design-system/README.md) | How everything must look | Never by hand. The folder is a snapshot; see its `SNAPSHOT.md` |

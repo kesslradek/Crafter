@@ -1,4 +1,4 @@
-"""Show the parts, set colours, save pinwheel_lamp_test.FCStd and lamp.glb. Needs the FreeCAD interface. Run after build.py.
+"""Show the parts, set colours, save pinwheel_lamp_test.FCStd and lamp.glb. Needs the FreeCAD interface. Run after pinwheel_build.py.
 """
 import os
 OUT=os.environ.get("CRAFTER_FIXTURE_OUT",os.getcwd())

@@ -1,6 +1,6 @@
 """Set visibility and colours, then save hex_pendant_test.FCStd.
 
-Needs the FreeCAD interface (a display). Run after build.py:
+Needs the FreeCAD interface (a display). Run after hex_build.py:
   CRAFTER_FIXTURE_OUT=<folder> freecad gui.py          (Linux without a screen: prefix with xvfb-run -a)
 A document built headless opens with every object hidden; this pass shows the 28 parts and hides the helpers.
 """

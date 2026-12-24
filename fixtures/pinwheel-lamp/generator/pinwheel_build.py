@@ -1,6 +1,7 @@
 """Build the pinwheel lamp test model headless.
 
-Run:  CRAFTER_FIXTURE_OUT=<folder> freecadcmd build.py
+Run:  CRAFTER_FIXTURE_OUT=<folder> freecadcmd pinwheel_build.py
+The file must not be called build.py: FreeCAD 26.3 would import its bundled `build` package instead and do nothing.
 Writes headless.FCStd and lamp.step. Prints a check line for plank length 1400, 1200 and 1400 mm.
 This model has NO CrafterId on any part: use it to test how Crafter handles unlinked geometry.
 """

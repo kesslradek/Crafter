@@ -1,6 +1,7 @@
 """Build the hex pendant test fixture headless.
 
-Run:  CRAFTER_FIXTURE_OUT=<folder> freecadcmd build.py
+Run:  CRAFTER_FIXTURE_OUT=<folder> freecadcmd hex_build.py
+The file must not be called build.py: FreeCAD 26.3 would import its bundled `build` package instead and do nothing.
 Writes headless.FCStd, parts.json and build.log into the folder.
 The model is fully parametric: every dimension is an expression on the Params sheet.
 build.log must end with "ALL OK True parts 28".

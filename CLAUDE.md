@@ -23,7 +23,8 @@ Phase 0 (V0). The pnpm workspace exists with six empty workspaces (`apps/server`
 - Only the server writes the database. Only the bridge writes a `.FCStd`, and only to stamp IDs or set parameters. Never hand-edit the contents of a `.FCStd`.
 - A part is identified only by its `CrafterId`. Never by FreeCAD object name, label or visibility.
 - Every fact has one home. Sizes come from the model and are never typed in. Derived values are computed, not stored.
-- Never parse `freecadcmd` stdout. Jobs take a JSON job file (path in `CRAFTER_JOB`) and write a JSON result file.
+- Never parse `freecadcmd` stdout, and never trust its exit code: a script that crashes still exits 0. Jobs take a JSON job file (path in `CRAFTER_JOB`) and write a JSON result file; only that file says whether a job worked.
+- Never name a FreeCAD script after a Python module (`build.py`, `json.py`): FreeCAD imports the module instead and the script silently does nothing.
 - Colours, type, spacing and radius come only from design-system tokens. No literal hex values or pixel sizes in components.
 - Units are in names: `length_mm` in the database, `lengthMm` in TypeScript.
 - A merged migration is never edited. Nothing under a `revisions/` folder is ever edited.

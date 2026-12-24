@@ -30,7 +30,7 @@ The reference model for bridge tests and for demos. A hexagonal ring pendant wit
 - The dimensions are guesses from a photo (700 mm across flats, 60 × 45 mm section, 600 mm drop). It is not a design.
 - The joint is geometrically exact; whether a 120 degree finger joint is practical to cut was not judged.
 - No TechDraw pages, no real electrical data.
-- Opened only with FreeCAD 1.1.3 on Linux.
+- Saved by FreeCAD 1.1.3 on Linux. Opened headless, not saved, with FreeCAD 26.3.0 on macOS.
 
 ## Running the scripts
 
@@ -39,10 +39,14 @@ The reference model for bridge tests and for demos. A hexagonal ring pendant wit
 CRAFTER_FIXTURE=/absolute/path/hex_pendant_test.FCStd freecadcmd generator/verify.py
 
 # rebuild from nothing
-CRAFTER_FIXTURE_OUT=/absolute/scratch/folder freecadcmd generator/build.py   # build.log ends "ALL OK True parts 28"
+CRAFTER_FIXTURE_OUT=/absolute/scratch/folder freecadcmd generator/hex_build.py   # build.log ends "ALL OK True parts 28"
 CRAFTER_FIXTURE_OUT=/absolute/scratch/folder freecad generator/gui.py        # needs the interface; on Linux without a screen prefix xvfb-run -a
 ```
 
 A rebuild gives the same geometry and IDs but a byte-different file. Do not replace the committed fixture unless the model itself changes; if it does, rerun `verify.py` with `CRAFTER_WRITE_MANIFEST=1` and commit both files together.
 
-All three paths were run on 24 December 2026: the committed file passes, a rebuilt file passes against the same `.parts.json`, and a deliberately wrong `.parts.json` fails.
+All three paths were run on 24 December 2026 with FreeCAD 1.1.3 on Linux: the committed file passes, a rebuilt file passes against the same `.parts.json`, and a deliberately wrong `.parts.json` fails.
+
+On macOS with FreeCAD 26.3.0 (spike S1, same day): `verify.py` passes on the committed file and on a file rebuilt by the build script. `gui.py` and `shots.py` were not run there; they open the FreeCAD interface. `freecadcmd` is not on the PATH on macOS; the full path is in `docs/environment.md`.
+
+The build script was called `build.py` until 24 December 2026. FreeCAD 26.3 imports a script by its file name, and a bundled package called `build` took its place, so the script did nothing and still exited 0. Keep generator file names clear of Python module names.
