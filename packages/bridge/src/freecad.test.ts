@@ -8,7 +8,8 @@
  * unchanged and that no `__pycache__` was left behind.
  */
 import { existsSync } from 'node:fs';
-import { readFile, rm } from 'node:fs/promises';
+import { readFile, readdir, rm } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { afterAll, beforeAll, describe, expect, test } from 'vitest';
 import { z } from 'zod';
@@ -31,7 +32,10 @@ const skipNotice =
 
 const freecadTimeoutMs = 60_000;
 const freecadcmdPath = resolveFreecadcmdPath();
-const bridge: Bridge = createBridge({ freecadcmdPath });
+// Job logs go to a folder of this suite's own, removed at the end, never to the system
+// temporary folder (where the runner keeps a failed job's log when no logDir is set).
+const logDir = await tempDir('crafter-bridge-logs-');
+const bridge: Bridge = createBridge({ freecadcmdPath, logDir });
 
 const manifestSchema = z.object({
   parts: z.array(
@@ -48,7 +52,7 @@ const manifestSchema = z.object({
   ),
 });
 
-const temporary: string[] = [];
+const temporary: string[] = [logDir];
 afterAll(async () => {
   await Promise.all(temporary.map((dir) => rm(dir, { recursive: true, force: true })));
 });
@@ -413,11 +417,12 @@ describe.skipIf(skipFreecad)('FreeCAD bridge', { timeout: freecadTimeoutMs }, ()
     const pid = slept.diagnostics.pid;
     expect(pid).not.toBeNull();
     if (pid !== null) expect(processGroupAlive(pid)).toBe(false);
-    // The job folder is gone; only the kept log of the failed job remains beside it.
+    // The job folder is gone; only the kept log of the failed job remains, in logDir.
     const log = slept.diagnostics.logPath;
     expect(log).not.toBeNull();
     if (log !== null) {
-      expect(existsSync(log.replace(/\.log$/, ''))).toBe(false);
+      expect(path.dirname(log)).toBe(logDir);
+      expect(existsSync(path.join(tmpdir(), path.basename(log, '.log')))).toBe(false);
       await rm(log, { force: true });
     }
     expect(echoed).toMatchObject({ ok: true, value: { echo: { after: 'timeout' } } });
@@ -458,7 +463,7 @@ describe.skipIf(skipFreecad)('FreeCAD bridge', { timeout: freecadTimeoutMs }, ()
   });
 
   test('a different expected FreeCAD version is refused before the job runs', async () => {
-    const strict = createBridge({ freecadcmdPath, expectedMajorMinor: '26.2' });
+    const strict = createBridge({ freecadcmdPath, expectedMajorMinor: '26.2', logDir });
     const out = await outputDir();
     const outcome = await strict.importModel({
       modelPath: await copyOf(hexPendantPath),
@@ -490,5 +495,13 @@ describe('after the suite', () => {
     for (const [file, sha] of Object.entries(committedFixtureSha256)) {
       expect(await sha256OfFile(file), file).toBe(sha);
     }
+  });
+
+  test('no job log of this suite went to the system temporary folder', async () => {
+    const ours = new Set(await readdir(logDir));
+    const leaked = (await readdir(tmpdir())).filter((name) => ours.has(name));
+    expect(leaked).toEqual([]);
+    await rm(logDir, { recursive: true, force: true });
+    expect(existsSync(logDir)).toBe(false);
   });
 });
