@@ -32,6 +32,8 @@ import {
   partGeometry,
   partKinds,
   planObject,
+  parseCode,
+  peekCodes,
   recordExistingCode,
   ulid,
   type CrafterWriter,
@@ -48,7 +50,7 @@ import type {
   ReconciliationResponse,
   UnsupportedObject,
 } from '@crafter/schema/api';
-import { designPaths, sha256OfFile } from './design-files.ts';
+import { designPaths, modelFileName, sha256OfFile } from './design-files.ts';
 import {
   failure,
   modelStateOf,
@@ -89,6 +91,7 @@ export function foundPartOf(found: GeometryPart): FoundPart {
 const foundSolidOf = (solid: GeometrySolid) => ({
   objectName: solid.objectName,
   label: solid.label,
+  typeId: solid.typeId,
   shapeFingerprint: solid.shapeFingerprint,
   finishedSize: finishedSizeOf(solid.measures),
 });
@@ -231,6 +234,21 @@ export function loadReconcileInput(
   };
 }
 
+/** The highest part-code number the model carries, so new codes come after every code in the file. */
+export function highestPartCodeIn(geometry: Geometry): { number: number; code: string } | null {
+  let highest: { number: number; code: string } | null = null;
+  for (const found of geometry.parts) {
+    const parsed = parseCode(found.crafterId);
+    if (!parsed.ok || parsed.prefix !== 'P') continue;
+    if (highest === null || parsed.number > highest.number)
+      highest = { number: parsed.number, code: found.crafterId };
+  }
+  return highest;
+}
+
+/** The model file's name as the import read it; the design's own name for it when there is no import. */
+const modelFileNameOf = (geometry: Geometry | null): string => geometry?.model.fileName ?? modelFileName;
+
 /** `GET /api/designs/:code/reconciliation`. */
 export function readReconciliation(library: Library, code: string): ReconciliationResponse | Failure {
   const found = requireDesign(library.db, code);
@@ -239,12 +257,27 @@ export function readReconciliation(library: Library, code: string): Reconciliati
   if (!draft.ok) return draft;
   const input = loadReconcileInput(library, library.db, found.design, draft.revision);
   if ('ok' in input) return input;
+  const reconciliation = reconcile(input.plan, input.findings);
+  const unlinkedCount = reconciliation.status === 'reconciled' ? reconciliation.unlinked.length : 0;
+  const floor = input.geometry === null ? null : highestPartCodeIn(input.geometry);
   return {
     ok: true,
     designCode: found.design.code,
     modelState: input.modelState,
     importedSha256: input.importedSha256,
-    reconciliation: reconcile(input.plan, input.findings),
+    lastImport: {
+      importedAt: draft.revision.importedAt,
+      freecadVersion: draft.revision.freecadVersion,
+      modelFileName: modelFileNameOf(input.geometry),
+      helperCount: input.geometry?.helperCount ?? null,
+      parameterCount: input.geometry?.parameters.length ?? null,
+      staleObjectNames: input.geometry === null ? [] : [...input.geometry.staleObjectNames],
+    },
+    nextPartCodes:
+      unlinkedCount === 0
+        ? []
+        : peekCodes(library.db, found.design.id, 'part', unlinkedCount, floor?.number ?? 0),
+    reconciliation,
     modelCheck: input.geometry === null ? null : modelCheckOf(input.geometry),
   };
 }

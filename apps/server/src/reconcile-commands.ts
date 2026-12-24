@@ -21,11 +21,10 @@
  * README lists, per command, what that is. The model file and the plan never silently disagree.
  */
 import path from 'node:path';
-import type { Geometry, StampInput, StampOperation, StampOutcome } from '@crafter/bridge';
+import type { StampInput, StampOperation, StampOutcome } from '@crafter/bridge';
 import {
   allocateCode,
   eq,
-  parseCode,
   part,
   peekCodes,
   planObject,
@@ -61,7 +60,13 @@ import {
 } from './model-import.ts';
 import { partGeometryValues, partIdsByCode, storePartGeometry } from './part-geometry.ts';
 import { handOverLeadership, partsView } from './part-records.ts';
-import { hintTargets, insertFoundPart, loadReconcileInput, settledInput } from './reconcile.ts';
+import {
+  highestPartCodeIn,
+  hintTargets,
+  insertFoundPart,
+  loadReconcileInput,
+  settledInput,
+} from './reconcile.ts';
 
 /** What the commands need from the bridge; tests pass a stand-in or wrap the real one. */
 export type StampModel = (input: StampInput) => Promise<StampOutcome>;
@@ -265,18 +270,6 @@ async function heldCommand<T>(
 }
 
 const plural = (items: readonly string[]) => (items.length === 1 ? 'is' : 'are');
-
-/** The highest part-code number the model carries, so new codes come after every code in the file. */
-function highestPartCodeIn(geometry: Geometry): { number: number; code: string } | null {
-  let highest: { number: number; code: string } | null = null;
-  for (const found of geometry.parts) {
-    const parsed = parseCode(found.crafterId);
-    if (!parsed.ok || parsed.prefix !== 'P') continue;
-    if (highest === null || parsed.number > highest.number)
-      highest = { number: parsed.number, code: found.crafterId };
-  }
-  return highest;
-}
 
 // ---------------------------------------------------------------------------
 // confirmUnlinkedSolids

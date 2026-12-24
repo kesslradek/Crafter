@@ -32,6 +32,16 @@ afterEach(() => {
 
 type GeometryPart = Geometry['parts'][number];
 
+/** The finished size every `part` below has, as the API gives it (without the bridge's `method`). */
+const plankSize = {
+  sizesMm: [22, 140, 1400],
+  axes: [
+    [0, 0, 1],
+    [1, 0, 0],
+    [0, 1, 0],
+  ],
+};
+
 const part = (crafterId: string, objectName: string, over: Partial<GeometryPart> = {}): GeometryPart => ({
   crafterId,
   objectName,
@@ -312,11 +322,18 @@ describe('after adoption, the next import is compared with what was adopted', ()
         objectName: 'Plank1',
         label: 'Plank1',
         shift: { distanceMm: 50, direction: [0, 0.6, 0.8] },
+        finishedSize: plankSize,
       },
     ]);
     expect(reconciliation.shapeChanged.map((p) => p.code)).toEqual(['P-002']);
     expect(reconciliation.missing).toEqual([
-      { code: 'P-003', lastObjectName: 'Plank3', lastLabel: 'Plank3', suggestedSolids: [] },
+      {
+        code: 'P-003',
+        lastObjectName: 'Plank3',
+        lastLabel: 'Plank3',
+        lastFinishedSize: plankSize,
+        suggestedSolids: [],
+      },
     ]);
   });
 });

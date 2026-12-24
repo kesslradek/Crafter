@@ -404,6 +404,7 @@ export function readCutList(library: Library, designCode: string): CutListRespon
     designCode: state.design.code,
     modelState: state.input.modelState,
     importedSha256: state.input.importedSha256,
+    importedAt: state.draft.importedAt,
     cutList: cutListOf(state, state.design.targetMoistureContentPct),
   };
 }

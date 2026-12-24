@@ -10,6 +10,7 @@ import {
   bridgeImportFailureReasons,
   designDetailSchema,
   importModelResponseSchema,
+  reconciliationResponseSchema,
 } from '@crafter/schema/api';
 import { afterEach, describe, expect, test } from 'vitest';
 import { sha256Of } from './design-files.ts';
@@ -19,6 +20,7 @@ import {
   attachRequest,
   command,
   hexPendantBytes,
+  manualClock,
   removeTempFolders,
   startApp,
   tempFolder,
@@ -188,6 +190,42 @@ describe('importModel', () => {
     expect(library.db.select().from(parameter).all()).toEqual(rowsBefore);
   });
 
+  test('records when the model was imported: the same bytes keep the time, new bytes move it, attaching clears it', async () => {
+    const bridge = standIn(() => [cell('ring_af', 700, 'mm')]);
+    const clock = manualClock('2026-12-24T16:42:00.000Z');
+    const { app, library, modelPath } = await designWithModel({
+      importModel: bridge.importModel,
+      now: clock.now,
+    });
+    const importedAt = () => library.db.select({ at: revision.importedAt }).from(revision).get()?.at;
+    expect(importedAt()).toBeNull();
+    await importRequest(app);
+    expect(importedAt()).toBe('2026-12-24T16:42:00.000Z');
+    const reconciliation = reconciliationResponseSchema.parse(
+      await (await app.request('/api/designs/HX-001/reconciliation')).json(),
+    );
+    expect(reconciliation.lastImport).toEqual({
+      importedAt: '2026-12-24T16:42:00.000Z',
+      freecadVersion: '26.3.0',
+      modelFileName: 'model.FCStd',
+      helperCount: 0,
+      parameterCount: 1,
+      staleObjectNames: [],
+    });
+    expect(reconciliation.nextPartCodes).toEqual([]);
+
+    clock.advanceDays(1);
+    await importRequest(app);
+    expect(importedAt()).toBe('2026-12-24T16:42:00.000Z');
+
+    writeFileSync(modelPath, zipOf([{ name: 'Document.xml', text: '<Document changed="1"/>' }]));
+    await importRequest(app);
+    expect(importedAt()).toBe('2026-12-25T16:42:00.000Z');
+
+    await attachRequest(app, 'HX-001', hexPendantBytes());
+    expect(importedAt()).toBeNull();
+  });
+
   test('concurrent calls share one run, and attachModel waits for it', async () => {
     const bridge = standIn(() => []);
     let release: () => void = () => undefined;
@@ -266,7 +304,7 @@ describe('importModel', () => {
     const released = library.db.select().from(revision).where(eq(revision.designId, row.id)).get();
     let refusal: unknown = null;
     try {
-      recordImport(library.db, released?.id ?? '', 'c'.repeat(64), '26.3.0', []);
+      recordImport(library.db, released?.id ?? '', 'c'.repeat(64), '26.3.0', [], new Date());
     } catch (error) {
       refusal = databaseRefusalOf(error);
     }

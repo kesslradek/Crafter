@@ -163,9 +163,13 @@ export function recordImport(
   modelSha256: string,
   freecadVersion: string,
   rows: readonly ParameterRow[],
+  importedAt: Date,
 ): void {
   db.delete(parameter).where(eq(parameter.revisionId, revisionId)).run();
-  db.update(revision).set({ modelSha256, freecadVersion }).where(eq(revision.id, revisionId)).run();
+  db.update(revision)
+    .set({ modelSha256, freecadVersion, importedAt: importedAt.toISOString() })
+    .where(eq(revision.id, revisionId))
+    .run();
   for (const row of rows) {
     db.insert(parameter)
       .values({ id: ulid(), revisionId, modelSha256, ...row })
@@ -277,8 +281,9 @@ export interface AcceptedImport {
 
 /**
  * Records a staged import on the draft revision, inside the caller's transaction: the parameter
- * comparison, the new hash, version and parameter rows. Writes nothing when the bytes are the ones
- * last imported (only a new FreeCAD version is noted).
+ * comparison, the new hash, version, import time (`now`) and parameter rows. Writes nothing when
+ * the bytes are the ones last imported (only a new FreeCAD version is noted), so the import time
+ * stays the time those bytes were first read.
  *
  * `rollGeometryForward` is D11: an import the owner asked for, of changed bytes, first rolls every
  * part's stored geometry forward to what the previous import found (`rollStoredGeometryForward`).
@@ -318,7 +323,7 @@ export function acceptImport(
     if (previous !== null) rollStoredGeometryForward(tx, draft.id, previous, options.now);
   }
   const changes = parameterChanges(before, staged.rows);
-  recordImport(tx, draft.id, modelSha256, staged.freecadVersion, staged.rows);
+  recordImport(tx, draft.id, modelSha256, staged.freecadVersion, staged.rows, options.now);
   return { isModelUnchanged, parameterChanges: changes };
 }
 

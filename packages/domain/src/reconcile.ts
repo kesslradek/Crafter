@@ -29,6 +29,7 @@ import type {
   Reconciliation,
   ShapeChangedPart,
   Shift,
+  UnchangedPart,
   UnlinkedSolidFinding,
 } from '@crafter/schema/api';
 
@@ -71,6 +72,8 @@ export interface FoundPart extends PartGeometry {
 export interface FoundSolid {
   readonly objectName: string;
   readonly label: string;
+  /** FreeCAD's type, `Part::Box`: for a person, never identity. */
+  readonly typeId: string;
   readonly shapeFingerprint: string;
   readonly finishedSize: FinishedSize | null;
 }
@@ -155,7 +158,7 @@ export function reconcile(plan: readonly PlanPart[], findings: ImportFindings): 
   const planByCode = new Map(plan.map((part) => [part.code, part]));
   const foundByCode = new Map(findings.parts.map((part) => [part.crafterId, part]));
 
-  const unchanged: ReconciledPart[] = [];
+  const unchanged: UnchangedPart[] = [];
   const shapeChanged: ShapeChangedPart[] = [];
   const moved: MovedPart[] = [];
   const toAdopt: PartToAdopt[] = [];
@@ -186,9 +189,10 @@ export function reconcile(plan: readonly PlanPart[], findings: ImportFindings): 
       moved.push({
         ...finding(known.code, found),
         shift: shiftBetween(stored?.centreMm ?? null, found.centreMm),
+        finishedSize: found.finishedSize,
       });
     } else {
-      unchanged.push(finding(known.code, found));
+      unchanged.push({ ...finding(known.code, found), finishedSize: found.finishedSize });
     }
   }
 
@@ -200,6 +204,7 @@ export function reconcile(plan: readonly PlanPart[], findings: ImportFindings): 
   const unlinked: UnlinkedSolidFinding[] = solids.map((solid) => ({
     objectName: solid.objectName,
     label: solid.label,
+    typeId: solid.typeId,
     shapeFingerprint: solid.shapeFingerprint,
     finishedSize: solid.finishedSize,
     suggestedPartCodes: missingParts
@@ -214,6 +219,7 @@ export function reconcile(plan: readonly PlanPart[], findings: ImportFindings): 
     code: part.code,
     lastObjectName: part.stored?.objectName ?? null,
     lastLabel: part.stored?.label ?? null,
+    lastFinishedSize: part.stored?.finishedSize ?? null,
     suggestedSolids: solids
       .filter((solid) => part.stored?.shapeFingerprint === solid.shapeFingerprint)
       .map((solid) => solid.objectName),

@@ -15,7 +15,7 @@ Only `@crafter/schema`, for its types and its closed sets: `@crafter/schema/api`
 **In.**
 
 - `plan: PlanPart[]`: every part of the draft, `{ code, sameAsCode, stored }`, where `stored` is the part's geometry when it was last reconciled (the `part_geometry` row), or null.
-- `findings: ImportFindings`: what the last import found, `{ parts: FoundPart[], unlinkedSolids: FoundSolid[], duplicateIds: { crafterId, objectNames }[] }`. A `FoundPart` is `PartGeometry` plus `crafterId`, `problems` and the import `hints`; a `FoundSolid` is `{ objectName, label, shapeFingerprint, finishedSize }`.
+- `findings: ImportFindings`: what the last import found, `{ parts: FoundPart[], unlinkedSolids: FoundSolid[], duplicateIds: { crafterId, objectNames }[] }`. A `FoundPart` is `PartGeometry` plus `crafterId`, `problems` and the import `hints`; a `FoundSolid` is `{ objectName, label, typeId, shapeFingerprint, finishedSize }`.
 - `PartGeometry` is `{ objectName, label, shapeFingerprint, placementFingerprint, volumeMm3, centreMm, finishedSize }`, millimetres, model axes; fingerprints and measures are null for an object that is not a solid.
 
 These types are defined here, not taken from the bridge, which this package may not import. The server maps `geometry.json` onto them field by field (`apps/server/src/reconcile.ts`), so fields the bridge adds change nothing here.
@@ -27,12 +27,12 @@ These types are defined here, not taken from the bridge, which this package may 
 
 | Case | When | Carries |
 | --- | --- | --- |
-| `unchanged` | Known code, both fingerprints equal to the stored ones | code, object name and label now |
+| `unchanged` | Known code, both fingerprints equal to the stored ones | code, object name and label now, and the finished size now (for a person to recognise it) |
 | `shapeChanged` | Known code, a different shape fingerprint, whatever the placement says | finished size before and after, volume before and after, `centreShift` (distance and unit direction) |
-| `moved` | Known code, same shape fingerprint, a different placement fingerprint | `shift` from the stored centre: distance, and direction (null when the centre did not move: turned in place) |
+| `moved` | Known code, same shape fingerprint, a different placement fingerprint | `shift` from the stored centre: distance, and direction (null when the centre did not move: turned in place); the finished size now |
 | `toAdopt` | An ID the plan does not know | the hints, problems, finished size, and `hasValidCode`: whether the ID is a part code at all (an empty `CrafterId` is not) |
-| `unlinked` | A solid with no ID | `suggestedPartCodes`: missing parts whose stored shape fingerprint is the same (D9); `sameShapeAs`: other unlinked solids of that shape |
-| `missing` | A code in the plan that is not in the model | object name and label when last reconciled, `suggestedSolids` (D9) |
+| `unlinked` | A solid with no ID | FreeCAD's `typeId` (`Part::Box`, for a person, never identity); `suggestedPartCodes`: missing parts whose stored shape fingerprint is the same (D9); `sameShapeAs`: other unlinked solids of that shape |
+| `missing` | A code in the plan that is not in the model | object name, label and finished size when last reconciled (`lastFinishedSize`), `suggestedSolids` (D9) |
 
 `identicalGroups` (guidelines 6.4): parts in the model with valid part codes and equal shape fingerprints, two or more, in code order; `isConfirmed` when every member is in the plan and all lead to one part through `sameAsCode`. A proposal, not a case: a part in a group is also in one of the six lists.
 

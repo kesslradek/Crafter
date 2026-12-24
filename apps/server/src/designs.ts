@@ -300,12 +300,15 @@ export function updateDesignDetails(
 /**
  * The revision's model becomes the file with this hash. The parameter cache described the old
  * file and is tied to its hash by a foreign key, so it goes first (schema README); `freecadVersion`
- * is cleared because the new file has not been imported. Exported so a test can call it without
+ * and `importedAt` are cleared because the new file has not been imported. Exported so a test can call it without
  * the command layer's draft check and see the trigger refuse.
  */
 export function recordAttachedModel(db: CrafterWriter, revisionId: string, modelSha256: string): void {
   db.delete(parameter).where(eq(parameter.revisionId, revisionId)).run();
-  db.update(revision).set({ modelSha256, freecadVersion: null }).where(eq(revision.id, revisionId)).run();
+  db.update(revision)
+    .set({ modelSha256, freecadVersion: null, importedAt: null })
+    .where(eq(revision.id, revisionId))
+    .run();
 }
 
 /**

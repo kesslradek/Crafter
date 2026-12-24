@@ -53,6 +53,7 @@ const found = (crafterId: string, over: Partial<PartGeometry> = {}): FoundPart =
 const solid = (objectName: string, shapeFingerprint: string): FoundSolid => ({
   objectName,
   label: objectName,
+  typeId: 'Part::Box',
   shapeFingerprint,
   finishedSize: size(22, 140, 1400),
 });
@@ -94,6 +95,7 @@ describe('empty inputs', () => {
       code: 'P-001',
       lastObjectName: 'Segment1',
       lastLabel: 'Ring segment 1',
+      lastFinishedSize: size(45, 60, 473.427),
       suggestedSolids: [],
     });
   });
@@ -138,7 +140,9 @@ describe('unchanged', () => {
       [planPart('P-001')],
       findings({ parts: [found('P-001', { objectName: 'Renamed', label: 'New label' })] }),
     );
-    expect(result.unchanged).toEqual([{ code: 'P-001', objectName: 'Renamed', label: 'New label' }]);
+    expect(result.unchanged).toEqual([
+      { code: 'P-001', objectName: 'Renamed', label: 'New label', finishedSize: size(45, 60, 473.427) },
+    ]);
     expect(result.counts.unchanged).toBe(1);
   });
 
@@ -286,6 +290,7 @@ describe('unlinked solids and missing parts', () => {
         code: 'P-003',
         lastObjectName: 'Segment1',
         lastLabel: 'Ring segment 1',
+        lastFinishedSize: size(45, 60, 473.427),
         suggestedSolids: ['RightHand'],
       },
     ]);
@@ -308,7 +313,13 @@ describe('unlinked solids and missing parts', () => {
       findings({ parts: [found('P-001')], unlinkedSolids: [solid('Copy', 'v1:shape-segment')] }),
     );
     expect(result.missing).toEqual([
-      { code: 'P-002', lastObjectName: 'Segment1', lastLabel: 'Ring segment 1', suggestedSolids: [] },
+      {
+        code: 'P-002',
+        lastObjectName: 'Segment1',
+        lastLabel: 'Ring segment 1',
+        lastFinishedSize: size(45, 60, 473.427),
+        suggestedSolids: [],
+      },
     ]);
     expect(result.unlinked[0]?.suggestedPartCodes).toEqual([]);
   });
