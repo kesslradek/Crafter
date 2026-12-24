@@ -16,7 +16,7 @@ If a request conflicts with `docs/guidelines.md`, say so and ask before deviatin
 
 ## Current state
 
-Phase 0 (V0), in progress. The pnpm workspace exists with six workspaces. `packages/schema` has the first nine tables, two migrations, seeds and the released-revision triggers. `packages/ui` has tokens, `Icon`, `Button` and `Badge`; `apps/web` has a component test page at `/dev/ui`. The bridge is being built; there is no server route and no plan-editing logic yet. The task list and its status are in `roadmap/V0.md` section 5.
+Phase 0 (V0), in progress. The pnpm workspace exists with six workspaces. `packages/schema` has the first nine tables, two migrations, seeds and the released-revision triggers. `packages/ui` has tokens, `Icon`, `Button` and `Badge`; `apps/web` has a component test page at `/dev/ui`. `packages/bridge` runs `freecadcmd` jobs and has the `import` job, which writes `geometry.json` and `parts.glb`. There is no server route and no plan-editing logic yet. The task list and its status are in `roadmap/V0.md` section 5.
 
 ## Rules that are easy to break
 

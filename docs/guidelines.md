@@ -2,7 +2,7 @@
 
 Version 1, 24 December 2026. Owner: Radek.
 
-Amended 24 December 2026 after the first session on the owner's Mac: FreeCAD version, library versions and install policy (section 3), repository layout (section 9), erasable syntax (section 10.2), definition of done and subagents (sections 10.6, 10.7), status of S1 (section 13). `eslint-plugin-react-hooks` added to the stack (section 3). Data model brought in line with the first migration (sections 6.1, 6.2, 8 rule 4, 10.4). Amended again the same day after spike S1 (`docs/spikes/S1-bridge-on-macos.md`): FreeCAD path resolution, settings isolation and the stdout rule (section 7.2), behaviour observed on macOS with FreeCAD 26.3.0 (section 12), S1 closed (section 13).
+Amended 24 December 2026 after the first session on the owner's Mac: FreeCAD version, library versions and install policy (section 3), repository layout (section 9), erasable syntax (section 10.2), definition of done and subagents (sections 10.6, 10.7), status of S1 (section 13). `eslint-plugin-react-hooks` added to the stack (section 3). Data model brought in line with the first migration (sections 6.1, 6.2, 8 rule 4, 10.4). The `import` job as built, fingerprints, the unlinked-solid rule and S2 closed (sections 6.4, 7.2, 7.4, 12, 13). Amended again the same day after spike S1 (`docs/spikes/S1-bridge-on-macos.md`): FreeCAD path resolution, settings isolation and the stdout rule (section 7.2), behaviour observed on macOS with FreeCAD 26.3.0 (section 12), S1 closed (section 13).
 
 This document fixes how Crafter is built: the stack, where each piece of data lives, who may change it, and the rules every change to the code must follow. It implements "Crafter: functional requirements" (FR-01 to FR-61) and uses the Crafter design system for everything visual.
 
@@ -228,7 +228,7 @@ Every part, joint, dimension, step, placeholder, note and symbol has one row her
 
 ### 6.4 Identical parts
 
-Each physical piece in the model is one `part` with its own code. Where several are the same (five of the six ring segments in the test fixture), the followers set `same_as_part_id` to the first one and leave their own specification empty. The cut list groups by that link to give a quantity; FR-57 uses it to highlight matching parts. The bridge proposes groups by comparing volume, area and face count; you confirm.
+Each physical piece in the model is one `part` with its own code. Where several are the same (five of the six ring segments in the test fixture), the followers set `same_as_part_id` to the first one and leave their own specification empty. The cut list groups by that link to give a quantity; FR-57 uses it to highlight matching parts. The bridge proposes groups by equal `shapeFingerprint` (volume, area, face and edge counts and finished size, rounded); you confirm. A mirror image has the same fingerprint, so a left and a right hand part are proposed as one group and must be told apart by eye.
 
 ## 7. The FreeCAD bridge
 
@@ -257,13 +257,13 @@ The bridge is a set of Python scripts in `packages/bridge/freecad/`, each run as
 
 | Job | Does | Writes the `.FCStd` |
 | --- | --- | --- |
-| `import` | Lists parts and helpers; exports one mesh per part into `parts.glb`, node name = `CrafterId`; writes `geometry.json` with finished size, volume, mass estimate, centre, a shape fingerprint, and the parameter list | No |
+| `import` | Lists parts, unlinked solids and helpers. Writes `geometry.json`: volume, area, face and edge counts, centre of mass, axis-aligned box, finished size along the part with its three directions, a shape fingerprint and a placement fingerprint, import hints, and the parameter list; millimetres, Z up. Writes `parts.glb`: one node and one mesh per part, node name = `CrafterId`; metres, Y up, as glTF requires. No mass: Crafter computes it from volume and material. Reads the shapes as saved and does not recompute | No |
 | `stamp` | Adds `CrafterId` to named objects | Yes |
 | `set-parameters` | Changes values in `Params`, recomputes, validates | Yes |
 | `clash` | Finds overlapping part pairs and placeholder keep-clear intrusions (FR-41) | No |
 | `export` | STEP of the model, DXF of flat parts, SVG or PDF of TechDraw pages (FR-30) | No |
 
-**Finished size is measured along the part, not along the axes.** In the test fixture a ring segment's axis-aligned box is 271 × 410 × 45 mm, but the blank is 473 × 60 × 45 mm. `import` must report the size in the part's own orientation (FR-05). See spike S2.
+**Finished size is measured along the part, not along the axes.** In the test fixture a ring segment's axis-aligned box is 271 × 410 × 45 mm, but the blank is 473 × 60 × 45 mm. `import` reports the three sizes of the smallest box in the part's own orientation, sorted, each with its direction (FR-05). It does not say which is the length: for wood that runs with the grain, which is decided in Crafter. Spike S2 showed this is exact for the fixture; a flexible or bent part such as an LED strip gets a correct box that is no use as a cut size.
 
 ### 7.3 Writing safely
 
@@ -281,9 +281,9 @@ Crafter cannot tell whether the file is open in FreeCAD. The screen that changes
 
 | Found | Crafter does |
 | --- | --- |
-| A part with a known `CrafterId`, same fingerprint | Nothing |
-| A known `CrafterId`, different fingerprint | Marks the part "geometry changed", reopens checks and gate results that depend on it, flags linked objects on other layers (FR-42) |
-| A solid with no `CrafterId` that looks like a part | Lists it as unlinked. You confirm; Crafter assigns a code and runs `stamp`. |
+| A part with a known `CrafterId`, same shape and placement fingerprints | Nothing |
+| A known `CrafterId`, a different shape or placement fingerprint | Marks the part "geometry changed", reopens checks and gate results that depend on it, flags linked objects on other layers (FR-42) |
+| A solid with no `CrafterId` that looks like a part: a shape object whose shape is exactly one valid solid and that no other shape object uses through a link. Visibility is not used. The rule and its known misses are in `packages/bridge/README.md` | Lists it as unlinked. You confirm; Crafter assigns a code and runs `stamp`. |
 | A known code missing from the model | Marks the part "geometry missing". Its record, notes and links are kept until you reassign or delete them. Never deleted automatically. |
 | The same `CrafterId` on two objects (a copy made in FreeCAD) | Stops the import and asks which one keeps the code |
 
@@ -446,7 +446,7 @@ Observed while building the test fixtures with FreeCAD 1.1.3:
 - A document created headless has every object hidden when opened in the desktop app. Visibility and colours must be set in a session with the interface running. Crafter therefore ignores visibility and trusts `CrafterId`.
 - Hiding a group hides its members. Scripts must only change visibility on shape objects.
 - Mesh export is empty unless each shape is tessellated first.
-- The GLB export names each node after the object's `Label`, not after a custom property. The `import` job must therefore export from its temporary copy with each part's label set to its `CrafterId`, so that node name = `CrafterId` as section 7.2 requires.
+- The GLB export names each node after the object's `Label`, not after a custom property. FreeCAD also renames a duplicate label without saying so. The `import` job therefore does not use FreeCAD's exporter: it writes `parts.glb` itself from FreeCAD's tessellation, with node name = `CrafterId`, and never relabels anything.
 - `freecadcmd` prints progress to stdout during every recompute.
 - Custom properties added to ordinary Part objects survive save and reopen with no Python class attached. This is what makes `CrafterId` safe.
 - Expressions that read the `Params` sheet survive save and reopen, and a parameter change recomputes the whole model headless. The hex pendant was resized between 520 and 1,200 mm with every part still valid and no overlaps.
@@ -461,6 +461,7 @@ Observed on macOS with FreeCAD 26.3.0, headless only (spike S1, 24 December 2026
 - Every positional argument is processed as a file after the script, by extension; an unknown option prints the usage and exits 1 without running the script. With no script argument `freecadcmd` waits on stdin as a console.
 - `freecadcmd` never stayed alive after a script ended. SIGTERM to the process group ends it at once; a killed run leaves `$FREECAD_USER_HOME/temp/FreeCAD_Doc_*` behind.
 - `App.Version()` is a list of eight strings, `['26', '3', '0', '20261203 (Git shallow)', …]`; `major.minor` is `v[0]` and `v[1]`. `freecadcmd --version` prints it in 0.03 s.
+- Triangles from a face's `tessellate()` already face outwards. `Shape.copy()` drops a stored triangulation. `Edge.Degenerated` is a property, not a method, and a sphere's pole edges have no curve.
 - With `FREECAD_USER_HOME` set, FreeCAD keeps `user.cfg`, `system.cfg`, `temp/` and `CrashReports/` flat in that folder and rewrites `user.cfg` on every normal exit. `~/Library/Application Support/FreeCAD/Mod` stays on `sys.path` even then.
 - Opening, recomputing and closing without saving leaves the `.FCStd` byte-identical and creates nothing beside it. `save()` in place creates `<name>.<YYYYMMDD-HHMMSS>.FCBak` beside it; `saveAs()` to a new path does not.
 - The GLB exporter writes metres and Y up, one root node named after the document, part placements as node transforms, and one glTF primitive per B-rep face (331 for the hex pendant's 28 parts). No materials headless.
@@ -474,7 +475,7 @@ Each spike is a small test to run before building on the assumption. This table 
 | ID | Question | Status | If it fails |
 | --- | --- | --- | --- |
 | S1 | Does the bridge behave the same with FreeCAD on macOS as in the Linux tests, and where is `freecadcmd` in the app bundle? | **Closed** for the headless bridge, 24 December 2026: works on FreeCAD 26.3.0 with the precautions in sections 7.2 and 12. `freecadcmd` is at `/Applications/FreeCAD.app/Contents/Resources/bin/`. Not run: `gui.py` and anything with the interface, which needs the owner present. Evidence: `docs/spikes/S1-bridge-on-macos.md` | Fix paths in settings; run the fixture tests on the Mac before anything else |
-| S2 | Can `import` report finished T × W × L along each part's own axes reliably? | Not tested | Let you set the length axis per part in Crafter, stored on `part` |
+| S2 | Can `import` report finished T × W × L along each part's own axes reliably? | **Closed**, 24 December 2026: yes. Candidate frames from the normals of planar faces, measured with the exact box; all six ring segments give 45 × 60 × 473.427 mm, equal to the model's `seg_len` within 0.001 mm, and stable under rotation. Principal axes alone were 4 to 5 mm out, because the finger joints tilt them. Not covered: parts with no planar face other than a sphere; flexible or bent parts. Evidence: `docs/spikes/S2-finished-size.md` | Not needed. What remains for Crafter is the grain axis: one of the three reported directions, stored on `part`, the longest by default |
 | S3 | Can TechDraw pages and DXF be exported headless? | Not tested | Export from the desktop app with a macro; Crafter imports the files |
 | S4 | Can an iPhone use the app over HTTPS on the home network with a locally trusted certificate, so offline caching works? | Not tested | Use the PDF pack offline; phone capture only while connected |
 | S5 | Is viewer performance acceptable for the largest realistic model? | Not tested; the fixture has 28 parts | Merge meshes per layer when nothing is selected |

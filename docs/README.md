@@ -15,6 +15,8 @@ One line per document: what it is for and when it changes. The rules for keeping
 | [`spikes/`](spikes/README.md) | One file per spike, S1 to S6: question, method, result, consequence | A spike is run |
 | [`../settings.example.json`](../settings.example.json) | The shape of a library's `settings.json`: FreeCAD path and expected version | A setting is added or renamed |
 | [`../spikes/s1-bridge-on-macos/README.md`](../spikes/s1-bridge-on-macos/README.md) | Scripts that repeat spike S1 | FreeCAD is updated and the spike is run again |
+| [`../spikes/s2-finished-size/README.md`](../spikes/s2-finished-size/README.md) | Scripts that repeat spike S2 and print its table | The finished-size method changes |
+| [`../spikes/glb-writer-choice/README.md`](../spikes/glb-writer-choice/README.md) | The measurement behind writing `parts.glb` ourselves | Not expected to change |
 | [`../roadmap/V0.md`](../roadmap/V0.md) | Plan and task status for V0, the foundation | A task starts or finishes, or a decision in it is taken |
 | `packages/<name>/README.md`, `apps/<name>/README.md` | What each of the six workspaces is for and what it may import | The workspace gains a public surface or a command |
 | [`../packages/ui/design-system/README.md`](../packages/ui/design-system/README.md) | How everything must look | Never by hand. The folder is a snapshot; see its `SNAPSHOT.md` |
