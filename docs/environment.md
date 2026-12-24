@@ -2,7 +2,7 @@
 
 Last checked on 24 December 2026. One machine: the owner's Mac, Apple silicon, macOS 26.7.3.
 
-This is the home for what is installed and where. Which library versions the code uses is decided by the lockfile once it exists, and until then by `roadmap/V0.md` section 2.3.
+This is the home for what is installed and where. Which library versions the code uses is decided by `pnpm-lock.yaml`.
 
 ## Tools
 
@@ -16,7 +16,7 @@ This is the home for what is installed and where. Which library versions the cod
 | Git | 2.39.5 (Apple) | `/usr/bin/git` | Works as is. Homebrew has a newer one |
 | GitHub CLI | 2.103.3 | Homebrew | Optional |
 | Command Line Tools | clang 16.0.0 | `/Library/Developer/CommandLineTools` | Only if a native module ships no prebuilt binary. `better-sqlite3` 13.2.0 and `sharp` 0.35.6 both ship one for this machine |
-| Playwright Chromium | Not installed | | From roadmap task P0.8: `pnpm exec playwright install chromium` |
+| Playwright Chromium | Not installed. `@playwright/test` 1.66.1 is a dependency since P0.1 | | From roadmap task P0.8: `pnpm exec playwright install chromium` |
 | Docker Desktop | Installed | | Not used by Crafter (guidelines section 1) |
 
 ## Things to know

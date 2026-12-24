@@ -1,0 +1,17 @@
+packages:
+  - apps/*
+  - packages/*
+
+# Refuse to install on a Node.js outside the range in package.json "engines".
+engineStrict: true
+
+# One version per shared dependency. Workspaces refer to these as "catalog:".
+catalog:
+  zod: ^4.6.7
+  react: ~19.3.1
+  react-dom: ~19.3.1
+  '@types/react': ^19.2.0
+  '@types/react-dom': ^19.2.0
+
+allowBuilds:
+  esbuild: false

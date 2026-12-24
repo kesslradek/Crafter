@@ -14,6 +14,7 @@ One line per document: what it is for and when it changes. The rules for keeping
 | [`environment.md`](environment.md) | The development machine: tools, versions, paths | A tool is installed, updated or moved |
 | [`spikes/`](spikes/README.md) | One file per spike, S1 to S6: question, method, result, consequence | A spike is run |
 | [`../roadmap/V0.md`](../roadmap/V0.md) | Plan and task status for V0, the foundation | A task starts or finishes, or a decision in it is taken |
+| `packages/<name>/README.md`, `apps/<name>/README.md` | What each of the six workspaces is for and what it may import | The workspace gains a public surface or a command |
 | [`../packages/ui/design-system/README.md`](../packages/ui/design-system/README.md) | How everything must look | Never by hand. The folder is a snapshot; see its `SNAPSHOT.md` |
 | [`../fixtures/hex-pendant/README.md`](../fixtures/hex-pendant/README.md) | The reference model with 28 identified parts | The fixture changes |
 | [`../fixtures/pinwheel-lamp/README.md`](../fixtures/pinwheel-lamp/README.md) | The small model with no part IDs | The fixture changes |

@@ -1,0 +1,13 @@
+# Snapshots and reference material, never edited by hand
+packages/ui/design-system/
+fixtures/
+spikes/
+
+# Documents are written by hand; Prettier would re-flow every table
+*.md
+
+pnpm-lock.yaml
+**/derived/
+**/dist/
+**/coverage/
+.claude/

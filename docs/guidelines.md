@@ -2,7 +2,7 @@
 
 Version 1, 24 December 2026. Owner: Radek.
 
-Amended 24 December 2026 after the first session on the owner's Mac: FreeCAD version and two library versions (section 3), repository layout (section 9), definition of done and subagents (sections 10.6, 10.7), status of S1 (section 13).
+Amended 24 December 2026 after the first session on the owner's Mac: FreeCAD version, library versions and install policy (section 3), repository layout (section 9), erasable syntax (section 10.2), definition of done and subagents (sections 10.6, 10.7), status of S1 (section 13).
 
 This document fixes how Crafter is built: the stack, where each piece of data lives, who may change it, and the rules every change to the code must follow. It implements "Crafter: functional requirements" (FR-01 to FR-61) and uses the Crafter design system for everything visual.
 
@@ -65,10 +65,13 @@ Three rules hold the design together:
 
 Versions: use the latest stable release of each library when the repository is created, then let the lockfile pin them. Upgrade deliberately, one library at a time, with the test suite green before and after.
 
-Two points decided on 24 December 2026:
+Points decided on 24 December 2026:
 
 - **TypeScript 6.0.x, not 7.** `typescript-eslint` 8.77.0, its latest release, supports TypeScript below 6.1, and section 10.2 depends on its type-aware rules. Move to TypeScript 7 when `typescript-eslint` supports it.
 - **Drizzle on the stable 0.45 line, not the 1.0 release candidate.** Before the first migration is merged, check whether 1.0 changes the migration folder format; a merged migration is never edited (section 10.4).
+- **"Latest stable" means latest that is at least one day old.** pnpm holds back a release published in the last 24 hours, as a guard against a compromised package. The hold-back is left on; no exception is added for a library that happens to have released today.
+- **No dependency runs an install script.** pnpm blocks them unless allowed in `pnpm-workspace.yaml`. Nothing is allowed today: `better-sqlite3` and `sharp` ship prebuilt binaries, and `esbuild` is denied by name.
+- **The server runs its TypeScript directly on Node**, with no build step and no loader. Workspace packages are consumed as source the same way. This is why section 10.2 limits the code to syntax Node can strip.
 
 **FreeCAD version.** The supported version is 26.3, the one installed on the owner's Mac, because the bridge must run the installation you model with (section 1). The planning-phase tests ran on 1.1.3 on Linux, and the fixtures were saved by it. On 26.3.0 only the hex pendant check has been repeated; it passes. Record the version in settings; the bridge refuses to run against a different `major.minor` until the fixture tests pass on it.
 
@@ -366,6 +369,7 @@ When there are several ways to add something, take the first that works:
 ### 10.2 Code
 
 - No `any`. No non-null `!` outside tests. Exhaustive `switch` on every union.
+- Only TypeScript syntax that can be erased: no `enum`, no `namespace`, no constructor parameter properties. Relative imports name the file with its `.ts` or `.tsx` extension. The compiler enforces both.
 - Functions return typed results for expected failures (`{ ok: false, reason }`); exceptions are for bugs.
 - Every API input and every bridge result is parsed with Zod before use.
 - No lengths without a unit in a name: `lengthMm`, not `length`.

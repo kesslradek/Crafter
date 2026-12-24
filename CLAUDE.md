@@ -16,7 +16,7 @@ If a request conflicts with `docs/guidelines.md`, say so and ask before deviatin
 
 ## Current state
 
-Phase 0 (V0). No application code exists yet. The repository holds documents, a design-system snapshot and two FreeCAD test fixtures. The task list and its status are in `roadmap/V0.md` section 5.
+Phase 0 (V0). The pnpm workspace exists with six empty workspaces (`apps/server`, `apps/web`, `packages/schema`, `domain`, `bridge`, `ui`); no application logic yet. The task list and its status are in `roadmap/V0.md` section 5.
 
 ## Rules that are easy to break
 
@@ -31,13 +31,15 @@ Phase 0 (V0). No application code exists yet. The repository holds documents, a 
 
 ## Commands
 
-These do not exist yet; creating them is the first task. Once they exist, all three must pass before any change is called done:
+All three must pass before any change is called done:
 
 ```
-pnpm lint
+pnpm lint        # ESLint, then Prettier in check mode
 pnpm typecheck
-pnpm test
+pnpm test        # Vitest, one project per workspace; add --project <name> for one
 ```
+
+`pnpm install` first, on Node 26 (it refuses any other). `pnpm format` rewrites files to Prettier's style. Prettier does not touch Markdown, the design-system snapshot, `fixtures/` or `spikes/`.
 
 FreeCAD fixture check (works today, needs FreeCAD 26.3.x):
 
