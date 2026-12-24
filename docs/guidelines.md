@@ -2,7 +2,7 @@
 
 Version 1, 24 December 2026. Owner: Radek.
 
-Amended 24 December 2026 after the first session on the owner's Mac: FreeCAD version, library versions and install policy (section 3), repository layout (section 9), erasable syntax (section 10.2), definition of done and subagents (sections 10.6, 10.7), status of S1 (section 13). `eslint-plugin-react-hooks` added to the stack (section 3). Data model brought in line with the first migration (sections 6.1, 6.2, 8 rule 4, 10.4). The `import` job as built, fingerprints, the unlinked-solid rule and S2 closed (sections 6.4, 7.2, 7.4, 12, 13). Natural pieces, the owner's FreeCAD experience and the scope of V1 (sections 7.1, 14). Browser tests on the installed Chrome, the API contract's home, and a first number for S5 (sections 3, 9, 13). V1 decisions: one solid per piece, `stamp` sets or clears, no permanent dismissal, suggested reassignment, code order (sections 7.1 to 7.4, 14). The stamp as built, interface data in a headless save, and S6 partly answered (sections 7.3, 12, 13). What counts as a part, PartDesign bodies, and unsupported objects (sections 7.1, 7.4, 12). Designs, stored part geometry, adopting, and the URL convention (sections 6.2, 7.4, 8). How a stamping command keeps the model and the plan from disagreeing silently, and when the plan takes note of a change (sections 5.2, 7.3, 7.4). Amended again the same day after spike S1 (`docs/spikes/S1-bridge-on-macos.md`): FreeCAD path resolution, settings isolation and the stdout rule (section 7.2), behaviour observed on macOS with FreeCAD 26.3.0 (section 12), S1 closed (section 13).
+Amended 24 December 2026 after the first session on the owner's Mac: FreeCAD version, library versions and install policy (section 3), repository layout (section 9), erasable syntax (section 10.2), definition of done and subagents (sections 10.6, 10.7), status of S1 (section 13). `eslint-plugin-react-hooks` added to the stack (section 3). Data model brought in line with the first migration (sections 6.1, 6.2, 8 rule 4, 10.4). The `import` job as built, fingerprints, the unlinked-solid rule and S2 closed (sections 6.4, 7.2, 7.4, 12, 13). Natural pieces, the owner's FreeCAD experience and the scope of V1 (sections 7.1, 14). Browser tests on the installed Chrome, the API contract's home, and a first number for S5 (sections 3, 9, 13). V1 decisions: one solid per piece, `stamp` sets or clears, no permanent dismissal, suggested reassignment, code order (sections 7.1 to 7.4, 14). The stamp as built, interface data in a headless save, and S6 partly answered (sections 7.3, 12, 13). What counts as a part, PartDesign bodies, and unsupported objects (sections 7.1, 7.4, 12). Designs, stored part geometry, adopting, and the URL convention (sections 6.2, 7.4, 8). How a stamping command keeps the model and the plan from disagreeing silently, and when the plan takes note of a change (sections 5.2, 7.3, 7.4). The part's record as built: grain direction, length source, identical groups, the owner's materials, unlinked solids in the 3D file (sections 2, 6.2, 6.4, 7.2). Amended again the same day after spike S1 (`docs/spikes/S1-bridge-on-macos.md`): FreeCAD path resolution, settings isolation and the stdout rule (section 7.2), behaviour observed on macOS with FreeCAD 26.3.0 (section 12), S1 closed (section 13).
 
 This document fixes how Crafter is built: the stack, where each piece of data lives, who may change it, and the rules every change to the code must follow. It implements "Crafter: functional requirements" (FR-01 to FR-61) and uses the Crafter design system for everything visual.
 
@@ -40,7 +40,7 @@ flowchart LR
 Three rules hold the design together:
 
 1. **One writer per store.** Only the server writes the database. Only the bridge writes the `.FCStd`, and only for two reasons: stamping IDs and changing parameters. Only you, in FreeCAD, change shapes.
-2. **Every fact has one home.** A size that comes from the model is never typed into Crafter. A material chosen in Crafter is never stored in FreeCAD.
+2. **Every fact has one home.** A size that comes from the model is never typed into Crafter. A material chosen in Crafter is never stored in FreeCAD. One exception, decided 24 December 2026: the length of a part whose box is not its size, such as a flexible LED strip, comes from a named parameter of the model when one gives it, and is otherwise typed into the part's record and shown as typed on screen and on paper.
 3. **Derived data is disposable.** Meshes, cut-list sizes, clash results and thumbnails can be deleted and rebuilt from the model and the database.
 
 ## 3. Technology stack
@@ -177,7 +177,7 @@ Every part, joint, dimension, step, placeholder, note and symbol has one row her
 
 | Table | Holds |
 | --- | --- |
-| `material` | Woods and other materials. Seeded from the design system's `wood-types.json`: density, hardness, bending, durability. Units in names: `density_kg_m3`, `hardness_kn`; durability as `durability_class_min` and `durability_class_max`. |
+| `material` | Woods and other materials. Seeded from the design system's `wood-types.json`: density, hardness, bending, durability. Units in names: `density_kg_m3`, `hardness_kn`; durability as `durability_class_min` and `durability_class_max`. `is_wood` marks the seeded woods; a material the owner adds has a name, a density if known and `added_at`, and is never a wood |
 | `finish_product` | Product, coats, grit, cure time |
 | `component` | Bought items with size, clearances, heat, wiring notes, supplier and part number (FR-48) |
 | `supplier` | Name and contact |
@@ -189,7 +189,7 @@ Every part, joint, dimension, step, placeholder, note and symbol has one row her
 
 | Table | Holds |
 | --- | --- |
-| `design` | Code (`HX-001`: two to four capitals, a hyphen, three digits), name, intended use, room conditions (FR-02), and its folder relative to the library, named once at creation and never renamed |
+| `design` | Code (`HX-001`: two to four capitals, a hyphen, three digits), name, intended use, room conditions (FR-02), and its folder relative to the library, named once at creation and never renamed. Target moisture content, `target_moisture_content_pct`, with no default |
 | `revision` | Number, status (`draft`, `released`, `superseded`), model hash, FreeCAD version, release date, snapshot hash. The model hash is set by attaching a model and confirmed by importing it; the FreeCAD version is empty until the model is imported |
 | `parameter` | Mirror of the FreeCAD Parameters sheet: name, value in `value_mm`, `value_deg` or `value_number`, comment, and the model hash it was read from, tied to the revision's current hash by a foreign key. Read-only cache, rebuilt on every import. |
 | `code_counter` | The highest number ever handed out per design and code prefix, so a code is never reused (section 6.3) |
@@ -199,7 +199,7 @@ Every part, joint, dimension, step, placeholder, note and symbol has one row her
 
 | Table | Holds | Requirement |
 | --- | --- | --- |
-| `part` | Kind (made, bought, natural), material, rough size, `same_as_part_id`. Grain direction and finish are not columns yet: grain waits for spike S2, finish for `finish_product` | FR-04, FR-05, FR-10 |
+| `part` | Kind (made, bought, natural), material, rough size, `same_as_part_id`. The grain direction the owner chose, stored as a unit vector in the model's axes and matched to the import's current directions within 1°; when none matches it is "to choose again". Where the length comes from when the box is not the size: a parameter name or a typed length. `is_standing_alone` for a part split out of a group. Grain and rough size apply only to a made part whose material is a wood. Finish waits for `finish_product` | FR-04, FR-05, FR-10 |
 | `part_geometry` | What the part looked like when the plan last took note of it: object name and label in the model, both fingerprints, finished size with its directions, volume, area, centre. It is what the next import is compared against. One row per part | FR-61 |
 | `joint` | Type, fit, glue or fastener, `is_contact_only`; parts through `joint_part` | FR-11 |
 | `dimension` | Nominal, tolerance plus and minus, cut to size or cut to fit, the object it is fitted to, `is_critical` | FR-06, FR-13 |
@@ -230,7 +230,7 @@ Every part, joint, dimension, step, placeholder, note and symbol has one row her
 
 ### 6.4 Identical parts
 
-Each physical piece in the model is one `part` with its own code. Where several are the same (five of the six ring segments in the test fixture), the followers set `same_as_part_id` to the first one and leave their own specification empty. The cut list groups by that link to give a quantity; FR-57 uses it to highlight matching parts. The bridge proposes groups by equal `shapeFingerprint` (volume, area, face and edge counts and finished size, rounded); you confirm. A mirror image has the same fingerprint, so a left and a right hand part are proposed as one group and must be told apart by eye.
+Each physical piece in the model is one `part` with its own code. Where several are the same (five of the six ring segments in the test fixture), the followers set `same_as_part_id` to the first one and leave their own specification empty. The cut list groups by that link to give a quantity; FR-57 uses it to highlight matching parts. The bridge proposes groups by equal `shapeFingerprint` (volume, area, face and edge counts and finished size, rounded); you confirm. A mirror image has the same fingerprint, so a left and a right hand part are proposed as one group and must be told apart by eye. A part split out of a group stands alone and is not proposed again. When the leading part of a group is split out or deleted, the next member by code leads and takes over its record.
 
 ## 7. The FreeCAD bridge
 
@@ -263,7 +263,7 @@ The bridge is a set of Python scripts in `packages/bridge/freecad/`, each run as
 
 | Job | Does | Writes the `.FCStd` |
 | --- | --- | --- |
-| `import` | Lists parts, unlinked solids and helpers. Writes `geometry.json`: volume, area, face and edge counts, centre of mass, axis-aligned box, finished size along the part with its three directions, a shape fingerprint and a placement fingerprint, import hints, and the parameter list; millimetres, Z up. Writes `parts.glb`: one node and one mesh per part, node name = `CrafterId`; metres, Y up, as glTF requires. No mass: Crafter computes it from volume and material. Reads the shapes as saved and does not recompute | No |
+| `import` | Lists parts, unlinked solids and helpers. Writes `geometry.json`: volume, area, face and edge counts, centre of mass, axis-aligned box, finished size along the part with its three directions, a shape fingerprint and a placement fingerprint, import hints, and the parameter list; millimetres, Z up. Writes `parts.glb`: one node and one mesh per part, node name = `CrafterId`, then one per unlinked solid, named `unlinked:<object name>`; every node says in its `extras` whether it is a part or unlinked; metres, Y up, as glTF requires. No mass: Crafter computes it from volume and material. Reads the shapes as saved and does not recompute | No |
 | `stamp` | Sets `CrafterId` on named objects, with codes the server allocated. Also clears it from a named object, which is how a copy made in FreeCAD loses the ID it should not have | Yes |
 | `set-parameters` | Changes values in `Params`, recomputes, validates | Yes |
 | `clash` | Finds overlapping part pairs and placeholder keep-clear intrusions (FR-41) | No |
