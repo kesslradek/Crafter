@@ -1,0 +1,341 @@
+/**
+ * Integration tests that run the real `freecadcmd` (guidelines 10.5, bridge integration).
+ *
+ * All FreeCAD tests live in this one file so that only one `freecadcmd` runs at a time: Vitest
+ * runs the tests of a file one after another, and the files of a project in parallel.
+ * `CRAFTER_SKIP_FREECAD=1` skips them and says so; otherwise a missing FreeCAD fails them.
+ * Every test works on temporary copies; the last tests check that the committed fixtures are
+ * unchanged and that no `__pycache__` was left behind.
+ */
+import { existsSync } from 'node:fs';
+import { readFile, rm } from 'node:fs/promises';
+import path from 'node:path';
+import { afterAll, beforeAll, describe, expect, test } from 'vitest';
+import { z } from 'zod';
+import { createBridge, type Bridge, type Geometry, type Part } from './index.ts';
+import { freecadFolder, processGroupAlive, resolveFreecadcmdPath } from './runner.ts';
+import {
+  committedFixtureSha256,
+  copyFixture,
+  findPycache,
+  hexPendantManifestPath,
+  hexPendantPath,
+  pinwheelLampPath,
+  sha256OfFile,
+  skipFreecad,
+  tempDir,
+} from './testing/fixtures.ts';
+
+const skipNotice =
+  '[bridge] CRAFTER_SKIP_FREECAD=1: every test that runs FreeCAD is SKIPPED. Bridge integration is not tested in this run.';
+
+const freecadTimeoutMs = 60_000;
+const freecadcmdPath = resolveFreecadcmdPath();
+const bridge: Bridge = createBridge({ freecadcmdPath });
+
+const manifestSchema = z.object({
+  parts: z.array(
+    z.object({
+      id: z.string(),
+      object: z.string(),
+      label: z.string(),
+      layer: z.string(),
+      kind: z.string(),
+      size_mm: z.tuple([z.number(), z.number(), z.number()]),
+      volume_mm3: z.number(),
+      faces: z.number(),
+    }),
+  ),
+});
+
+const temporary: string[] = [];
+afterAll(async () => {
+  await Promise.all(temporary.map((dir) => rm(dir, { recursive: true, force: true })));
+});
+
+/** Copy a fixture to a temporary folder that is removed after the suite. */
+async function copyOf(fixture: string, name?: string): Promise<string> {
+  const copy = await copyFixture(fixture, name);
+  temporary.push(path.dirname(copy));
+  return copy;
+}
+
+async function outputDir(): Promise<string> {
+  const dir = await tempDir('crafter-bridge-out-');
+  temporary.push(dir);
+  return path.join(dir, 'derived');
+}
+
+/** Import a model and fail the test with the bridge's message when it does not succeed. */
+async function importOk(modelPath: string, out?: string): Promise<Geometry> {
+  const outcome = await bridge.importModel({ modelPath, outputDir: out ?? (await outputDir()) });
+  if (!outcome.ok) throw new Error(`import failed: ${outcome.reason}: ${outcome.message}`);
+  return outcome.geometry;
+}
+
+/** Make a variant of a temporary copy with a FreeCAD script, saved under a new name. */
+async function variant(source: string, changes: readonly object[]): Promise<string> {
+  const targetPath = path.join(path.dirname(source), `variant-${String(temporary.length)}.FCStd`);
+  const outcome = await bridge.runner.run({
+    script: 'testing/crafter_test_variant.py',
+    input: { sourcePath: source, targetPath, changes },
+    valueSchema: z.object({ targetPath: z.string() }),
+  });
+  if (!outcome.ok) throw new Error(`variant failed: ${outcome.reason}: ${outcome.message}`);
+  return outcome.value.targetPath;
+}
+
+function byId(geometry: Geometry): Map<string, Part> {
+  return new Map(geometry.parts.map((p) => [p.crafterId, p]));
+}
+
+const ids = (from: number, to: number): string[] =>
+  Array.from({ length: to - from + 1 }, (_, i) => `P-${String(from + i).padStart(3, '0')}`);
+
+describe.skipIf(skipFreecad)('FreeCAD bridge', { timeout: freecadTimeoutMs }, () => {
+  test('freecadcmd is installed where the bridge looks for it', () => {
+    expect(existsSync(freecadcmdPath), `no freecadcmd at ${freecadcmdPath}`).toBe(true);
+  });
+
+  describe('import of the hex pendant', () => {
+    let geometry: Geometry;
+    let modelPath: string;
+    beforeAll(async () => {
+      modelPath = await copyOf(hexPendantPath);
+      geometry = await importOk(modelPath);
+    }, freecadTimeoutMs);
+
+    test('finds 28 parts, P-001 to P-028, and nothing unlinked', () => {
+      expect(geometry.parts.map((p) => p.crafterId)).toEqual(ids(1, 28));
+      expect(geometry.unlinkedSolids).toEqual([]);
+      expect(geometry.helperCount).toBe(55);
+      expect(geometry.model.objectCount).toBe(87);
+      expect(geometry.staleObjectNames).toEqual([]);
+      expect(geometry.parts.every((p) => p.problems.length === 0)).toBe(true);
+    });
+
+    test('matches hex_pendant_test.parts.json: objects, labels, hints, volumes, faces, boxes', async () => {
+      const manifest = manifestSchema.parse(JSON.parse(await readFile(hexPendantManifestPath, 'utf8')));
+      const parts = byId(geometry);
+      expect(manifest.parts).toHaveLength(28);
+      for (const expected of manifest.parts) {
+        const part = parts.get(expected.id);
+        expect(part, expected.id).toBeDefined();
+        if (part?.measures == null) throw new Error(`${expected.id} has no measures`);
+        expect(part.objectName).toBe(expected.object);
+        expect(part.label).toBe(expected.label);
+        expect(part.hints.layer).toBe(expected.layer);
+        expect(part.hints.kind).toBe(expected.kind);
+        expect(Math.abs(part.measures.volumeMm3 - expected.volume_mm3)).toBeLessThanOrEqual(1);
+        expect(part.measures.faceCount).toBe(expected.faces);
+        part.measures.axisAlignedBox.sizeMm.forEach((size, axis) => {
+          expect(Math.abs(size - (expected.size_mm[axis] ?? Number.NaN))).toBeLessThanOrEqual(0.1);
+        });
+      }
+    });
+
+    test('reads the Params sheet with values, units and comments', () => {
+      const ringAf = geometry.parameters.find((p) => p.alias === 'ring_af');
+      expect(ringAf).toEqual({
+        alias: 'ring_af',
+        cell: 'B2',
+        value: 700,
+        unit: 'mm',
+        comment: 'Ring: outer size across flats',
+      });
+      expect(geometry.parameters).toHaveLength(36);
+      expect(geometry.parameters.find((p) => p.alias === 'k')).toMatchObject({ unit: null });
+    });
+
+    test('header: schema version, model hash, FreeCAD version', () => {
+      expect(geometry.schemaVersion).toBe(1);
+      expect(geometry.model.sha256).toBe(committedFixtureSha256[hexPendantPath]);
+      expect(geometry.freecad.majorMinor).toBe('26.3');
+    });
+
+    test('congruent segments 2 to 6 share a shape fingerprint; segment 1 (cable hole) does not', () => {
+      const parts = byId(geometry);
+      const shape = (id: string) => parts.get(id)?.shapeFingerprint;
+      const placement = (id: string) => parts.get(id)?.placementFingerprint;
+      for (const id of ids(3, 6)) expect(shape(id)).toBe(shape('P-002'));
+      expect(shape('P-001')).not.toBe(shape('P-002'));
+      expect(new Set(ids(1, 6).map(placement)).size).toBe(6);
+    });
+
+    test('two runs on the same file write byte-identical geometry.json', async () => {
+      const first = await outputDir();
+      const second = await outputDir();
+      await importOk(modelPath, first);
+      await importOk(modelPath, second);
+      const a = await readFile(path.join(first, 'geometry.json'));
+      const b = await readFile(path.join(second, 'geometry.json'));
+      expect(a.equals(b)).toBe(true);
+    });
+
+    test('after a parameter change the affected parts change fingerprints and the rest do not', async () => {
+      const changed = await importOk(
+        await variant(modelPath, [{ op: 'set-parameter', alias: 'ring_af', expression: '800 mm' }]),
+      );
+      const before = byId(geometry);
+      const after = byId(changed);
+      for (const id of [...ids(1, 6), ...ids(8, 20)]) {
+        expect(after.get(id)?.shapeFingerprint, id).not.toBe(before.get(id)?.shapeFingerprint);
+        expect(after.get(id)?.placementFingerprint, id).not.toBe(before.get(id)?.placementFingerprint);
+      }
+      // The cable grippers keep their shape but move outwards with the ring.
+      for (const id of ids(25, 27)) {
+        expect(after.get(id)?.shapeFingerprint, id).toBe(before.get(id)?.shapeFingerprint);
+        expect(after.get(id)?.placementFingerprint, id).not.toBe(before.get(id)?.placementFingerprint);
+      }
+      // The canopy and the driver do not depend on ring_af.
+      for (const id of ['P-007', 'P-021']) {
+        expect(after.get(id)?.shapeFingerprint, id).toBe(before.get(id)?.shapeFingerprint);
+        expect(after.get(id)?.placementFingerprint, id).toBe(before.get(id)?.placementFingerprint);
+      }
+      // Segments 2 to 6 stay congruent with each other.
+      for (const id of ids(3, 6)) {
+        expect(after.get(id)?.shapeFingerprint).toBe(after.get('P-002')?.shapeFingerprint);
+      }
+    });
+
+    test('a copy with one CrafterId duplicated fails and names both objects', async () => {
+      const duplicated = await variant(modelPath, [
+        { op: 'set-crafter-id', objectName: 'Segment2', crafterId: 'P-001' },
+      ]);
+      const out = await outputDir();
+      const outcome = await bridge.importModel({ modelPath: duplicated, outputDir: out });
+      expect(outcome).toMatchObject({
+        ok: false,
+        reason: 'duplicate-ids',
+        duplicates: [{ crafterId: 'P-001', objectNames: ['Segment1', 'Segment2'] }],
+      });
+      expect(existsSync(path.join(out, 'geometry.json'))).toBe(false);
+    });
+  });
+
+  test('pinwheel lamp: no parts, six unlinked solids', async () => {
+    const geometry = await importOk(await copyOf(pinwheelLampPath));
+    expect(geometry.parts).toEqual([]);
+    expect(geometry.unlinkedSolids.map((u) => u.objectName)).toEqual([
+      'Globe',
+      'Plank1',
+      'Plank2',
+      'Plank3',
+      'Plank4',
+      'StoneBase',
+    ]);
+    expect(geometry.helperCount).toBe(0);
+    expect(geometry.parameters.find((p) => p.alias === 'plank_length')).toMatchObject({
+      value: 1400,
+      unit: 'mm',
+      comment: null,
+    });
+  });
+
+  test('a missing model is a typed failure', async () => {
+    const dir = await tempDir();
+    temporary.push(dir);
+    const outcome = await bridge.importModel({
+      modelPath: path.join(dir, 'nothing-here.FCStd'),
+      outputDir: path.join(dir, 'derived'),
+    });
+    expect(outcome).toMatchObject({ ok: false, reason: 'model-not-found' });
+  });
+
+  test('a job past its timeout is killed, nothing survives, and the next queued job runs', async () => {
+    const sleeping = bridge.runner.run({
+      script: 'testing/crafter_test_sleep.py',
+      input: { seconds: 60 },
+      valueSchema: z.unknown(),
+      timeoutMs: 1_500,
+    });
+    const next = bridge.runner.run({
+      script: 'testing/crafter_test_echo.py',
+      input: { after: 'timeout' },
+      valueSchema: z.object({ echo: z.object({ after: z.string() }), pid: z.number() }),
+    });
+    const [slept, echoed] = await Promise.all([sleeping, next]);
+    expect(slept).toMatchObject({ ok: false, reason: 'timeout', timeoutMs: 1_500 });
+    expect(slept.diagnostics.wallMs).toBeLessThan(10_000);
+    const pid = slept.diagnostics.pid;
+    expect(pid).not.toBeNull();
+    if (pid !== null) expect(processGroupAlive(pid)).toBe(false);
+    // The job folder is gone; only the kept log of the failed job remains beside it.
+    const log = slept.diagnostics.logPath;
+    expect(log).not.toBeNull();
+    if (log !== null) {
+      expect(existsSync(log.replace(/\.log$/, ''))).toBe(false);
+      await rm(log, { force: true });
+    }
+    expect(echoed).toMatchObject({ ok: true, value: { echo: { after: 'timeout' } } });
+  });
+
+  test('a job script that raises is a failure, although freecadcmd would exit 0', async () => {
+    const outcome = await bridge.runner.run({
+      script: 'testing/crafter_test_raise.py',
+      input: {},
+      valueSchema: z.unknown(),
+    });
+    expect(outcome).toMatchObject({ ok: false, reason: 'script-error', errorType: 'ValueError' });
+    if (outcome.diagnostics.logPath !== null) await rm(outcome.diagnostics.logPath);
+  });
+
+  test('a process that ends with exit code 0 and no result file is a failure', async () => {
+    const outcome = await bridge.runner.run({
+      script: 'testing/crafter_test_no_result.py',
+      input: {},
+      valueSchema: z.unknown(),
+    });
+    expect(outcome).toMatchObject({
+      ok: false,
+      reason: 'no-result-file',
+      diagnostics: { exitCode: 0 },
+    });
+    if (outcome.diagnostics.logPath !== null) await rm(outcome.diagnostics.logPath);
+  });
+
+  test('a script outside the bridge folder is refused', async () => {
+    const outcome = await bridge.runner.run({
+      script: '../src/index.ts',
+      input: {},
+      valueSchema: z.unknown(),
+    });
+    expect(outcome).toMatchObject({ ok: false, reason: 'job-failed', code: 'unknown-script' });
+    if (outcome.diagnostics.logPath !== null) await rm(outcome.diagnostics.logPath);
+  });
+
+  test('a different expected FreeCAD version is refused before the job runs', async () => {
+    const strict = createBridge({ freecadcmdPath, expectedMajorMinor: '26.2' });
+    const out = await outputDir();
+    const outcome = await strict.importModel({
+      modelPath: await copyOf(hexPendantPath),
+      outputDir: out,
+    });
+    expect(outcome).toMatchObject({
+      ok: false,
+      reason: 'version-mismatch',
+      expected: '26.2',
+      found: '26.3',
+    });
+    expect(existsSync(out)).toBe(false);
+    if (outcome.diagnostics.logPath !== null) await rm(outcome.diagnostics.logPath);
+  });
+});
+
+// These run last and also run when FreeCAD tests are skipped.
+describe('after the suite', () => {
+  test(`FreeCAD integration tests ${skipFreecad ? 'were SKIPPED (CRAFTER_SKIP_FREECAD=1)' : 'ran'}`, () => {
+    if (skipFreecad) console.warn(skipNotice);
+    expect(skipFreecad || existsSync(freecadcmdPath)).toBe(true);
+  });
+
+  test('no __pycache__ under packages/bridge/freecad', async () => {
+    expect(await findPycache(freecadFolder)).toEqual([]);
+  });
+
+  test('the committed fixtures are byte-identical', async () => {
+    for (const [file, sha] of Object.entries(committedFixtureSha256)) {
+      expect(await sha256OfFile(file), file).toBe(sha);
+    }
+  });
+});
