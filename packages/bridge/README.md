@@ -52,7 +52,8 @@ The first that is set: the environment variable `CRAFTER_FREECADCMD`; the librar
 packages/bridge/freecad/
   crafter_bridge.FCMacro    the entry: every job starts here
   crafter_common.py         JobFailure, hashing, rounding
-  crafter_model.py          parts, helpers, unlinked solids, measures, fingerprints, Params
+  crafter_model.py          parts, helpers, unlinked solids, unsupported objects, measures, fingerprints, Params
+  crafter_checks.py         the model-convention checks ("check my model")
   crafter_size.py           finished size along the part (spike S2)
   crafter_glb.py            the parts.glb writer
   crafter_import.py         the import job
@@ -86,7 +87,9 @@ The result file: `{ resultSchemaVersion: 1, freecad: { version, majorMinor }, ou
 
 Input: `modelPath` (opened, never saved; its SHA-256 is checked before and after), `outputDir` (created when missing), `tessellation.linearDeflectionMm` (from `ImportInput.linearDeflectionMm`, default 0.1). It writes `parts.glb` and `geometry.json` into `outputDir` under temporary names and renames them at the end, `parts.glb` first. It reads the shapes as saved, without a recompute: that is what the owner sees in FreeCAD. On a typed failure nothing is written.
 
-### `geometry.json`, schema version 1
+### `geometry.json`, schema version 2
+
+Version 2 (24 December 2026, roadmap V1.5) adds `unsupportedObjects` and `conventionFindings` at the end. Every field of version 1 keeps its name, type and meaning. Two inputs give a different result than version 1 did, because version 1 was wrong for them: PartDesign bodies without an ID are now unlinked solids, and an `App::Link` to a part no longer counts as a second object carrying its ID (both below). `parameters` now also reads a sheet labelled `Params` when none is named so.
 
 Millimetres, FreeCAD axes, Z up. Floats are rounded to 6 decimals (directions to 9) on output only. No timestamps and no paths: two runs on the same file give byte-identical output.
 
@@ -108,14 +111,16 @@ parts[]              sorted by CrafterId
 unlinkedSolids[]     sorted by object name: objectName, label, typeId, measures, shapeFingerprint
 helperCount          shape objects without CrafterId that are not unlinked solids
 staleObjectNames[]   objects not up to date when the file was opened (Touched, Invalid, Error)
-parameters[]         every aliased cell of the sheet named Params, by row: alias, cell, value, unit, comment
+parameters[]         every aliased cell of the Params sheet, by row: alias, cell, value, unit, comment
+unsupportedObjects[] sorted by object name: objectName, label, typeId, reason, sourceObjectNames, solidCount
+conventionFindings[] blocking first, then by code and object: code, severity, and the fields of that code
 ```
 
 No mass: the bridge does not know the material (roadmap G1). Mass is computed in `packages/domain` from `volumeMm3` and the material's density.
 
-A part is any object with a `CrafterId`, never decided by name, label or visibility. A part that is not exactly one valid solid is reported with its `problems`, not dropped.
+A part is any object that carries its own `CrafterId` property, never decided by name, label or visibility. A part that is not exactly one valid solid is reported with its `problems`, not dropped, and the same problem is also a convention finding. "Its own" matters: an `App::Link` answers `hasattr(link, "CrafterId")` with its target's ID, so the job reads `PropertiesList`, not `hasattr`. Version 1 used `hasattr`, so a link to a stamped part stopped the import with `duplicate-ids` naming the part and the link.
 
-`parameters`: `value` is in `unit`. Units are FreeCAD's internal ones: `mm`, `mm^2`, `mm^3`, `deg`, `kg`, `s`; `null` for a plain number. A text cell, a cell in error, or any other quantity type has `value: null`. `comment` is column C of the same row, or null.
+`parameters`: the Params sheet is the spreadsheet whose object name is `Params`, or, when there is none, the one whose label is `Params`. FreeCAD's interface names a new sheet `Spreadsheet` and lets the owner change only its label, and an expression such as `Params.length` finds a sheet by its label as well. Labels are unique in a document, so the fallback finds at most one sheet. `value` is in `unit`. Units are FreeCAD's internal ones: `mm`, `mm^2`, `mm^3`, `deg`, `kg`, `s`; `null` for a plain number. A text cell, a cell in error, or any other quantity type has `value: null`. `comment` is column C of the same row, or null.
 
 ### Finished size (spike S2, FR-05, roadmap G6)
 
@@ -123,25 +128,102 @@ The smallest box that holds the part in its own orientation: the blank. A ring s
 
 How (`crafter_size.py`): candidate frames from every ordered pair of planar-face normals, from each planar normal with the most perpendicular principal axis of inertia (cylinders), from the principal axes, and the global axes; each ranked by the box around the vertices and points along curved edges; those within 1 % of the best measured exactly with OCCT's optimal box on the rotated shape. `method` names the rule of the winning frame: `planar-faces`, `planar-face-and-principal-axis`, `principal-axes` or `global-axes`. Evidence, the full table and the cases where it is wrong (a flexible LED strip modelled as a closed band): `docs/spikes/S2-finished-size.md`.
 
-### Unlinked solids (roadmap G3)
+### What is a part, an unlinked solid, an unsupported object, a helper (roadmap G3, V1 D2, V1.5)
 
-An object is listed as an unlinked solid when all of these hold:
+The rule, in `crafter_model.classify`. Nothing in it names an object or reads visibility.
 
-- it has no `CrafterId`;
-- it is a shape object (derived from `Part::Feature`: primitives, booleans, PartDesign bodies and features, sketches);
-- its shape is exactly one valid solid;
-- no other shape object consumes it: it is not the value of any link property (type `App::PropertyLink*` or `App::PropertyXLink*`) of another shape object. Expressions do not count, since every object reads `Params`; groups do not count, since a group is not a shape object.
+1. **Part**: any object with its own `CrafterId` property, whatever it is and whatever uses it.
+2. **Consumed**: an object another object builds from through a link property: a boolean's `Base` and `Tool`, a fusion's `Shapes`, a body's `Group`, `Tip` and `BaseFeature`, a pad's `Profile`. Not consuming:
+   - references: `AttachmentSupport`, `Support`, `Context`, `ExternalGeometry`, `ReferenceAxis`, `UpToFace`, `UpToFace2`, `UpToShape`, `UpToShape2`, `StartReference`, `MirrorPlane`, `Direction`, `Direction2`, `Axis`, `AxisLink`, `DirLink`, `AxisReference`, `LinkCopyOnChangeGroup`, `LinkCopyOnChangeSource`;
+   - every hidden link property (type ending in `Hidden`) and every property whose name starts with `_`. A PartDesign feature points back at its own body through `_Body` (`App::PropertyLinkHidden`); counting it made every body "consumed by its own features";
+   - groups and `App::Part` containers, which are not shape objects; and expressions, since every object reads `Params`.
+3. **Repeats pass consumption through.** For an `App::Link` (and link elements and link groups), a Draft array or path or point array, a Draft clone, a `Part::Mirroring` and a `Part::Compound`, the source counts as consumed only when the repeat itself is consumed. A linked, arrayed or mirrored piece stays a piece of its own; a mirrored cutter fed to a boolean stays a helper.
+4. **Unlinked solid**: a shape object (derived from `Part::Feature`) with no `CrafterId`, not a repeat or binder, not consumed, whose shape is exactly one valid solid.
+5. **Unsupported object**: not consumed, no `CrafterId`, and either a repeat or a binder that holds at least one solid, or a shape object that holds several solids or one invalid solid. Link elements are left out; their link array is reported.
+6. **Helper**: every other shape object without a `CrafterId`. `helperCount` keeps its version-1 meaning, "shape objects with no `CrafterId` that are not listed as unlinked", so it includes the features and sketches inside bodies and the unsupported objects that are shape objects (arrays, clones, mirrors, compounds, binders, bodies with several solids). Links are not shape objects and are not counted.
 
-Visibility is not used. Results: hex pendant 0 unlinked and 55 helpers (all 55 are wedges, blanks and cutters consumed by a boolean); pinwheel lamp 6 unlinked (`StoneBase`, `Plank1`–`Plank4`, `Globe`), 0 helpers. The rule was written from the generators before it was run and gave both numbers on the first run; nothing in it names an object.
+Results with this rule, each against an expected-result file worked out from the fixture's generator (`src/beginner-fixtures.test.ts`):
 
-Known failure cases, reasoned from how FreeCAD links objects; none is present in the fixtures, so none is tested:
+| Fixture | Parts | Unlinked | Unsupported | Helpers | Version 1 gave |
+| --- | --- | --- | --- | --- | --- |
+| `hex-pendant` | 28 | 0 | 0 | 55 | the same |
+| `pinwheel-lamp` | 0 | 6 | 0 | 0 | the same |
+| `partdesign-bodies` | `BaseBody` | `ArmBody`, `CapBody`, `PostBody` | 0 | 18 | 0 unlinked, 21 helpers: every body without an ID silently dropped |
+| `repeats` | `Spacer` | `Bracket`, `Finial`, `PairLeft`, `PairRight`, `Peg`, `Rung`, `Slat`, `SpacerCopy` | `Array`, `Array001`, `BracketMirror`, `Clone`, `FootRail`, `Pair`, `SlatBinder`, `SlatLink`, `SpacerLink` | 10 | failed with `duplicate-ids` on `Spacer` and `SpacerLink`. Without that link: the mirror, the clone and the binder listed as parts; their sources, both arrays, the pattern body, the compound and its boxes and the link silent |
+| `repeats` (copy) | | | | | `duplicate-ids`, `Spacer` and `Spacer001`; unchanged |
+| `part-as-tool` | `Dowel` | `BaseFinished`, `Upright`, `UprightPeg` | 0 | 9 | both bodies silently dropped |
+| `conventions` | `TwinBlocks`, `BrokenPiece`, `ShelfPad` | `Drawer`, `Plinth`, `Shelf` | `LooseBroken`, `LooseTwins` | 9 | `Shelf` dropped; `LooseBroken`, `LooseTwins`, `EmptyBody` silent; no finding of any kind |
 
-- **Missed:** a real part used as an input to another object. A dowel that is also the tool that cuts its own hole, the source of a `Part::Mirroring`, `Draft` array or clone, a member of a `Part::Compound`. The consumer is then a candidate only if it is one solid itself.
-- **Missed:** a part placed through `App::Link`, which is not a `Part::Feature`.
-- **Missed:** every feature inside a PartDesign body; the body is listed instead, which is the intended result.
-- **Listed wrongly:** a loose helper solid that nothing uses (a reference box, an old version kept aside).
+**Supported**, shown by a fixture:
+
+- Part-workbench primitives and booleans, with cutters and blanks as helpers (`hex-pendant`, `pinwheel-lamp`).
+- PartDesign bodies: each body listed once; its sketches, pads, pockets, patterns, datum planes and origin never listed (`partdesign-bodies`). The `CrafterId` on the body is the part, measured with the body's `Placement`: finished size, box and fingerprints are those of the placed body, and moving a body through a parameter changes its placement fingerprint only.
+- A pattern inside one body that keeps it one solid, such as a row of holes (`BaseBody`).
+- A sketch attached to a face of another body: the other body stays a piece (`CapBody` on `PostBody`).
+- A piece with a `CrafterId` that is also the tool of a boolean (`Dowel`).
+- Two pieces sized by the same parameters, neither using the other: the modelling guide's way to make a recess for another piece (`Upright`, `UprightPeg`).
+- A simple copy (`Part::Feature` with a copy of the shape): a piece of its own, without the source's ID (`SpacerCopy`). It does not follow the parameters any more; nothing reports that.
+- The source of every repeat stays a piece (`Slat`, `Rung`, `Peg`, `Finial`, `Bracket`, `PairLeft`, `PairRight`, `Spacer`).
+
+**Reported**, by name, with a reason (unsupported objects) or a code (convention findings). All are shown by a fixture except `App::LinkGroup` and the path and point arrays, which are recognised by type and not built into any fixture.
+
+**Not detected:**
+
+- **A piece without an ID that is also used to build or cut another object** is a helper, and nothing reports it: the LED driver that cuts its own recess (`DriverBlock` in `part-as-tool`), a dowel that cuts its own hole, a body used as the tool of a PartDesign Boolean. Nothing in the file tells such a piece from a cutter. Visibility could, and is not used by decision (guidelines 7.1). The modelling guide's rule avoids the case: give such a piece its ID first, or size its recess from the same parameters instead of cutting with the piece.
+- **Listed when it should not be:** a loose helper solid that nothing uses (a reference block, an old version kept aside). It shows at every import until it is deleted or given an ID (D8).
+- **Repeats made by other workbenches** (Lattice2, BIM, add-ons) are not recognised. Their source is then consumed and silent, or the repeat is listed as an unlinked solid.
+- **A reference stored in a property not in the list above** counts as consuming, so the object it points at is a helper.
+- **Nested containers** (reasoned from the code, not in any fixture): a part whose containers' placements cancel out is not flagged, correctly; one whose own container has no placement but sits in one that does is flagged, naming the inner container.
 
 The list is a proposal; the owner confirms each one before Crafter stamps it (guidelines 7.4).
+
+### Unsupported objects
+
+Each is `{ objectName, label, typeId, reason, sourceObjectNames, solidCount }`. `sourceObjectNames` names what a repeat or binder copies, sorted; it is empty for the last three reasons. An unsupported object is never a part and never an unlinked solid. The interface writes the sentence; suggested wording, with `{label}` (`{objectName}`) for the object, `{source}` for its sources and `{n}` for `solidCount`:
+
+| `reason` | Object | Suggested wording |
+| --- | --- | --- |
+| `link` | `App::Link`, link group | {label} is a link to {source}. Crafter needs every piece as a solid of its own, with its own ID. Make the piece its own body, sized by the same parameters, and delete the link. |
+| `array` | Draft array, of shapes or of links | {label} is an array of {n} copies of {source}. Crafter needs every piece as a solid of its own. Make one body per piece, sized by the same parameters, and delete the array. |
+| `clone` | Draft clone | {label} is a clone of {source}. Crafter needs every piece as a solid of its own. Make the piece its own body, sized by the same parameters, and delete the clone. |
+| `mirror` | `Part::Mirroring` | {label} is a mirror image of {source}. Crafter needs the mirrored piece as a solid of its own. Make it its own body, sized by the same parameters, and delete the mirror. |
+| `compound` | `Part::Compound` | {label} joins {n} solids into one object. Crafter reads every piece on its own. Delete the compound; its pieces stay. Use a group to keep them together in the tree. |
+| `binder` | `ShapeBinder`, `SubShapeBinder` outside a body | {label} is a live copy of {source}. If it is a piece, make it its own body. If it is reference geometry, move it into the body that uses it. |
+| `pattern` | Body with a pattern or mirror feature and several solids | {label} is one body holding {n} separate solids, made by a pattern. Crafter needs one body per piece. Keep patterns for features within one piece, such as a row of holes. |
+| `several-solids` | Any other shape with more than one solid | {label} holds {n} separate solids. Crafter needs one solid per piece. Split it into one object per piece, or join the solids if they are one piece. |
+| `invalid-shape` | One solid that fails FreeCAD's validity check | {label} is not a valid solid, so Crafter cannot measure it. Recompute in FreeCAD and fix the feature that fails; Part → Check geometry shows what is wrong. |
+
+### Convention findings ("check my model", guidelines 7.1)
+
+Each is `{ code, severity, … }`; the code fixes the severity and the other fields (`conventionFindingSchema`). **`blocking`**: Crafter cannot work with this, because a size, shape or position would be wrong. **`warning`**: it works, but a parameter change, a re-import or a cut list will not do what the owner expects. Suggested wording:
+
+| `code` | Severity | Fields | Suggested wording |
+| --- | --- | --- | --- |
+| `part-no-solid` | blocking | `crafterId`, `objectName` | {crafterId} ({objectName}) has no solid, so it has no size. Give the object a solid again in FreeCAD, or delete the part in Crafter. |
+| `part-several-solids` | blocking | `crafterId`, `objectName` | {crafterId} ({objectName}) is several separate solids. A part is one piece. Split it into one object per piece. |
+| `part-invalid-shape` | blocking | `crafterId`, `objectName` | {crafterId} ({objectName}) is not a valid solid, so its size cannot be trusted. Recompute in FreeCAD and fix the feature that fails. |
+| `id-inside-body` | blocking | `crafterId`, `objectName`, `bodyName` | {crafterId} is on {objectName}, a feature inside the body {bodyName}. Crafter reads that feature, which lacks every later feature and ignores where the body is placed. The ID belongs on {bodyName}. |
+| `repeat-object-has-id` | blocking | `crafterId`, `objectName` | {crafterId} is on {objectName}, which is a link, array, clone, mirror, compound or binder. A part must be a solid of its own. |
+| `placed-by-container` | blocking | `crafterId` (or null), `objectName`, `containerName` | {objectName} sits in {containerName}, which is moved. FreeCAD stores the piece where it was before the move, so Crafter would show it in the wrong place. Take it out of {containerName}, or set {containerName}'s placement to zero and move the piece itself. |
+| `no-params-sheet` | warning | `sheetNames` | This model has no spreadsheet called Params, so Crafter shows no parameters. Rename the sheet that holds the dimensions to Params, or add one. |
+| `param-without-alias` | warning | `cell` | Cell {cell} of Params holds a number with no alias. Give it an alias so expressions can use it by name, or move it out of Params. |
+| `param-without-comment` | warning | `alias`, `cell` | Parameter {alias} ({cell}) has no comment in column C. Write what it sets. |
+| `literal-dimension` | warning | `objectName`, `property`, `valueMm`, `aliases` | {objectName} {property} is typed in as {valueMm} mm, the same value as {aliases}. If it should follow that parameter, enter the expression `Params.{alias}`; if not, leave it. |
+| `body-without-solid` | warning | `objectName` | The body {objectName} has no solid yet, so Crafter ignores it. Pad its sketch, or delete the body. |
+| `unit-system-not-mm` | warning | `unitSystem` | This file shows lengths in {unitSystem}. Crafter works in millimetres, so the numbers you read in FreeCAD will not match Crafter's. Set the document's unit system to Standard (mm, kg, s, °). |
+| `not-at-z-zero` | warning | `minZMm`, `maxZMm` | Nothing in the model sits at Z = 0: it runs from {minZMm} to {maxZMm} mm. Move the model so its underside or mounting face is at Z = 0. |
+
+How each check works, and its limits:
+
+- Part problems come from the same test as `parts[].problems`.
+- `id-inside-body`: the part's container (`getParentGeoFeatureGroup`) is a PartDesign Body and the part is not the body.
+- `placed-by-container`: for a part or unlinked solid in an `App::Part` (or anything else that is not a body), the object's global placement differs from its own. The fix is to move the piece itself; Crafter does not try to read container placements.
+- `param-without-alias`: any cell of the Params sheet that holds a number or a quantity and has no alias. Text cells (names, comments, headings) are not checked.
+- `literal-dimension`: lengths that no expression drives, compared by absolute value with every length parameter, within 10⁻⁶ mm; zero never matches. Checked: the sizes of Part primitives (box, cylinder, cone, sphere, torus, prism, wedge); the `Length` of a pad or pocket whose type is "Length"; driving distance, radius and diameter constraints of sketches; `Placement.Base` x, y and z of objects that are not inside a body and not attached. Not checked: links, arrays, clones, mirrors, compounds and binders (their placement is set by the tool that made them); angles; any other property, because defaults (a pad's unused `Length2` is 10 mm) would be reported; numbers inside an expression (`Params.a + 5 mm`). A typed value that happens to equal an unrelated parameter is reported too, which is why this is a warning.
+- `not-at-z-zero`: neither the lowest nor the highest point of all parts and unlinked solids is within 0.001 mm of Z = 0. Objects flagged `id-inside-body` or `placed-by-container` are left out, since their stored position is wrong. The highest point counts so that a pendant hung from a ceiling face at Z = 0 passes. Whether Z is up cannot be read from a file and is not checked.
+- `unit-system-not-mm`: the document's `UnitSystem` property, new in FreeCAD 1.0, does not contain "(mm". Values inside the file are millimetres whatever it says; only what FreeCAD displays changes.
+
+Judged not worth detecting: whether Z is up; dimensions typed into expressions; hidden objects (visibility is not used); a part with no `Params` reference at all (a bought component can legitimately have none).
 
 ### Fingerprints (roadmap G2)
 
@@ -152,7 +234,7 @@ Two values with two jobs. Both are `v1:` followed by the first 16 hex digits of 
 
 Rounding steps are about a million times the numeric noise measured on 24 December 2026: the shapes stored by FreeCAD 1.1.3 and the same shapes recomputed by 26.3 differ by at most 1.2 × 10⁻⁹ in volume, area, centre and box. A value lying within that noise of a rounding boundary (a half step, 0.0005 mm) could flip after a recompute; designed dimensions do not sit there.
 
-Known limits: a mirror image has the same `shapeFingerprint` as the original (left and right pieces group together; the owner confirms groups, guidelines 6.4). Two different shapes with equal rounded volume, area and counts would collide.
+Known limits: a mirror image has the same `shapeFingerprint` as the original (left and right pieces group together; the owner confirms groups, guidelines 6.4). Two different shapes with equal rounded volume, area and counts would collide. A hole moved inside a part keeps volume, area, counts and blank, so the shape fingerprint stays and only the placement fingerprint changes (centre of mass): moving the post in `partdesign-bodies` moves the base's cable hole, and the base reads as moved, not reshaped (tested).
 
 ## `parts.glb`
 
@@ -184,6 +266,6 @@ pnpm test:unit --project bridge         # this workspace only
 CRAFTER_SKIP_FREECAD=1 pnpm test:unit   # skip every test that starts FreeCAD
 ```
 
-All FreeCAD tests are in `src/freecad.test.ts`, one file, so only one `freecadcmd` runs at a time. Without `CRAFTER_SKIP_FREECAD=1` a missing FreeCAD fails them; with it they are skipped and the test named "FreeCAD integration tests were SKIPPED" prints a warning (a normal run names it "… ran"). Each test copies the fixture it needs into a new temporary folder; a variant model (a duplicated ID, a changed parameter) is made by `freecad/testing/crafter_test_variant.py` with `saveAs()` to a new path. The suite ends by checking that no `__pycache__` exists under `freecad/` and that both committed fixtures have their committed SHA-256. The whole bridge suite takes about 5 s.
+The FreeCAD tests are in `src/freecad.test.ts` and, for the fixtures of roadmap V1.5 and V1.6, `src/beginner-fixtures.test.ts`. Vitest runs files in parallel, so two `freecadcmd` processes can run at once; each has its own `FREECAD_USER_HOME`, so they share nothing. Without `CRAFTER_SKIP_FREECAD=1` a missing FreeCAD fails them; with it they are skipped and the test named "FreeCAD integration tests were SKIPPED" prints a warning (a normal run names it "… ran"). Each test copies the fixture it needs into a new temporary folder; a variant model (a duplicated ID, a changed parameter) is made by `freecad/testing/crafter_test_variant.py` with `saveAs()` to a new path. The suite ends by checking that no `__pycache__` exists under `freecad/` and that both committed fixtures have their committed SHA-256. The whole bridge suite takes about 5 s.
 
 Pure parts (the outcome table, path resolution, a missing `freecadcmd`) are tested without FreeCAD in `src/outcome.test.ts` and `src/runner.test.ts`.

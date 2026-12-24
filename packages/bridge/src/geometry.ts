@@ -4,7 +4,11 @@
  */
 import { z } from 'zod';
 
-export const geometrySchemaVersion = 1;
+/**
+ * 2 since 24 December 2026 (roadmap V1.5): adds `unsupportedObjects` and `conventionFindings`.
+ * Every field of version 1 is unchanged.
+ */
+export const geometrySchemaVersion = 2;
 
 const vectorMm = z.tuple([z.number(), z.number(), z.number()]);
 
@@ -99,6 +103,115 @@ export const parameterSchema = z.object({
   comment: z.string().nullable(),
 });
 
+/**
+ * Why an object that looks like a piece cannot be a part (roadmap V1 D2). A closed set; the
+ * interface words each one (bridge README).
+ */
+export const unsupportedReasonSchema = z.enum([
+  'link',
+  'array',
+  'clone',
+  'mirror',
+  'compound',
+  'binder',
+  'pattern',
+  'several-solids',
+  'invalid-shape',
+]);
+
+/** An object Crafter cannot use as a part, reported by name so it is never silently missing. */
+export const unsupportedObjectSchema = z.object({
+  objectName: z.string(),
+  label: z.string(),
+  typeId: z.string(),
+  reason: unsupportedReasonSchema,
+  /** What it repeats or copies (link, array, clone, mirror, compound, binder); empty otherwise. */
+  sourceObjectNames: z.array(z.string()),
+  solidCount: z.number().int().positive(),
+});
+
+/**
+ * `blocking`: Crafter cannot work with this (a size, shape or position would be wrong).
+ * `warning`: it works, but a parameter change, a re-import or a cut list will surprise the owner.
+ */
+export const findingSeveritySchema = z.enum(['blocking', 'warning']);
+
+const blocking = z.literal('blocking');
+const warning = z.literal('warning');
+
+/** One model-convention finding (guidelines 7.1, "check my model"). The code fixes the severity. */
+export const conventionFindingSchema = z.discriminatedUnion('code', [
+  z.object({
+    code: z.literal('part-no-solid'),
+    severity: blocking,
+    crafterId: z.string(),
+    objectName: z.string(),
+  }),
+  z.object({
+    code: z.literal('part-several-solids'),
+    severity: blocking,
+    crafterId: z.string(),
+    objectName: z.string(),
+  }),
+  z.object({
+    code: z.literal('part-invalid-shape'),
+    severity: blocking,
+    crafterId: z.string(),
+    objectName: z.string(),
+  }),
+  /** The ID is on a feature inside a body; the body is the piece. */
+  z.object({
+    code: z.literal('id-inside-body'),
+    severity: blocking,
+    crafterId: z.string(),
+    objectName: z.string(),
+    bodyName: z.string(),
+  }),
+  /** A link, array, clone, mirror, compound or binder carries an ID of its own. */
+  z.object({
+    code: z.literal('repeat-object-has-id'),
+    severity: blocking,
+    crafterId: z.string(),
+    objectName: z.string(),
+  }),
+  /** A moved container (App::Part, assembly) places the object; its stored position is wrong. */
+  z.object({
+    code: z.literal('placed-by-container'),
+    severity: blocking,
+    crafterId: z.string().nullable(),
+    objectName: z.string(),
+    containerName: z.string(),
+  }),
+  /** No sheet named or labelled `Params`; `sheetNames` lists the sheets there are. */
+  z.object({ code: z.literal('no-params-sheet'), severity: warning, sheetNames: z.array(z.string()) }),
+  z.object({ code: z.literal('param-without-alias'), severity: warning, cell: z.string() }),
+  z.object({
+    code: z.literal('param-without-comment'),
+    severity: warning,
+    alias: z.string(),
+    cell: z.string(),
+  }),
+  /** A length typed into the geometry that equals one or more length parameters. */
+  z.object({
+    code: z.literal('literal-dimension'),
+    severity: warning,
+    objectName: z.string(),
+    /** The property path, as FreeCAD's expressions name it: `Height`, `Constraints.width`. */
+    property: z.string(),
+    valueMm: z.number(),
+    aliases: z.array(z.string()).min(1),
+  }),
+  z.object({ code: z.literal('body-without-solid'), severity: warning, objectName: z.string() }),
+  /** FreeCAD's own name of the document's unit system, for instance `MKS (m, kg, s, °)`. */
+  z.object({ code: z.literal('unit-system-not-mm'), severity: warning, unitSystem: z.string() }),
+  z.object({
+    code: z.literal('not-at-z-zero'),
+    severity: warning,
+    minZMm: z.number(),
+    maxZMm: z.number(),
+  }),
+]);
+
 export const geometrySchema = z.object({
   schemaVersion: z.literal(geometrySchemaVersion),
   model: z.object({
@@ -121,6 +234,10 @@ export const geometrySchema = z.object({
   /** Objects whose state was not up to date when the file was opened. */
   staleObjectNames: z.array(z.string()),
   parameters: z.array(parameterSchema),
+  /** Sorted by object name. Never counted as parts, never listed as unlinked. */
+  unsupportedObjects: z.array(unsupportedObjectSchema),
+  /** Blocking first, then by code and object. */
+  conventionFindings: z.array(conventionFindingSchema),
 });
 
 export type Geometry = z.infer<typeof geometrySchema>;
@@ -132,3 +249,8 @@ export type Parameter = z.infer<typeof parameterSchema>;
 export type FinishedSize = z.infer<typeof finishedSizeSchema>;
 export type FinishedSizeMethod = z.infer<typeof finishedSizeMethodSchema>;
 export type Direction = z.infer<typeof direction>;
+export type UnsupportedReason = z.infer<typeof unsupportedReasonSchema>;
+export type UnsupportedObject = z.infer<typeof unsupportedObjectSchema>;
+export type FindingSeverity = z.infer<typeof findingSeveritySchema>;
+export type ConventionFinding = z.infer<typeof conventionFindingSchema>;
+export type ConventionFindingCode = ConventionFinding['code'];

@@ -40,6 +40,8 @@ const importValueSchema = z.object({
   modelSha256: z.string(),
   partCount: z.number().int(),
   unlinkedCount: z.number().int(),
+  unsupportedCount: z.number().int(),
+  findingCount: z.number().int(),
   timingsMs: z.record(z.string(), z.number()),
 });
 

@@ -1,0 +1,241 @@
+{
+ "fixture": "conventions_test.FCStd",
+ "note": "One finding per broken rule (generator/conventions_build.py). ShelfPad and Drawer are measured where their shapes are stored, which is not where they are: that is what id-inside-body and placed-by-container say. BrokenPiece's volume is not compared: an open shell has no meaningful volume.",
+ "outcome": "ok",
+ "parts": [
+  {
+   "crafterId": "P-001",
+   "objectName": "TwinBlocks",
+   "typeId": "PartDesign::Body",
+   "finishedSizeMm": [
+    40,
+    40,
+    100
+   ],
+   "boxMinMm": [
+    0,
+    300,
+    5
+   ],
+   "boxMaxMm": [
+    100,
+    340,
+    45
+   ],
+   "volumeMm3": 128000,
+   "problems": [
+    "several-solids"
+   ]
+  },
+  {
+   "crafterId": "P-002",
+   "objectName": "BrokenPiece",
+   "typeId": "Part::Feature",
+   "finishedSizeMm": [
+    40,
+    40,
+    40
+   ],
+   "boxMinMm": [
+    0,
+    500,
+    5
+   ],
+   "boxMaxMm": [
+    40,
+    540,
+    45
+   ],
+   "volumeMm3": "*",
+   "problems": [
+    "invalid-shape"
+   ]
+  },
+  {
+   "crafterId": "P-003",
+   "objectName": "ShelfPad",
+   "typeId": "PartDesign::Pad",
+   "finishedSizeMm": [
+    15,
+    80,
+    200
+   ],
+   "boxMinMm": [
+    0,
+    0,
+    0
+   ],
+   "boxMaxMm": [
+    200,
+    80,
+    15
+   ],
+   "volumeMm3": 240000,
+   "problems": []
+  }
+ ],
+ "unlinkedSolids": [
+  {
+   "objectName": "Drawer",
+   "typeId": "Part::Box",
+   "finishedSizeMm": [
+    40,
+    80,
+    80
+   ],
+   "boxMinMm": [
+    0,
+    0,
+    0
+   ],
+   "boxMaxMm": [
+    80,
+    80,
+    40
+   ],
+   "volumeMm3": 256000
+  },
+  {
+   "objectName": "Plinth",
+   "typeId": "Part::Box",
+   "finishedSizeMm": [
+    30,
+    100,
+    200
+   ],
+   "boxMinMm": [
+    0,
+    0,
+    5
+   ],
+   "boxMaxMm": [
+    200,
+    100,
+    35
+   ],
+   "volumeMm3": 600000
+  },
+  {
+   "objectName": "Shelf",
+   "typeId": "PartDesign::Body",
+   "finishedSizeMm": [
+    15,
+    80,
+    200
+   ],
+   "boxMinMm": [
+    0,
+    150,
+    5
+   ],
+   "boxMaxMm": [
+    200,
+    230,
+    20
+   ],
+   "volumeMm3": 240000
+  }
+ ],
+ "helperCount": 9,
+ "unsupportedObjects": [
+  {
+   "objectName": "LooseBroken",
+   "label": "Loose broken piece",
+   "typeId": "Part::Feature",
+   "reason": "invalid-shape",
+   "sourceObjectNames": [],
+   "solidCount": 1
+  },
+  {
+   "objectName": "LooseTwins",
+   "label": "LooseTwins",
+   "typeId": "PartDesign::Body",
+   "reason": "several-solids",
+   "sourceObjectNames": [],
+   "solidCount": 2
+  }
+ ],
+ "conventionFindings": [
+  {
+   "code": "id-inside-body",
+   "severity": "blocking",
+   "crafterId": "P-003",
+   "objectName": "ShelfPad",
+   "bodyName": "Shelf"
+  },
+  {
+   "code": "part-invalid-shape",
+   "severity": "blocking",
+   "crafterId": "P-002",
+   "objectName": "BrokenPiece"
+  },
+  {
+   "code": "part-several-solids",
+   "severity": "blocking",
+   "crafterId": "P-001",
+   "objectName": "TwinBlocks"
+  },
+  {
+   "code": "placed-by-container",
+   "severity": "blocking",
+   "crafterId": null,
+   "objectName": "Drawer",
+   "containerName": "Cabinet"
+  },
+  {
+   "code": "body-without-solid",
+   "severity": "warning",
+   "objectName": "EmptyBody"
+  },
+  {
+   "code": "literal-dimension",
+   "severity": "warning",
+   "objectName": "Plinth",
+   "property": "Height",
+   "valueMm": 30,
+   "aliases": [
+    "plinth_height"
+   ]
+  },
+  {
+   "code": "literal-dimension",
+   "severity": "warning",
+   "objectName": "ShelfSketch",
+   "property": "Constraints.shelf_width",
+   "valueMm": 200,
+   "aliases": [
+    "plinth_length"
+   ]
+  },
+  {
+   "code": "not-at-z-zero",
+   "severity": "warning",
+   "minZMm": 5,
+   "maxZMm": 45
+  },
+  {
+   "code": "param-without-alias",
+   "severity": "warning",
+   "cell": "B8"
+  },
+  {
+   "code": "param-without-comment",
+   "severity": "warning",
+   "alias": "foot_height",
+   "cell": "B7"
+  },
+  {
+   "code": "unit-system-not-mm",
+   "severity": "warning",
+   "unitSystem": "MKS (m, kg, s, °)"
+  }
+ ],
+ "parameterAliases": [
+  "plinth_length",
+  "plinth_width",
+  "plinth_height",
+  "twin_size",
+  "shelf_depth",
+  "foot_height"
+ ]
+}

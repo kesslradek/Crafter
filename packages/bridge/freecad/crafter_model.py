@@ -1,20 +1,77 @@
 # Reading a FreeCAD document for the import job: what is a part, what is a helper, what looks like
-# an unlinked part, what each shape measures, the two fingerprints, and the Params sheet.
+# an unlinked part, what Crafter cannot use as a part, what each shape measures, the two
+# fingerprints, and the Params sheet.
 #
-# Rules (guidelines 7.1, 7.4; roadmap V0 G2, G3):
-#   - A part is any object with a CrafterId property. Never decided by name, label or visibility.
+# Rules (guidelines 7.1, 7.4; roadmap V0 G2, G3; roadmap V1 D2, V1.5):
+#   - A part is any object that carries its own CrafterId property (in its PropertiesList). Never
+#     decided by name, label or visibility. An App::Link answers hasattr(link, "CrafterId") with
+#     its target's ID; that is the target's ID, not the link's, so hasattr is not used.
 #   - A shape object is one derived from Part::Feature (primitives, booleans, PartDesign bodies and
-#     features, sketches).
-#   - An unlinked solid is a shape object with no CrafterId whose shape is exactly one valid solid
-#     and which no other shape object consumes through a link property. Expressions do not count
-#     as consuming (every object reads Params). Visibility is not used.
-#   - A helper is any other shape object without a CrafterId.
+#     features, sketches, Draft arrays and clones, mirrors, compounds).
+#   - An object is consumed when another object builds from it through a link property: a
+#     boolean's Base and Tool, a body's Group and Tip, a pad's Profile. Not consuming: references
+#     (attachment, external geometry, axes and faces picked for direction or extent, binders),
+#     hidden and internal link properties (a PartDesign feature's _Body points back at its own
+#     body), groups and App::Part containers, and expressions (every object reads Params).
+#   - A repeat (link, Draft array, Draft clone, Part mirror, Part compound) passes consumption
+#     through: its source counts as consumed only when the repeat itself is consumed. So a part
+#     that is linked, arrayed or mirrored stays a piece of its own, and a mirrored cutter used by a
+#     boolean stays a helper.
+#   - An unlinked solid is a shape object with no CrafterId, not a repeat, not consumed, whose
+#     shape is exactly one valid solid. Visibility is not used.
+#   - An unsupported object is one that looks like a piece but that Crafter cannot use as a part:
+#     a repeat or a copy-by-reference that is not consumed and holds a solid, and an object that
+#     is not consumed and holds several solids or an invalid one. It is reported by name with a
+#     reason code (D2: silence is not allowed).
+#   - A helper is any other shape object without a CrafterId (helperCount, unchanged meaning).
 
 import FreeCAD as App
 import Part
 
 import crafter_common
 from crafter_common import rounded
+
+# Link properties that refer to another object without building from it.
+REFERENCE_PROPERTIES = frozenset(
+    {
+        "AttachmentSupport",  # what a sketch, datum or primitive is attached to (1.0 and later)
+        "Support",  # the same before 1.0; also what a ShapeBinder or SubShapeBinder copies
+        "Context",  # SubShapeBinder: the container its copy is placed in
+        "ExternalGeometry",  # edges a sketch projects from other objects
+        "ReferenceAxis",  # revolution, groove, pad and pocket direction
+        "UpToFace",
+        "UpToFace2",
+        "UpToShape",
+        "UpToShape2",
+        "StartReference",
+        "MirrorPlane",
+        "Direction",  # PartDesign patterns
+        "Direction2",
+        "Axis",  # PartDesign polar pattern
+        "AxisLink",  # Part revolution
+        "DirLink",  # Part extrusion
+        "AxisReference",  # Draft arrays
+        "LinkCopyOnChangeGroup",  # App::Link internals
+        "LinkCopyOnChangeSource",
+    }
+)
+
+# Object types that hold a copy of the object they link to, by kind (roadmap V1 D2).
+LINK_TYPES = frozenset({"App::Link", "App::LinkElement", "App::LinkGroup"})
+ARRAY_PROXIES = frozenset({"Array", "_Array", "PathArray", "_PathArray", "PathTwistedArray", "PointArray", "_PointArray"})
+CLONE_PROXIES = frozenset({"Clone", "_Clone"})
+BINDER_TYPES = frozenset({"PartDesign::ShapeBinder", "PartDesign::SubShapeBinder"})
+# Repeats pass consumption through to their source; binders only refer to theirs.
+PASS_THROUGH_KINDS = frozenset({"link", "array", "clone", "mirror", "compound"})
+# Where each kind keeps what it repeats, for the report.
+SOURCE_PROPERTIES = {
+    "link": ("LinkedObject",),
+    "array": ("Base",),
+    "clone": ("Objects",),
+    "mirror": ("Source",),
+    "compound": ("Links",),
+    "binder": ("Support",),
+}
 
 # Rounding applied to the quantities a fingerprint is built from. Spike-level evidence: shapes
 # stored by FreeCAD 1.1.3 and the same shapes recomputed by 26.3 differ by at most 1.2e-9 mm in
@@ -31,6 +88,57 @@ def is_shape_object(obj):
     return obj.isDerivedFrom("Part::Feature")
 
 
+def is_part(obj):
+    """True when the object carries its own CrafterId property (not one seen through a link)."""
+    return "CrafterId" in obj.PropertiesList
+
+
+def is_body(obj):
+    """True for a PartDesign Body."""
+    return obj.isDerivedFrom("PartDesign::Body")
+
+
+def _proxy_class(obj):
+    """Class name of a Python feature's proxy (Draft's Array, Clone), or None."""
+    proxy = getattr(obj, "Proxy", None)
+    return None if proxy is None else type(proxy).__name__
+
+
+def repeat_kind(obj):
+    """What kind of copy of another object this is: link, array, clone, mirror, compound, binder.
+
+    None for anything else. Draft arrays and clones are recognised by their proxy class; an array
+    whose proxy cannot be loaded is still recognised by its ArrayType and Base properties.
+    """
+    type_id = obj.TypeId
+    if type_id in LINK_TYPES:
+        return "link"
+    if type_id == "Part::Mirroring":
+        return "mirror"
+    if type_id == "Part::Compound":
+        return "compound"
+    if type_id in BINDER_TYPES:
+        return "binder"
+    if type_id.endswith("FeaturePython"):
+        proxy = _proxy_class(obj)
+        props = obj.PropertiesList
+        if proxy in ARRAY_PROXIES or ("ArrayType" in props and "Base" in props):
+            return "array"
+        if proxy in CLONE_PROXIES:
+            return "clone"
+    return None
+
+
+def _is_link_property(kind):
+    """True for property types that point at other objects."""
+    return kind.startswith("App::PropertyLink") or kind.startswith("App::PropertyXLink")
+
+
+def _is_reference_property(name, kind):
+    """True for a link property that refers to an object without building from it."""
+    return kind.endswith("Hidden") or name.startswith("_") or name in REFERENCE_PROPERTIES
+
+
 def _linked_objects(value, found):
     """Collect every document object inside a link property's value (object, list, tuples)."""
     if isinstance(value, App.DocumentObject):
@@ -40,24 +148,115 @@ def _linked_objects(value, found):
             _linked_objects(item, found)
 
 
-def consumed_object_names(doc):
-    """Names of objects that some shape object uses as an input through a link property.
+def _property_targets(obj, prop):
+    """The objects one link property of an object points at, without the object itself."""
+    found = []
+    try:
+        _linked_objects(getattr(obj, prop), found)
+    except Exception:  # a link to an object in a document that is not loaded
+        return []
+    return [o for o in found if o.Name != obj.Name]
 
-    Link properties are those whose type starts with App::PropertyLink or App::PropertyXLink
-    (Base and Tool of a boolean, Shapes of a fusion, Group of a PartDesign body, Profile of a pad).
-    Groups and spreadsheets are not shape objects, so being in a group does not count.
-    """
+
+def source_object_names(obj, kind):
+    """Names of the objects a repeat or binder copies, sorted, for the report."""
     names = set()
+    for prop in SOURCE_PROPERTIES.get(kind, ()):
+        if prop in obj.PropertiesList:
+            names.update(o.Name for o in _property_targets(obj, prop))
+    return sorted(names)
+
+
+def _consumers(doc):
+    """For each object name, the names of the objects that build from it (see the rules above)."""
+    consumers = {}
     for obj in doc.Objects:
-        if not is_shape_object(obj):
+        if not (is_shape_object(obj) or obj.TypeId in LINK_TYPES):
             continue
         for prop in obj.PropertiesList:
             kind = obj.getTypeIdOfProperty(prop)
-            if kind.startswith("App::PropertyLink") or kind.startswith("App::PropertyXLink"):
-                found = []
-                _linked_objects(getattr(obj, prop), found)
-                names.update(o.Name for o in found if o.Name != obj.Name)
-    return names
+            if not _is_link_property(kind) or _is_reference_property(prop, kind):
+                continue
+            for target in _property_targets(obj, prop):
+                consumers.setdefault(target.Name, set()).add(obj.Name)
+    return consumers
+
+
+def consumed_object_names(doc):
+    """Names of objects that another object builds from, directly or through consumed repeats.
+
+    An object is consumed when a consumer that is not a repeat builds from it, or when a repeat
+    that is itself consumed does. A repeat that nothing consumes leaves its source unconsumed: the
+    source is still a piece, and the repeat is reported (unsupported_reason).
+    """
+    consumers = _consumers(doc)
+    kinds = {o.Name: repeat_kind(o) for o in doc.Objects}
+    memo = {}
+
+    def consumed(name, path):
+        if name in memo:
+            return memo[name]
+        result = False
+        for consumer in sorted(consumers.get(name, ())):
+            if kinds.get(consumer) not in PASS_THROUGH_KINDS:
+                result = True
+            elif consumer not in path:
+                result = consumed(consumer, path | {consumer})
+            if result:
+                break
+        memo[name] = result
+        return result
+
+    return {o.Name for o in doc.Objects if consumed(o.Name, frozenset({o.Name}))}
+
+
+def _has_pattern(body):
+    """True when a body holds a PartDesign pattern or mirror (a Transformed feature)."""
+    return any(o.isDerivedFrom("PartDesign::Transformed") for o in body.Group)
+
+
+def classify(doc):
+    """Sort every object of a document into the lists the import reports.
+
+    Returns a dict:
+      parts        objects with their own CrafterId, in document order
+      unlinked     shape objects that look like parts and have no CrafterId
+      unsupported  (object, reason, source names, solid count) for objects that look like pieces
+                   but cannot be parts; reasons link, array, clone, mirror, compound, binder,
+                   pattern, several-solids, invalid-shape
+      emptyBodies  bodies with no CrafterId that hold no solid yet
+      helperCount  shape objects with no CrafterId that are not unlinked solids
+    """
+    consumed = consumed_object_names(doc)
+    out = {"parts": [], "unlinked": [], "unsupported": [], "emptyBodies": [], "helperCount": 0}
+    for obj in doc.Objects:
+        if is_part(obj):
+            out["parts"].append(obj)
+            continue
+        shape_object = is_shape_object(obj)
+        kind = repeat_kind(obj)
+        if not shape_object and kind is None:
+            continue
+        unlinked = False
+        if obj.Name not in consumed and obj.TypeId != "App::LinkElement":
+            shape = Part.getShape(obj) if kind == "link" else obj.Shape
+            solids = 0 if shape.isNull() else len(shape.Solids)
+            if kind is not None:
+                if solids:
+                    out["unsupported"].append((obj, kind, source_object_names(obj, kind), solids))
+            elif solids > 1:
+                reason = "pattern" if is_body(obj) and _has_pattern(obj) else "several-solids"
+                out["unsupported"].append((obj, reason, [], solids))
+            elif solids == 1 and not shape.isValid():
+                out["unsupported"].append((obj, "invalid-shape", [], solids))
+            elif solids == 1:
+                out["unlinked"].append(obj)
+                unlinked = True
+            elif is_body(obj):
+                out["emptyBodies"].append(obj)
+        if shape_object and not unlinked:
+            out["helperCount"] += 1
+    return out
 
 
 def shape_problems(shape):
@@ -183,8 +382,8 @@ def output_measures(m):
 
 
 def _hint(obj, prop):
-    """An import hint property as text, or None when the object does not carry it."""
-    if not hasattr(obj, prop):
+    """An import hint property as text, or None when the object does not carry it itself."""
+    if prop not in obj.PropertiesList:
         return None
     value = getattr(obj, prop)
     return value if isinstance(value, str) else str(value)
@@ -221,7 +420,7 @@ def _column_index(letters):
     return n
 
 
-def _split_cell(address):
+def split_cell(address):
     """A cell address such as B12 as (row 12, column 2)."""
     letters = "".join(ch for ch in address if ch.isalpha())
     digits = "".join(ch for ch in address if ch.isdigit())
@@ -242,21 +441,38 @@ def _parameter_value(raw):
     return None, None
 
 
+def params_sheet(doc):
+    """The spreadsheet that holds the key dimensions, or None.
+
+    The sheet whose object name is Params; failing that, the sheet whose label is Params. FreeCAD's
+    interface names a new sheet Spreadsheet and lets the owner change only its label, and an
+    expression such as Params.length finds a sheet by label too. Labels are unique in a document,
+    so the second rule finds at most one sheet.
+    """
+    sheet = doc.getObject("Params")
+    if sheet is not None and sheet.isDerivedFrom("Spreadsheet::Sheet"):
+        return sheet
+    for obj in doc.Objects:
+        if obj.isDerivedFrom("Spreadsheet::Sheet") and obj.Label == "Params":
+            return obj
+    return None
+
+
 def parameters(doc):
-    """Every aliased cell of the spreadsheet named Params: alias, cell, value, unit, comment.
+    """Every aliased cell of the Params sheet (params_sheet): alias, cell, value, unit, comment.
 
     The comment is the text in column C of the same row (guidelines 7.1). Ordered by row, then
     column. An empty list when the document has no Params sheet.
     """
-    sheet = doc.getObject("Params")
-    if sheet is None or not sheet.isDerivedFrom("Spreadsheet::Sheet"):
+    sheet = params_sheet(doc)
+    if sheet is None:
         return []
     rows = []
     for address in sheet.getUsedCells():
         alias = sheet.getAlias(address)
         if not alias:
             continue
-        row, col = _split_cell(address)
+        row, col = split_cell(address)
         try:
             raw = sheet.get(alias)
         except Exception:  # a cell in error has no value

@@ -9,6 +9,9 @@
 #   tessellation  {"linearDeflectionMm": number > 0}, for parts.glb; set by the caller, never
 #                 taken from a FreeCAD preference
 #
+# What is a part, an unlinked solid, an unsupported object or a helper: crafter_model.classify.
+# The model-convention checks ("check my model"): crafter_checks.
+#
 # Fails with a crafter_common.JobFailure (typed for the wrapper) when the model is missing or
 # cannot be opened, when two objects carry the same CrafterId (guidelines 7.4), or when the
 # model file's bytes change while the job runs.
@@ -22,12 +25,13 @@ import time
 
 import FreeCAD as App
 
+import crafter_checks
 import crafter_common
 import crafter_glb
 import crafter_model
 import crafter_size
 
-GEOMETRY_SCHEMA_VERSION = 1
+GEOMETRY_SCHEMA_VERSION = 2
 GEOMETRY_FILE = "geometry.json"
 GLB_FILE = "parts.glb"
 
@@ -115,9 +119,32 @@ def describe_unlinked(obj):
     }
 
 
+def describe_unsupported(obj, reason, sources, solid_count):
+    """What geometry.json says about an object Crafter cannot use as a part (roadmap V1 D2)."""
+    return {
+        "objectName": obj.Name,
+        "label": obj.Label,
+        "typeId": obj.TypeId,
+        "reason": reason,
+        "sourceObjectNames": sources,
+        "solidCount": solid_count,
+    }
+
+
+def _trusted_boxes(parts, unlinked, untrusted_names):
+    """Axis-aligned boxes of the parts and unlinked solids whose position Crafter can trust."""
+    boxes = []
+    for entry in parts + unlinked:
+        if entry["objectName"] in untrusted_names or entry["measures"] is None:
+            continue
+        boxes.append(entry["measures"]["axisAlignedBox"])
+    return boxes
+
+
 def read_document(doc):
-    """Parts, unlinked solids, helper count, stale objects and parameters of an open document."""
-    part_objects = [o for o in doc.Objects if hasattr(o, "CrafterId")]
+    """Parts, unlinked solids, unsupported objects, findings, helpers, stale objects, parameters."""
+    groups = crafter_model.classify(doc)
+    part_objects = groups["parts"]
     duplicates = _duplicates(part_objects)
     if duplicates:
         listed = "; ".join(f"{d['crafterId']} on {', '.join(d['objectNames'])}" for d in duplicates)
@@ -126,25 +153,36 @@ def read_document(doc):
             f"The same CrafterId is on more than one object: {listed}. Decide which object keeps the code.",
             {"duplicates": duplicates},
         )
-    consumed = crafter_model.consumed_object_names(doc)
-    unlinked, helpers = [], 0
-    for obj in doc.Objects:
-        if hasattr(obj, "CrafterId") or not crafter_model.is_shape_object(obj):
-            continue
-        if obj.Name not in consumed and not crafter_model.shape_problems(obj.Shape):
-            unlinked.append(obj)
-        else:
-            helpers += 1
     parts = sorted(
         (describe_part(o) for o in part_objects),
         key=lambda p: _id_sort_key(p["crafterId"]),
     )
+    unlinked = sorted((describe_unlinked(o) for o in groups["unlinked"]), key=lambda u: u["objectName"])
+    unsupported = sorted(
+        (describe_unsupported(*entry) for entry in groups["unsupported"]),
+        key=lambda u: u["objectName"],
+    )
+    params = crafter_model.parameters(doc)
+    findings = []
+    for obj in part_objects:
+        findings += crafter_checks.part_findings(obj)
+    for obj in groups["unlinked"]:
+        findings += crafter_checks.unlinked_findings(obj)
+    for obj in groups["emptyBodies"]:
+        findings.append(crafter_checks.finding("body-without-solid", objectName=obj.Name))
+    findings += crafter_checks.params_findings(doc, params)
+    findings += crafter_checks.literal_findings(doc, params)
+    findings += crafter_checks.unit_system_findings(doc)
+    untrusted = {f["objectName"] for f in findings if f["code"] in ("id-inside-body", "placed-by-container")}
+    findings += crafter_checks.z_findings(_trusted_boxes(parts, unlinked, untrusted))
     return {
         "parts": parts,
-        "unlinkedSolids": sorted((describe_unlinked(o) for o in unlinked), key=lambda u: u["objectName"]),
-        "helperCount": helpers,
+        "unlinkedSolids": unlinked,
+        "helperCount": groups["helperCount"],
         "staleObjectNames": sorted(o.Name for o in doc.Objects if any(s in o.State for s in ("Touched", "Invalid", "Error"))),
-        "parameters": crafter_model.parameters(doc),
+        "parameters": params,
+        "unsupportedObjects": unsupported,
+        "conventionFindings": crafter_checks.sorted_findings(findings),
     }
 
 
@@ -165,7 +203,7 @@ def run(job):
         document_name = doc.Name
         object_count = len(doc.Objects)
         # Shapes for the mesh, in the order of geometry.json; a part without a solid gets no node.
-        by_id = {str(o.CrafterId): o for o in doc.Objects if hasattr(o, "CrafterId")}
+        by_id = {str(o.CrafterId): o for o in doc.Objects if crafter_model.is_part(o)}
         mesh_parts = [(p["crafterId"], by_id[p["crafterId"]].Shape) for p in content["parts"] if p["measures"] is not None]
         read = time.monotonic()
         os.makedirs(output_dir, exist_ok=True)
@@ -207,6 +245,8 @@ def run(job):
         "modelSha256": sha_before,
         "partCount": len(content["parts"]),
         "unlinkedCount": len(content["unlinkedSolids"]),
+        "unsupportedCount": len(content["unsupportedObjects"]),
+        "findingCount": len(content["conventionFindings"]),
         "timingsMs": {
             "open": round((opened - started) * 1000, 1),
             "read": round((read - opened) * 1000, 1),

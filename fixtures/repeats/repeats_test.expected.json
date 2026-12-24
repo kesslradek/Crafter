@@ -1,0 +1,300 @@
+{
+ "fixture": "repeats_test.FCStd",
+ "note": "Expected import result, worked out from generator/repeats_build.py. Every repeat is reported by name; every source stays a piece of its own. Lengths in mm within 0.001; volumes within 0.01 mm3.",
+ "outcome": "ok",
+ "parts": [
+  {
+   "crafterId": "P-001",
+   "objectName": "Spacer",
+   "typeId": "Part::Box",
+   "finishedSizeMm": [
+    30,
+    30,
+    30
+   ],
+   "boxMinMm": [
+    0,
+    -100,
+    0
+   ],
+   "boxMaxMm": [
+    30,
+    -70,
+    30
+   ],
+   "volumeMm3": 27000,
+   "problems": []
+  }
+ ],
+ "unlinkedSolids": [
+  {
+   "objectName": "Bracket",
+   "typeId": "Part::Box",
+   "finishedSizeMm": [
+    15,
+    60,
+    60
+   ],
+   "boxMinMm": [
+    -110,
+    100,
+    0
+   ],
+   "boxMaxMm": [
+    -50,
+    115,
+    60
+   ],
+   "volumeMm3": 54000
+  },
+  {
+   "objectName": "Finial",
+   "typeId": "Part::Sphere",
+   "finishedSizeMm": [
+    40,
+    40,
+    40
+   ],
+   "boxMinMm": [
+    -120,
+    -20,
+    0
+   ],
+   "boxMaxMm": [
+    -80,
+    20,
+    40
+   ],
+   "volumeMm3": 33510.321638
+  },
+  {
+   "objectName": "PairLeft",
+   "typeId": "Part::Box",
+   "finishedSizeMm": [
+    30,
+    30,
+    30
+   ],
+   "boxMinMm": [
+    -200,
+    -200,
+    0
+   ],
+   "boxMaxMm": [
+    -170,
+    -170,
+    30
+   ],
+   "volumeMm3": 27000
+  },
+  {
+   "objectName": "PairRight",
+   "typeId": "Part::Box",
+   "finishedSizeMm": [
+    30,
+    30,
+    30
+   ],
+   "boxMinMm": [
+    -150,
+    -200,
+    0
+   ],
+   "boxMaxMm": [
+    -120,
+    -170,
+    30
+   ],
+   "volumeMm3": 27000
+  },
+  {
+   "objectName": "Peg",
+   "typeId": "Part::Cylinder",
+   "finishedSizeMm": [
+    12,
+    12,
+    40
+   ],
+   "boxMinMm": [
+    -6,
+    144,
+    0
+   ],
+   "boxMaxMm": [
+    6,
+    156,
+    40
+   ],
+   "volumeMm3": 4523.893421
+  },
+  {
+   "objectName": "Rung",
+   "typeId": "Part::Box",
+   "finishedSizeMm": [
+    20,
+    20,
+    200
+   ],
+   "boxMinMm": [
+    0,
+    100,
+    0
+   ],
+   "boxMaxMm": [
+    20,
+    120,
+    200
+   ],
+   "volumeMm3": 80000
+  },
+  {
+   "objectName": "Slat",
+   "typeId": "Part::Box",
+   "finishedSizeMm": [
+    10,
+    30,
+    400
+   ],
+   "boxMinMm": [
+    0,
+    0,
+    0
+   ],
+   "boxMaxMm": [
+    400,
+    30,
+    10
+   ],
+   "volumeMm3": 120000
+  },
+  {
+   "objectName": "SpacerCopy",
+   "typeId": "Part::Feature",
+   "finishedSizeMm": [
+    30,
+    30,
+    30
+   ],
+   "boxMinMm": [
+    100,
+    -100,
+    0
+   ],
+   "boxMaxMm": [
+    130,
+    -70,
+    30
+   ],
+   "volumeMm3": 27000
+  }
+ ],
+ "helperCount": 10,
+ "unsupportedObjects": [
+  {
+   "objectName": "Array",
+   "label": "Rungs (array)",
+   "typeId": "Part::FeaturePython",
+   "reason": "array",
+   "sourceObjectNames": [
+    "Rung"
+   ],
+   "solidCount": 3
+  },
+  {
+   "objectName": "Array001",
+   "label": "Pegs (link array)",
+   "typeId": "Part::FeaturePython",
+   "reason": "array",
+   "sourceObjectNames": [
+    "Peg"
+   ],
+   "solidCount": 3
+  },
+  {
+   "objectName": "BracketMirror",
+   "label": "Bracket (mirror)",
+   "typeId": "Part::Mirroring",
+   "reason": "mirror",
+   "sourceObjectNames": [
+    "Bracket"
+   ],
+   "solidCount": 1
+  },
+  {
+   "objectName": "Clone",
+   "label": "Finial (clone)",
+   "typeId": "Part::FeaturePython",
+   "reason": "clone",
+   "sourceObjectNames": [
+    "Finial"
+   ],
+   "solidCount": 1
+  },
+  {
+   "objectName": "FootRail",
+   "label": "Foot rail",
+   "typeId": "PartDesign::Body",
+   "reason": "pattern",
+   "sourceObjectNames": [],
+   "solidCount": 4
+  },
+  {
+   "objectName": "Pair",
+   "label": "Pair (compound)",
+   "typeId": "Part::Compound",
+   "reason": "compound",
+   "sourceObjectNames": [
+    "PairLeft",
+    "PairRight"
+   ],
+   "solidCount": 2
+  },
+  {
+   "objectName": "SlatBinder",
+   "label": "Slat (binder)",
+   "typeId": "PartDesign::SubShapeBinder",
+   "reason": "binder",
+   "sourceObjectNames": [
+    "Slat"
+   ],
+   "solidCount": 1
+  },
+  {
+   "objectName": "SlatLink",
+   "label": "Slat (link)",
+   "typeId": "App::Link",
+   "reason": "link",
+   "sourceObjectNames": [
+    "Slat"
+   ],
+   "solidCount": 1
+  },
+  {
+   "objectName": "SpacerLink",
+   "label": "Spacer (link)",
+   "typeId": "App::Link",
+   "reason": "link",
+   "sourceObjectNames": [
+    "Spacer"
+   ],
+   "solidCount": 1
+  }
+ ],
+ "conventionFindings": [],
+ "parameterAliases": [
+  "slat_length",
+  "slat_width",
+  "slat_thickness",
+  "pitch",
+  "rung_size",
+  "rung_length",
+  "peg_d",
+  "peg_length",
+  "finial_d",
+  "bracket_size",
+  "bracket_thickness",
+  "foot_size",
+  "foot_height",
+  "spacer_size"
+ ]
+}

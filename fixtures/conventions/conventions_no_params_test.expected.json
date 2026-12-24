@@ -1,0 +1,40 @@
+{
+ "fixture": "conventions_no_params_test.FCStd",
+ "note": "No sheet is named or labelled Params: no parameters, and one warning naming the sheet there is.",
+ "outcome": "ok",
+ "parts": [],
+ "unlinkedSolids": [
+  {
+   "objectName": "Block",
+   "typeId": "Part::Box",
+   "finishedSizeMm": [
+    50,
+    50,
+    50
+   ],
+   "boxMinMm": [
+    0,
+    0,
+    0
+   ],
+   "boxMaxMm": [
+    50,
+    50,
+    50
+   ],
+   "volumeMm3": 125000
+  }
+ ],
+ "helperCount": 0,
+ "unsupportedObjects": [],
+ "conventionFindings": [
+  {
+   "code": "no-params-sheet",
+   "severity": "warning",
+   "sheetNames": [
+    "Spreadsheet"
+   ]
+  }
+ ],
+ "parameterAliases": []
+}
