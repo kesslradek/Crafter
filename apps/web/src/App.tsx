@@ -1,12 +1,24 @@
+import { useEffect } from 'react';
+import { DesignShell } from './app/DesignShell.tsx';
+import { followLinksInApp, useAppLocation } from './app/navigation.ts';
+import { CutListPage, CutListPrintPage, ReconcilePage } from './app/pending-screens.tsx';
 import { UiTestPage } from './dev/UiTestPage.tsx';
 import { ViewerTestPage } from './dev/ViewerTestPage.tsx';
-import { devUiPath, devViewerPath, pageFor } from './pages.ts';
+import { designsPath, devUiPath, devViewerPath, routeFor } from './pages.ts';
+import { DesignsPage } from './screens/designs/DesignsPage.tsx';
+import { NewDesignPage } from './screens/designs/NewDesignPage.tsx';
+import { ModelPage } from './screens/model/ModelPage.tsx';
 
-function Placeholder({ message }: { message: string }) {
+function NotFound({ pathname }: { pathname: string }) {
   return (
     <main className="app-placeholder">
       <p className="app-name cr-t-title">Crafter</p>
-      <p>{message}</p>
+      <p>{`There is no page at ${pathname}.`}</p>
+      <p>
+        <a className="app-link" href={designsPath}>
+          Open the list of designs
+        </a>
+      </p>
       <p>
         <a className="app-link" href={devUiPath}>
           Open the component test page
@@ -21,16 +33,41 @@ function Placeholder({ message }: { message: string }) {
   );
 }
 
-export function App({ pathname }: { pathname: string }) {
-  const page = pageFor(pathname);
-  switch (page) {
-    case 'home':
-      return <Placeholder message="Nothing is built here yet." />;
+/** The page for a path. `pathname` is for rendering outside a browser (tests); the browser's wins. */
+export function App({ pathname: initialPathname }: { pathname: string }) {
+  const { pathname } = useAppLocation(initialPathname);
+  useEffect(() => followLinksInApp(document), []);
+  const route = routeFor(pathname);
+  switch (route.page) {
+    case 'designs':
+      return <DesignsPage />;
+    case 'new-design':
+      return <NewDesignPage />;
+    case 'model':
+      return (
+        <DesignShell key={route.code} code={route.code} current="model">
+          {(design) => <ModelPage design={design} />}
+        </DesignShell>
+      );
+    case 'reconcile':
+      return (
+        <DesignShell key={route.code} code={route.code} current="reconcile">
+          {() => <ReconcilePage code={route.code} />}
+        </DesignShell>
+      );
+    case 'cut-list':
+      return (
+        <DesignShell key={route.code} code={route.code} current="cut-list">
+          {() => <CutListPage code={route.code} />}
+        </DesignShell>
+      );
+    case 'cut-list-print':
+      return <CutListPrintPage code={route.code} />;
     case 'dev-ui':
       return <UiTestPage />;
     case 'dev-viewer':
       return <ViewerTestPage />;
     case 'not-found':
-      return <Placeholder message={`There is no page at ${pathname}.`} />;
+      return <NotFound pathname={pathname} />;
   }
 }

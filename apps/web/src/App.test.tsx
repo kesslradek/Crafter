@@ -4,11 +4,23 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, test } from 'vitest';
 import { App } from './App.tsx';
 import { previewDocument } from './dev/PreviewFrame.tsx';
-import { pageFor } from './pages.ts';
+import { pageFor, routeFor } from './pages.ts';
 
 describe('pages', () => {
   test('the path picks the page', () => {
-    expect(pageFor('/')).toBe('home');
+    expect(pageFor('/')).toBe('designs');
+    expect(pageFor('/designs')).toBe('designs');
+    expect(pageFor('/designs/')).toBe('designs');
+    expect(pageFor('/designs/new')).toBe('new-design');
+    expect(routeFor('/designs/HX-001')).toEqual({ page: 'model', code: 'HX-001' });
+    expect(routeFor('/designs/HX-001/reconcile')).toEqual({ page: 'reconcile', code: 'HX-001' });
+    expect(routeFor('/designs/HX-001/cut-list')).toEqual({ page: 'cut-list', code: 'HX-001' });
+    expect(routeFor('/designs/HX-001/cut-list/print/')).toEqual({ page: 'cut-list-print', code: 'HX-001' });
+    // Not a design code, or a page a design does not have.
+    expect(pageFor('/designs/hx-001')).toBe('not-found');
+    expect(pageFor('/designs/HX-000')).toBe('not-found');
+    expect(pageFor('/designs/HX-001/steps')).toBe('not-found');
+    expect(pageFor('/designs/%E0%A4%A')).toBe('not-found');
     expect(pageFor('/dev/ui')).toBe('dev-ui');
     expect(pageFor('/dev/ui/')).toBe('dev-ui');
     expect(pageFor('/dev/uix')).toBe('not-found');
@@ -19,6 +31,7 @@ describe('pages', () => {
   test('an unknown path names itself and offers the test page', () => {
     const html = renderToStaticMarkup(<App pathname="/nowhere" />);
     expect(html).toContain('There is no page at /nowhere.');
+    expect(html).toContain('href="/designs"');
     expect(html).toContain('href="/dev/ui"');
     expect(html).toContain('href="/dev/viewer"');
   });

@@ -16,3 +16,150 @@
   border-radius: var(--radius-sm);
   box-shadow: var(--focus-ring);
 }
+
+/* The pages of a design and the list of designs (roadmap V1 section 5). */
+.app-page :where(h1, h2, h3, p) {
+  margin: 0;
+}
+.app-page {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  padding: var(--space-5) var(--space-6) var(--space-6);
+  min-width: 0;
+}
+.app-page-narrow {
+  max-width: calc(var(--width-main) + var(--width-side) + var(--space-6) * 3);
+  gap: var(--space-5);
+}
+.app-page-form {
+  max-width: calc(var(--width-main) + var(--space-6) * 2);
+  gap: var(--space-5);
+}
+.app-page-head {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: var(--space-4);
+  flex-wrap: wrap;
+}
+.app-fields {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-5);
+  min-width: 0;
+}
+.app-fields .cr-field {
+  max-width: 100%;
+}
+.app-field-row {
+  display: flex;
+  gap: var(--space-4);
+  flex-wrap: wrap;
+}
+.app-field-row > .cr-field:last-child {
+  flex: 1 1 var(--width-list);
+}
+.app-field-stack {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+.app-form-foot,
+.app-inline-actions,
+.app-pop-foot {
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+  flex-wrap: wrap;
+}
+.app-pop-foot {
+  padding-top: var(--space-2);
+  border-top: var(--border-thin) solid var(--line);
+}
+.app-dims {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--space-3);
+}
+.app-dims .cr-field {
+  width: auto;
+}
+.app-counts {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-4);
+  margin-right: var(--space-2);
+}
+.app-missing-list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+/* The model view: the list, the viewer, the panel; they wrap where their bases no longer fit. */
+.app-model {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-4);
+  align-items: flex-start;
+}
+.app-model-list-col {
+  flex: 1 1 var(--width-list);
+  min-width: min(100%, var(--width-list-min));
+  max-width: var(--width-list-max);
+}
+.app-model-list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+.app-model-list .cr-table-scroll {
+  max-width: 100%;
+}
+.app-list-empty {
+  margin: 0;
+  padding: var(--space-4);
+}
+.app-model-view {
+  flex: 999 1 calc(var(--width-main) * 2 / 3);
+  min-width: 0;
+}
+.app-model-panel {
+  flex: 1 1 var(--width-panel);
+  min-width: min(100%, var(--width-panel-min));
+  max-width: var(--width-panel-max);
+}
+.app-model-view .cr-viewer {
+  max-width: 100%;
+}
+/* The 3D canvas fills the frame; the frame's toolbar, note and foot sit over it. */
+.app-model-view .cr-viewer-draw {
+  position: absolute;
+  inset: 0;
+  width: auto;
+  max-width: none;
+}
+.app-viewer-canvas,
+.app-preview-canvas {
+  width: 100%;
+  height: 100%;
+}
+.app-preview-canvas {
+  height: var(--height-preview);
+}
+.cr-preview .app-preview-canvas {
+  position: absolute;
+  inset: 0;
+}
+/* Turning the model with a finger must not scroll the page. */
+.app-viewer-canvas canvas,
+.app-preview-canvas canvas {
+  touch-action: none;
+}
+.app-viewer-empty {
+  height: auto;
+  min-height: var(--height-preview);
+  justify-content: flex-start;
+}

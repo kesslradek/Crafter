@@ -1,5 +1,5 @@
-// The 3D viewer, smoke-test version (roadmap P0.8): parts in `part` with `part-edge` edges on a
-// `surface` ground, the selected part in `part-selected`. No lights, shading, shadows or
+// The 3D viewer, smoke-test version (roadmap P0.8): parts in `part` with `part-edge` edges on the
+// frame's `surface` ground (the canvas is transparent), the selected part in `part-selected`. No lights, shading, shadows or
 // reflections: it is a drawing, not a render (design system, "The 3D viewer"). No dimming,
 // section or exploded view yet (Phase 1).
 //
@@ -10,7 +10,7 @@ import { Canvas, useThree, type ThreeEvent } from '@react-three/fiber';
 import { useEffect, useLayoutEffect, useMemo, useRef, type ComponentRef } from 'react';
 import { LineBasicMaterial, MeshBasicMaterial, PerspectiveCamera, Sphere, Vector3, type Box3 } from 'three';
 import { acceleratedRaycast } from 'three-mesh-bvh';
-import type { ViewerColours } from './colours.ts';
+import type { ViewerColours } from '@crafter/ui';
 import type { ViewerModel } from './model.ts';
 import { ViewerProbe } from './probe.tsx';
 
@@ -39,18 +39,18 @@ export function PartViewer({ model, colours, selectedId, onSelect, label }: Part
     () => ({
       // Polygon offset pushes faces back a little so the edge lines on them are not hidden.
       part: new MeshBasicMaterial({
-        color: colours.part,
+        color: colours.face.rest,
         polygonOffset: true,
         polygonOffsetFactor: 1,
         polygonOffsetUnits: 1,
       }),
       selected: new MeshBasicMaterial({
-        color: colours.partSelected,
+        color: colours.face.selected,
         polygonOffset: true,
         polygonOffsetFactor: 1,
         polygonOffsetUnits: 1,
       }),
-      edge: new LineBasicMaterial({ color: colours.partEdge }),
+      edge: new LineBasicMaterial({ color: colours.edge.rest }),
     }),
     [colours],
   );
@@ -83,7 +83,6 @@ export function PartViewer({ model, colours, selectedId, onSelect, label }: Part
           if (event.type === 'click') onSelect(null);
         }}
       >
-        <color attach="background" args={[colours.surface]} />
         <group onClick={onClick}>
           {model.parts.map((part) => (
             <mesh

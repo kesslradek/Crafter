@@ -8,7 +8,7 @@ import type { DevPart } from '@crafter/schema/api';
 import { useState } from 'react';
 import { useDevModel, useDevPartList } from '../api/dev-fixtures.ts';
 import { useSelection } from '../state/selection.ts';
-import { readViewerColours } from '../viewer/colours.ts';
+import { readPageViewerColours } from '../viewer/colours.ts';
 import { formatSizeMm } from '../viewer/format.ts';
 import { PartViewer } from '../viewer/PartViewer.tsx';
 
@@ -72,7 +72,7 @@ export function ViewerTestPage() {
   const selectedId = useSelection((state) => state.selectedId);
   const select = useSelection((state) => state.select);
   // Read once: the tokens do not change while the page is open.
-  const [colours] = useState(() => readViewerColours(document.documentElement));
+  const [colours] = useState(() => readPageViewerColours(document.documentElement));
 
   const body = () => {
     if (!colours.ok) return <Message>{colours.message}</Message>;
