@@ -1,0 +1,20 @@
+# Probe of the entry pattern recommended for the bridge (spike S1).
+# Run as:  CRAFTER_JOB=<job.json> freecadcmd crafter_bridge.FCMacro
+# A .FCMacro is executed as __main__ (not imported by file name), so it cannot be shadowed by a
+# bundled module and leaves no __pycache__. It turns bytecode writing off for everything it imports,
+# runs the job script named in the job file, and always writes a result file.
+import json, os, runpy, sys, traceback
+sys.dont_write_bytecode = True
+HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, HERE)
+job = json.load(open(os.environ["CRAFTER_JOB"], encoding="utf-8"))
+code = 0
+try:
+    ns = runpy.run_path(os.path.join(HERE, job["script"]), run_name="crafter_job")
+    result = {"ok": True, "value": ns["run"](job)}
+except BaseException as e:  # SystemExit included: a job must report, not exit
+    result = {"ok": False, "reason": type(e).__name__, "message": str(e), "traceback": traceback.format_exc()}
+    code = 1
+with open(job["resultPath"], "w", encoding="utf-8") as f:
+    json.dump(result, f, indent=1)
+sys.exit(code)
