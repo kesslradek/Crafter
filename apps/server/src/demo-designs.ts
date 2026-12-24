@@ -5,7 +5,7 @@
  * `config.ts` refuses) makes the server take each fixture below through the product's own
  * commands, in process and in this order: `createDesign`, `attachModel`, `importModel`, the
  * reconciliation read, `adoptParts`. So the designs list of a throwaway library opens with the
- * hex pendant, the two floor lamps and the wave shelf, each imported and adopted exactly as the
+ * hex pendant, the two floor lamps, the wave shelf and the square beam pendant, each imported and adopted exactly as the
  * screens would do it. Every fixture carries its part IDs, so nothing is stamped. Nothing under
  * `fixtures/` is ever written: the model reaches the library as an upload, like any other.
  */
@@ -61,6 +61,12 @@ export const demoDesigns: readonly DemoDesign[] = [
     name: 'Wave shelf',
     intendedUse: 'Wall shelf of flat slats. Test fixture: dimensions are estimates from a photo.',
     modelPath: fixturePath('wave-shelf/wave_shelf_test.FCStd'),
+  },
+  {
+    code: 'SQ-001',
+    name: 'Square beam pendant',
+    intendedUse: 'Pendant over a dining table. Test fixture: dimensions are estimates from a picture.',
+    modelPath: fixturePath('square-beam-pendant/square_beam_pendant_test.FCStd'),
   },
 ];
 

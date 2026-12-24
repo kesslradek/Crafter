@@ -1,0 +1,954 @@
+{
+ "fixture": "square_beam_pendant_test.FCStd",
+ "note": "Expected import result for the square beam pendant, written by generator/beam_pendant_build.py from the finished document. Worked out from the parameters: the finished size and box of the four beams; everything of the LED channels, diffusers, LED strips, the driver, the mounting plate and the spacer tube; the finished size and volume of the wire ropes, jute ropes and feed cable; the ring's volume. Regression pins, measured with FreeCAD's API on the generated shapes (Shape.Volume, Shape.optimalBoundingBox(False, False)): the beams' volumes, the boxes of the tilted ropes and cable and of the ring, and every value of the eye bolts, flange nuts and canopy; finished sizes not worked out come from the bridge's own crafter_size.py run on the same shapes. Every worked-out value was checked against the measure. Lengths in mm within 0.001; volumes within 0.01 mm3.",
+ "outcome": "ok",
+ "parts": [
+  {
+   "crafterId": "P-001",
+   "objectName": "Beam1",
+   "typeId": "Part::Cut",
+   "finishedSizeMm": [
+    90.0,
+    120.0,
+    1000.0
+   ],
+   "boxMinMm": [
+    -500.0,
+    380.0,
+    0.0
+   ],
+   "boxMaxMm": [
+    500.0,
+    500.0,
+    90.0
+   ],
+   "volumeMm3": 9334336.771822,
+   "problems": []
+  },
+  {
+   "crafterId": "P-002",
+   "objectName": "Beam2",
+   "typeId": "Part::Cut",
+   "finishedSizeMm": [
+    90.0,
+    120.0,
+    1000.0
+   ],
+   "boxMinMm": [
+    380.0,
+    -500.0,
+    0.0
+   ],
+   "boxMaxMm": [
+    500.0,
+    500.0,
+    90.0
+   ],
+   "volumeMm3": 9338358.010419,
+   "problems": []
+  },
+  {
+   "crafterId": "P-003",
+   "objectName": "Beam3",
+   "typeId": "Part::Cut",
+   "finishedSizeMm": [
+    90.0,
+    120.0,
+    1000.0
+   ],
+   "boxMinMm": [
+    -500.0,
+    -500.0,
+    0.0
+   ],
+   "boxMaxMm": [
+    500.0,
+    -380.0,
+    90.0
+   ],
+   "volumeMm3": 9338358.010419,
+   "problems": []
+  },
+  {
+   "crafterId": "P-004",
+   "objectName": "Beam4",
+   "typeId": "Part::Cut",
+   "finishedSizeMm": [
+    90.0,
+    120.0,
+    1000.0
+   ],
+   "boxMinMm": [
+    -500.0,
+    -500.0,
+    0.0
+   ],
+   "boxMaxMm": [
+    -380.0,
+    500.0,
+    90.0
+   ],
+   "volumeMm3": 9338358.010419,
+   "problems": []
+  },
+  {
+   "crafterId": "P-005",
+   "objectName": "CornerEyeBolt0",
+   "typeId": "Part::MultiFuse",
+   "finishedSizeMm": [
+    25.0,
+    45.0,
+    134.0
+   ],
+   "boxMinMm": [
+    420.554563,
+    420.554563,
+    4.0
+   ],
+   "boxMaxMm": [
+    459.445437,
+    459.445437,
+    138.0
+   ],
+   "volumeMm3": 20741.12316,
+   "problems": []
+  },
+  {
+   "crafterId": "P-006",
+   "objectName": "CornerEyeBolt1",
+   "typeId": "Part::MultiFuse",
+   "finishedSizeMm": [
+    25.0,
+    45.0,
+    134.0
+   ],
+   "boxMinMm": [
+    420.554563,
+    -459.445437,
+    4.0
+   ],
+   "boxMaxMm": [
+    459.445437,
+    -420.554563,
+    138.0
+   ],
+   "volumeMm3": 20741.12323,
+   "problems": []
+  },
+  {
+   "crafterId": "P-007",
+   "objectName": "CornerEyeBolt2",
+   "typeId": "Part::MultiFuse",
+   "finishedSizeMm": [
+    25.0,
+    45.0,
+    134.0
+   ],
+   "boxMinMm": [
+    -459.445437,
+    -459.445437,
+    4.0
+   ],
+   "boxMaxMm": [
+    -420.554563,
+    -420.554563,
+    138.0
+   ],
+   "volumeMm3": 20741.123202,
+   "problems": []
+  },
+  {
+   "crafterId": "P-008",
+   "objectName": "CornerEyeBolt3",
+   "typeId": "Part::MultiFuse",
+   "finishedSizeMm": [
+    25.0,
+    45.0,
+    134.0
+   ],
+   "boxMinMm": [
+    -459.445437,
+    420.554563,
+    4.0
+   ],
+   "boxMaxMm": [
+    -420.554563,
+    459.445437,
+    138.0
+   ],
+   "volumeMm3": 20741.123187,
+   "problems": []
+  },
+  {
+   "crafterId": "P-009",
+   "objectName": "FlangeNut0",
+   "typeId": "Part::Cut",
+   "finishedSizeMm": [
+    10.0,
+    22.0,
+    22.0
+   ],
+   "boxMinMm": [
+    429.0,
+    429.0,
+    4.0
+   ],
+   "boxMaxMm": [
+    451.0,
+    451.0,
+    14.0
+   ],
+   "volumeMm3": 1977.117992,
+   "problems": []
+  },
+  {
+   "crafterId": "P-010",
+   "objectName": "FlangeNut1",
+   "typeId": "Part::Cut",
+   "finishedSizeMm": [
+    10.0,
+    22.0,
+    22.0
+   ],
+   "boxMinMm": [
+    429.0,
+    -451.0,
+    4.0
+   ],
+   "boxMaxMm": [
+    451.0,
+    -429.0,
+    14.0
+   ],
+   "volumeMm3": 1977.117992,
+   "problems": []
+  },
+  {
+   "crafterId": "P-011",
+   "objectName": "FlangeNut2",
+   "typeId": "Part::Cut",
+   "finishedSizeMm": [
+    10.0,
+    22.0,
+    22.0
+   ],
+   "boxMinMm": [
+    -451.0,
+    -451.0,
+    4.0
+   ],
+   "boxMaxMm": [
+    -429.0,
+    -429.0,
+    14.0
+   ],
+   "volumeMm3": 1977.117992,
+   "problems": []
+  },
+  {
+   "crafterId": "P-012",
+   "objectName": "FlangeNut3",
+   "typeId": "Part::Cut",
+   "finishedSizeMm": [
+    10.0,
+    22.0,
+    22.0
+   ],
+   "boxMinMm": [
+    -451.0,
+    429.0,
+    4.0
+   ],
+   "boxMaxMm": [
+    -429.0,
+    451.0,
+    14.0
+   ],
+   "volumeMm3": 1977.117992,
+   "problems": []
+  },
+  {
+   "crafterId": "P-013",
+   "objectName": "WireRope0",
+   "typeId": "Part::Cylinder",
+   "finishedSizeMm": [
+    3.0,
+    3.0,
+    911.081258
+   ],
+   "boxMinMm": [
+    7.164195,
+    7.164195,
+    151.995281
+   ],
+   "boxMaxMm": [
+    441.321086,
+    441.321086,
+    830.509822
+   ],
+   "volumeMm3": 6440.05392,
+   "problems": []
+  },
+  {
+   "crafterId": "P-014",
+   "objectName": "WireRope1",
+   "typeId": "Part::Cylinder",
+   "finishedSizeMm": [
+    3.0,
+    3.0,
+    911.081258
+   ],
+   "boxMinMm": [
+    7.164195,
+    -441.321086,
+    151.995281
+   ],
+   "boxMaxMm": [
+    441.321086,
+    -7.164195,
+    830.509822
+   ],
+   "volumeMm3": 6440.05392,
+   "problems": []
+  },
+  {
+   "crafterId": "P-015",
+   "objectName": "WireRope2",
+   "typeId": "Part::Cylinder",
+   "finishedSizeMm": [
+    3.0,
+    3.0,
+    911.081258
+   ],
+   "boxMinMm": [
+    -441.321086,
+    -441.321086,
+    151.995281
+   ],
+   "boxMaxMm": [
+    -7.164195,
+    -7.164195,
+    830.509822
+   ],
+   "volumeMm3": 6440.05392,
+   "problems": []
+  },
+  {
+   "crafterId": "P-016",
+   "objectName": "WireRope3",
+   "typeId": "Part::Cylinder",
+   "finishedSizeMm": [
+    3.0,
+    3.0,
+    911.081258
+   ],
+   "boxMinMm": [
+    -441.321086,
+    7.164195,
+    151.995281
+   ],
+   "boxMaxMm": [
+    -7.164195,
+    441.321086,
+    830.509822
+   ],
+   "volumeMm3": 6440.05392,
+   "problems": []
+  },
+  {
+   "crafterId": "P-017",
+   "objectName": "JuteRope0",
+   "typeId": "Part::Cut",
+   "finishedSizeMm": [
+    16.0,
+    16.0,
+    841.081258
+   ],
+   "boxMinMm": [
+    20.384656,
+    20.384656,
+    169.917395
+   ],
+   "boxMaxMm": [
+    432.836918,
+    432.836918,
+    805.162408
+   ],
+   "volumeMm3": 158540.082063,
+   "problems": []
+  },
+  {
+   "crafterId": "P-018",
+   "objectName": "JuteRope1",
+   "typeId": "Part::Cut",
+   "finishedSizeMm": [
+    16.0,
+    16.0,
+    841.081258
+   ],
+   "boxMinMm": [
+    20.384656,
+    -432.836918,
+    169.917395
+   ],
+   "boxMaxMm": [
+    432.836918,
+    -20.384656,
+    805.162408
+   ],
+   "volumeMm3": 158540.082063,
+   "problems": []
+  },
+  {
+   "crafterId": "P-019",
+   "objectName": "JuteRope2",
+   "typeId": "Part::Cut",
+   "finishedSizeMm": [
+    16.0,
+    16.0,
+    841.081258
+   ],
+   "boxMinMm": [
+    -432.836918,
+    -432.836918,
+    169.917395
+   ],
+   "boxMaxMm": [
+    -20.384656,
+    -20.384656,
+    805.162408
+   ],
+   "volumeMm3": 158540.082063,
+   "problems": []
+  },
+  {
+   "crafterId": "P-020",
+   "objectName": "JuteRope3",
+   "typeId": "Part::Cut",
+   "finishedSizeMm": [
+    16.0,
+    16.0,
+    841.081258
+   ],
+   "boxMinMm": [
+    -432.836918,
+    20.384656,
+    169.917395
+   ],
+   "boxMaxMm": [
+    -20.384656,
+    432.836918,
+    805.162408
+   ],
+   "volumeMm3": 158540.082063,
+   "problems": []
+  },
+  {
+   "crafterId": "P-021",
+   "objectName": "Ring",
+   "typeId": "Part::Torus",
+   "finishedSizeMm": [
+    8.0,
+    66.0,
+    66.0
+   ],
+   "boxMinMm": [
+    -4.0,
+    -33.0,
+    844.505102
+   ],
+   "boxMaxMm": [
+    4.0,
+    33.0,
+    910.505103
+   ],
+   "volumeMm3": 9158.992884,
+   "problems": []
+  },
+  {
+   "crafterId": "P-022",
+   "objectName": "CeilingEyeBolt",
+   "typeId": "Part::MultiFuse",
+   "finishedSizeMm": [
+    25.0,
+    45.0,
+    98.0
+   ],
+   "boxMinMm": [
+    -22.5,
+    -12.5,
+    892.0
+   ],
+   "boxMaxMm": [
+    22.5,
+    12.5,
+    990.0
+   ],
+   "volumeMm3": 17913.690789,
+   "problems": []
+  },
+  {
+   "crafterId": "P-023",
+   "objectName": "Spacer",
+   "typeId": "Part::Cut",
+   "finishedSizeMm": [
+    18.0,
+    18.0,
+    38.5
+   ],
+   "boxMinMm": [
+    -9.0,
+    -9.0,
+    941.5
+   ],
+   "boxMaxMm": [
+    9.0,
+    9.0,
+    980.0
+   ],
+   "volumeMm3": 6773.273761,
+   "problems": []
+  },
+  {
+   "crafterId": "P-024",
+   "objectName": "MountingPlate",
+   "typeId": "Part::Cut",
+   "finishedSizeMm": [
+    10.0,
+    40.0,
+    180.0
+   ],
+   "boxMinMm": [
+    -90.0,
+    -20.0,
+    980.0
+   ],
+   "boxMaxMm": [
+    90.0,
+    20.0,
+    990.0
+   ],
+   "volumeMm3": 69942.256812,
+   "problems": []
+  },
+  {
+   "crafterId": "P-025",
+   "objectName": "Canopy",
+   "typeId": "Part::Cut",
+   "finishedSizeMm": [
+    50.0,
+    220.0,
+    220.0
+   ],
+   "boxMinMm": [
+    -110.0,
+    -110.0,
+    940.0
+   ],
+   "boxMaxMm": [
+    110.0,
+    110.0,
+    990.0
+   ],
+   "volumeMm3": 106631.643324,
+   "problems": []
+  },
+  {
+   "crafterId": "P-026",
+   "objectName": "LedChannel1",
+   "typeId": "Part::Cut",
+   "finishedSizeMm": [
+    12.0,
+    16.0,
+    730.0
+   ],
+   "boxMinMm": [
+    -365.0,
+    392.0,
+    0.0
+   ],
+   "boxMaxMm": [
+    365.0,
+    408.0,
+    12.0
+   ],
+   "volumeMm3": 32937.6,
+   "problems": []
+  },
+  {
+   "crafterId": "P-027",
+   "objectName": "LedChannel2",
+   "typeId": "Part::Cut",
+   "finishedSizeMm": [
+    12.0,
+    16.0,
+    730.0
+   ],
+   "boxMinMm": [
+    392.0,
+    -365.0,
+    0.0
+   ],
+   "boxMaxMm": [
+    408.0,
+    365.0,
+    12.0
+   ],
+   "volumeMm3": 32937.6,
+   "problems": []
+  },
+  {
+   "crafterId": "P-028",
+   "objectName": "LedChannel3",
+   "typeId": "Part::Cut",
+   "finishedSizeMm": [
+    12.0,
+    16.0,
+    730.0
+   ],
+   "boxMinMm": [
+    -365.0,
+    -408.0,
+    0.0
+   ],
+   "boxMaxMm": [
+    365.0,
+    -392.0,
+    12.0
+   ],
+   "volumeMm3": 32937.6,
+   "problems": []
+  },
+  {
+   "crafterId": "P-029",
+   "objectName": "LedChannel4",
+   "typeId": "Part::Cut",
+   "finishedSizeMm": [
+    12.0,
+    16.0,
+    730.0
+   ],
+   "boxMinMm": [
+    -408.0,
+    -365.0,
+    0.0
+   ],
+   "boxMaxMm": [
+    -392.0,
+    365.0,
+    12.0
+   ],
+   "volumeMm3": 32937.6,
+   "problems": []
+  },
+  {
+   "crafterId": "P-030",
+   "objectName": "Diffuser1",
+   "typeId": "Part::Box",
+   "finishedSizeMm": [
+    1.5,
+    13.6,
+    730.0
+   ],
+   "boxMinMm": [
+    -365.0,
+    393.2,
+    0.0
+   ],
+   "boxMaxMm": [
+    365.0,
+    406.8,
+    1.5
+   ],
+   "volumeMm3": 14892.0,
+   "problems": []
+  },
+  {
+   "crafterId": "P-031",
+   "objectName": "Diffuser2",
+   "typeId": "Part::Box",
+   "finishedSizeMm": [
+    1.5,
+    13.6,
+    730.0
+   ],
+   "boxMinMm": [
+    393.2,
+    -365.0,
+    0.0
+   ],
+   "boxMaxMm": [
+    406.8,
+    365.0,
+    1.5
+   ],
+   "volumeMm3": 14892.0,
+   "problems": []
+  },
+  {
+   "crafterId": "P-032",
+   "objectName": "Diffuser3",
+   "typeId": "Part::Box",
+   "finishedSizeMm": [
+    1.5,
+    13.6,
+    730.0
+   ],
+   "boxMinMm": [
+    -365.0,
+    -406.8,
+    0.0
+   ],
+   "boxMaxMm": [
+    365.0,
+    -393.2,
+    1.5
+   ],
+   "volumeMm3": 14892.0,
+   "problems": []
+  },
+  {
+   "crafterId": "P-033",
+   "objectName": "Diffuser4",
+   "typeId": "Part::Box",
+   "finishedSizeMm": [
+    1.5,
+    13.6,
+    730.0
+   ],
+   "boxMinMm": [
+    -406.8,
+    -365.0,
+    0.0
+   ],
+   "boxMaxMm": [
+    -393.2,
+    365.0,
+    1.5
+   ],
+   "volumeMm3": 14892.0,
+   "problems": []
+  },
+  {
+   "crafterId": "P-034",
+   "objectName": "LedStrip1",
+   "typeId": "Part::Box",
+   "finishedSizeMm": [
+    1.5,
+    10.0,
+    710.0
+   ],
+   "boxMinMm": [
+    -355.0,
+    395.0,
+    9.3
+   ],
+   "boxMaxMm": [
+    355.0,
+    405.0,
+    10.8
+   ],
+   "volumeMm3": 10650.0,
+   "problems": []
+  },
+  {
+   "crafterId": "P-035",
+   "objectName": "LedStrip2",
+   "typeId": "Part::Box",
+   "finishedSizeMm": [
+    1.5,
+    10.0,
+    710.0
+   ],
+   "boxMinMm": [
+    395.0,
+    -355.0,
+    9.3
+   ],
+   "boxMaxMm": [
+    405.0,
+    355.0,
+    10.8
+   ],
+   "volumeMm3": 10650.0,
+   "problems": []
+  },
+  {
+   "crafterId": "P-036",
+   "objectName": "LedStrip3",
+   "typeId": "Part::Box",
+   "finishedSizeMm": [
+    1.5,
+    10.0,
+    710.0
+   ],
+   "boxMinMm": [
+    -355.0,
+    -405.0,
+    9.3
+   ],
+   "boxMaxMm": [
+    355.0,
+    -395.0,
+    10.8
+   ],
+   "volumeMm3": 10650.0,
+   "problems": []
+  },
+  {
+   "crafterId": "P-037",
+   "objectName": "LedStrip4",
+   "typeId": "Part::Box",
+   "finishedSizeMm": [
+    1.5,
+    10.0,
+    710.0
+   ],
+   "boxMinMm": [
+    -405.0,
+    -355.0,
+    9.3
+   ],
+   "boxMaxMm": [
+    -395.0,
+    355.0,
+    10.8
+   ],
+   "volumeMm3": 10650.0,
+   "problems": []
+  },
+  {
+   "crafterId": "P-038",
+   "objectName": "Driver",
+   "typeId": "Part::Box",
+   "finishedSizeMm": [
+    30.0,
+    42.0,
+    150.0
+   ],
+   "boxMinMm": [
+    -75.0,
+    -56.0,
+    941.5
+   ],
+   "boxMaxMm": [
+    75.0,
+    -14.0,
+    971.5
+   ],
+   "volumeMm3": 189000.0,
+   "problems": []
+  },
+  {
+   "crafterId": "P-039",
+   "objectName": "FeedCable",
+   "typeId": "Part::Cylinder",
+   "finishedSizeMm": [
+    6.0,
+    6.0,
+    978.435486
+   ],
+   "boxMinMm": [
+    19.698506,
+    47.198506,
+    91.482348
+   ],
+   "boxMaxMm": [
+    375.301494,
+    402.801494,
+    938.517652
+   ],
+   "volumeMm3": 27664.61161,
+   "problems": []
+  }
+ ],
+ "unlinkedSolids": [],
+ "helperCount": 106,
+ "unsupportedObjects": [],
+ "conventionFindings": [],
+ "parameterAliases": [
+  "frame_size",
+  "beam_w",
+  "beam_h",
+  "drop",
+  "groove_w",
+  "groove_d",
+  "groove_in",
+  "groove_stop",
+  "link_w",
+  "link_d",
+  "prof_wall",
+  "diff_t",
+  "strip_w",
+  "strip_t",
+  "strip_end",
+  "bolt_d",
+  "hole_d",
+  "collar_d",
+  "collar_h",
+  "eye_id",
+  "eye_t",
+  "nut_af",
+  "nut_h",
+  "flange_d",
+  "flange_t",
+  "cb_d",
+  "cb_h",
+  "entry_d",
+  "wire_d",
+  "rope_d",
+  "rope_core_d",
+  "loop_gap",
+  "loop_extra",
+  "rope_off_b",
+  "rope_off_t",
+  "hook_r",
+  "ring_id",
+  "ring_t",
+  "canopy_d",
+  "canopy_h",
+  "canopy_t",
+  "plate_l",
+  "plate_w",
+  "plate_t",
+  "anchor_d",
+  "anchor_pitch",
+  "spacer_d",
+  "driver_l",
+  "driver_w",
+  "driver_h",
+  "driver_gap",
+  "feed_d",
+  "feed_off",
+  "gland_d",
+  "feed_extra",
+  "in_half",
+  "corner_c",
+  "lap_h",
+  "groove_end",
+  "groove_y",
+  "chan_len",
+  "strip_len",
+  "entry_x",
+  "eye_mid_r",
+  "ring_mid_r",
+  "ceil_z",
+  "canopy_z",
+  "ceye_z",
+  "ring_z",
+  "line_top_z",
+  "line_bot_z",
+  "line_run",
+  "line_rise",
+  "line_len",
+  "line_angle",
+  "wire_cut_len",
+  "rope_len",
+  "feed_top_x",
+  "feed_run",
+  "feed_rise",
+  "feed_len",
+  "feed_angle",
+  "feed_cut_len"
+ ]
+}

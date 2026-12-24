@@ -21,7 +21,7 @@ export const committedFixtureSha256 = {
 } as const;
 
 /**
- * The reference designs: three models built from photos the owner supplied, each with part IDs and
+ * The reference designs: four models built from pictures the owner supplied, each with part IDs and
  * import hints like the hex pendant, with their SHA-256 as committed.
  */
 export const referenceDesignSha256: Readonly<Record<string, string>> = {
@@ -31,6 +31,8 @@ export const referenceDesignSha256: Readonly<Record<string, string>> = {
     '57d9716658162ce5bf13646d8c4dadd3e209299b0f76e63a9eaa6f35502e38ae',
   [path.join(repoRoot, 'fixtures/wave-shelf/wave_shelf_test.FCStd')]:
     '56906b651b8de989415e13969148bfb0fc16c064217405bd616a75835ab40ebc',
+  [path.join(repoRoot, 'fixtures/square-beam-pendant/square_beam_pendant_test.FCStd')]:
+    '77da765b8e2692ca6078e4344dd8ee856153eb3c2c4246a43895c0711d515c3c',
 };
 
 /** `CRAFTER_SKIP_FREECAD=1` skips every test that starts FreeCAD. */

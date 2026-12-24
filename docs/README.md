@@ -28,6 +28,7 @@ One line per document: what it is for and when it changes. The rules for keeping
 | [`../fixtures/twist-floor-lamp/README.md`](../fixtures/twist-floor-lamp/README.md) | A floor lamp of two twisted blades, with part IDs: free-form wooden parts whose box is not their size | The fixture changes |
 | [`../fixtures/arc-floor-lamp/README.md`](../fixtures/arc-floor-lamp/README.md) | A floor lamp of one bent oak arc with a recessed light, with part IDs | The fixture changes |
 | [`../fixtures/wave-shelf/README.md`](../fixtures/wave-shelf/README.md) | A wall shelf of flat slats, each a different profile, with part IDs: the largest model | The fixture changes |
+| [`../fixtures/square-beam-pendant/README.md`](../fixtures/square-beam-pendant/README.md) | A hanging frame of four oak beams with halved corners, hung by four lines from one ceiling point, with part IDs: identical parts in groups of four | The fixture changes |
 | `fixtures/partdesign-bodies/`, `repeats/`, `part-as-tool/`, `conventions/`, each with a `README.md` | Small models that prove what the import understands, reports or misses | The fixture changes |
 | [`../spikes/browser-fcstd-reader/README.md`](../spikes/browser-fcstd-reader/README.md) | Source of the planning-phase test that read a `.FCStd` in a browser. Reference only | Not expected to change |
 

@@ -58,12 +58,13 @@ function expectedPartCount(modelPath: string): number {
   return expected.parts.length;
 }
 
-test('the demo designs are the four fixtures that carry part IDs, each with its own code', () => {
+test('the demo designs are the five fixtures that carry part IDs, each with its own code', () => {
   expect(demoDesigns.map((d) => [d.code, path.basename(d.modelPath)])).toEqual([
     ['HX-001', 'hex_pendant_test.FCStd'],
     ['TW-001', 'twist_floor_lamp_test.FCStd'],
     ['AR-001', 'arc_floor_lamp_test.FCStd'],
     ['WS-001', 'wave_shelf_test.FCStd'],
+    ['SQ-001', 'square_beam_pendant_test.FCStd'],
   ]);
   for (const design of demoDesigns) {
     expect(path.relative(fixturesFolder, design.modelPath).startsWith('..'), design.modelPath).toBe(false);

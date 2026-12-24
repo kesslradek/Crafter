@@ -1,7 +1,8 @@
 /**
- * The `import` job against the reference designs: the twist floor lamp, the arc floor lamp and the
- * wave shelf. Each was built from a photo the owner supplied, carries part IDs and import hints
- * like the hex pendant, and follows guidelines 7.1, so an import must find parts and nothing to fix.
+ * The `import` job against the reference designs: the twist floor lamp, the arc floor lamp, the
+ * wave shelf and the square beam pendant. Each was built from a picture the owner supplied, carries
+ * part IDs and import hints like the hex pendant, and follows guidelines 7.1, so an import must
+ * find parts and nothing to fix.
  *
  * Each model is imported from a temporary copy and compared with the expected-result file beside
  * it, which its generator writes (the fixture's README says which numbers are worked out from the
@@ -97,7 +98,7 @@ describe.skipIf(skipFreecad)('import of the reference designs', { timeout: freec
 
 describe('after the reference designs', () => {
   test('every committed reference design is byte-identical', async () => {
-    expect(Object.keys(referenceDesignSha256)).toHaveLength(3);
+    expect(Object.keys(referenceDesignSha256)).toHaveLength(4);
     for (const [file, sha] of Object.entries(referenceDesignSha256)) {
       expect(await sha256OfFile(file), file).toBe(sha);
     }
