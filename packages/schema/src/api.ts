@@ -281,6 +281,11 @@ export const revisionSummarySchema = z.object({
   modelSha256: z.string().nullable(),
   /** FreeCAD version of the last import of that model, `26.3.0`; null until it is imported. */
   freecadVersion: z.string().nullable(),
+  /**
+   * When that model was last imported (`revision.imported_at`, as `lastImportSchema.importedAt`);
+   * null until it is imported, and for an import recorded before migration 0005.
+   */
+  importedAt: z.string().nullable(),
   createdAt: z.string(),
 });
 export type RevisionSummary = z.infer<typeof revisionSummarySchema>;
@@ -429,6 +434,11 @@ const inModel = { objectName: z.string(), label: z.string() };
 
 export const reconciledPartSchema = z.object({ code: planObjectCodeSchema, ...inModel });
 
+/** Known part, same shape and placement: nothing to do. Its finished size now, for a person to recognise it. */
+export const unchangedPartSchema = reconciledPartSchema.extend({
+  finishedSize: finishedSizeSchema.nullable(),
+});
+
 /** Known part, different shape fingerprint, whatever the placement says. */
 export const shapeChangedPartSchema = reconciledPartSchema.extend({
   before: finishedSizeSchema.nullable(),
@@ -440,7 +450,11 @@ export const shapeChangedPartSchema = reconciledPartSchema.extend({
 });
 
 /** Known part, same shape, different placement fingerprint. The distance is from the stored centre. */
-export const movedPartSchema = reconciledPartSchema.extend({ shift: shiftSchema.nullable() });
+export const movedPartSchema = reconciledPartSchema.extend({
+  shift: shiftSchema.nullable(),
+  /** Its finished size now, unchanged by the move. */
+  finishedSize: finishedSizeSchema.nullable(),
+});
 
 /** In the model with an ID the plan does not know: a first import of a model that carries IDs. */
 export const partToAdoptSchema = reconciledPartSchema.extend({
@@ -457,6 +471,8 @@ export const partToAdoptSchema = reconciledPartSchema.extend({
 /** A solid with no ID that looks like a part (guidelines 7.4). Never dismissed for good (D8). */
 export const unlinkedSolidSchema = z.object({
   ...inModel,
+  /** FreeCAD's type of the object, `Part::Box`: for a person to tell solids apart, never identity. */
+  typeId: z.string(),
   shapeFingerprint: z.string(),
   finishedSize: finishedSizeSchema.nullable(),
   /** Missing parts whose stored shape fingerprint equals this one's (D9). A suggestion only: a mirror image matches too. */
@@ -471,6 +487,8 @@ export const missingPartSchema = z.object({
   /** The object name and label when the part was last reconciled; null if never recorded. */
   lastObjectName: z.string().nullable(),
   lastLabel: z.string().nullable(),
+  /** Its finished size when it was last reconciled; null if never recorded or it had no solid. */
+  lastFinishedSize: finishedSizeSchema.nullable(),
   /** Unlinked solids whose shape fingerprint equals the part's stored one (D9). */
   suggestedSolids: z.array(z.string()),
 });
@@ -500,7 +518,7 @@ export const reconciliationSchema = z.discriminatedUnion('status', [
       missing: z.number().int(),
       identicalGroups: z.number().int(),
     }),
-    unchanged: z.array(reconciledPartSchema),
+    unchanged: z.array(unchangedPartSchema),
     shapeChanged: z.array(shapeChangedPartSchema),
     moved: z.array(movedPartSchema),
     toAdopt: z.array(partToAdoptSchema),
@@ -511,6 +529,7 @@ export const reconciliationSchema = z.discriminatedUnion('status', [
 ]);
 export type Reconciliation = z.infer<typeof reconciliationSchema>;
 export type ReconciledPart = z.infer<typeof reconciledPartSchema>;
+export type UnchangedPart = z.infer<typeof unchangedPartSchema>;
 export type ShapeChangedPart = z.infer<typeof shapeChangedPartSchema>;
 export type MovedPart = z.infer<typeof movedPartSchema>;
 export type PartToAdopt = z.infer<typeof partToAdoptSchema>;
@@ -622,6 +641,29 @@ export const modelCheckSchema = z.object({
 export type ModelCheck = z.infer<typeof modelCheckSchema>;
 
 /**
+ * The last import a read describes. `importedAt` is when the revision's model was last imported
+ * (`revision.imported_at`, UTC ISO 8601, made by the server): by `importModel`, or by the import a
+ * reconcile command runs after its stamp. Importing the same bytes again records nothing, so it
+ * stays the time those bytes were first read. Null for an import recorded before Crafter kept the
+ * time (migration 0005). When the last import stopped on duplicated IDs, it is the time of the
+ * import before, the one the plan last recorded.
+ */
+export const lastImportSchema = z.object({
+  importedAt: z.string().nullable(),
+  /** `26.3.0`; null when no import has been recorded. */
+  freecadVersion: z.string().nullable(),
+  /** The model file's name: `model.FCStd`. */
+  modelFileName: z.string(),
+  /** Shape objects without an ID that are not unlinked solids; null when the import stopped. */
+  helperCount: z.number().int().nullable(),
+  /** Cells read from the `Params` sheet; null when the import stopped. */
+  parameterCount: z.number().int().nullable(),
+  /** Objects FreeCAD marked as not up to date when the file was read (their shape is as last saved). */
+  staleObjectNames: z.array(z.string()),
+});
+export type LastImport = z.infer<typeof lastImportSchema>;
+
+/**
  * `GET /api/designs/:code/reconciliation`: the last import against the plan, computed on every
  * read and never stored (guidelines 8, rule 5).
  */
@@ -632,6 +674,14 @@ export const reconciliationResponseSchema = z.object({
   modelState: modelStateSchema,
   /** SHA-256 of the model the findings come from. */
   importedSha256: z.string(),
+  /** The facts of the last import, for the screen's head (roadmap V1.7). */
+  lastImport: lastImportSchema,
+  /**
+   * The codes the unlinked solids would get, in the order of `reconciliation.unlinked`, if all
+   * were confirmed now: the next the design has never handed out (D10). Confirming a subset or
+   * another order hands out the same codes in the order confirmed. Empty when nothing is unlinked.
+   */
+  nextPartCodes: z.array(planObjectCodeSchema),
   reconciliation: reconciliationSchema,
   /** The import's "check my model" list; null when the import stopped on duplicated IDs, which reports none. */
   modelCheck: modelCheckSchema.nullable(),
@@ -1201,6 +1251,8 @@ export const cutListResponseSchema = z.object({
   designCode: designCodeSchema,
   modelState: modelStateSchema,
   importedSha256: z.string(),
+  /** When the model the sizes come from was imported (`lastImportSchema.importedAt`); null if not recorded. */
+  importedAt: z.string().nullable(),
   cutList: cutListSchema,
 });
 export type CutListResponse = z.infer<typeof cutListResponseSchema>;

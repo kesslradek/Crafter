@@ -1,6 +1,6 @@
 // The frame and the designs (roadmap V1.1, V1.2; artboards A, B, H1, H2, H5): the list, a new
 // design with and without its model, history navigation, each refusal said where it happens, the
-// design details dialog, the placeholders of the screens built on another branch, and the model
+// design details dialog, the reconcile and cut-list routes inside the shell, and the model
 // view of a model that lost its parts. Real FreeCAD runs behind the server, in the run's
 // temporary library.
 import path from 'node:path';
@@ -110,15 +110,20 @@ test('a model is attached from the model view, a file that is not one refused, t
   await expect(page.locator('canvas').first()).toBeVisible();
   await saveScreenshot(page, testInfo, 'C-unlinked-solids');
 
-  // The other branch's screens are placeholders inside the shell; print has no shell.
+  // The reconcile screen and the cut list are inside the one shell; print has no shell. The
+  // destination's count is what the reconcile screen lists.
   await page.getByRole('link', { name: /Reconcile/ }).click();
   await expect(page).toHaveURL('/designs/DS-001/reconcile');
-  await expect(page.getByText('This screen is being built')).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Model import', level: 1 })).toBeVisible();
+  await expect(page.getByRole('heading', { name: /Solids with no ID/ })).toBeVisible();
+  await expect(page.locator('tr[data-rc-row]')).toHaveCount(3);
   await expect(page.getByRole('link', { name: /Reconcile/ })).toHaveAttribute('aria-current', 'page');
+  await expect(page.getByRole('navigation', { name: 'Breadcrumb' })).toHaveCount(1);
   await page.getByRole('link', { name: 'Cut list' }).click();
   await expect(page).toHaveURL('/designs/DS-001/cut-list');
+  await expect(page.getByRole('heading', { name: 'Cut list', level: 1 })).toBeVisible();
   await page.goto('/designs/DS-001/cut-list/print');
-  await expect(page.getByText('This screen is being built')).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Cut list, to print' })).toBeVisible();
   await expect(page.getByRole('navigation', { name: 'Breadcrumb' })).toHaveCount(0);
 });
 

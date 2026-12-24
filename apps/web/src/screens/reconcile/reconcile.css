@@ -1,0 +1,169 @@
+/* Layout of the reconcile screen and the cut list on screen (roadmap V1.7, V1.10). Every value is a
+   design-system token; the controls themselves are styled by bundle.css only. */
+
+.rc-page h1 {
+  margin: 0;
+}
+
+.rc-page {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-5);
+  /* Inside the shell's main, which has the page's padding. */
+  padding-bottom: var(--space-5);
+  min-width: 0;
+}
+
+.rc-head {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+.rc-head h1,
+.rc-head p {
+  margin: 0;
+}
+
+.rc-head-row {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: var(--space-5);
+  flex-wrap: wrap;
+}
+
+.rc-facts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-4) var(--space-6);
+  margin: 0;
+}
+.rc-fact {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-tight);
+  min-width: 0;
+}
+.rc-fact dt {
+  font: var(--type-label);
+  letter-spacing: var(--type-label-tracking);
+  color: var(--ink-muted);
+}
+.rc-fact dd {
+  margin: 0;
+  font: var(--type-body);
+  letter-spacing: var(--type-body-tracking);
+}
+.rc-fact dd.cr-t-caption {
+  font: var(--type-caption);
+  letter-spacing: var(--type-caption-tracking);
+}
+
+.rc-summary {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3) var(--space-5);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.rc-summary-link {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  color: var(--ink);
+  text-decoration: none;
+  border-radius: var(--radius-sm);
+}
+.rc-summary-link:hover {
+  color: var(--accent-text);
+}
+.rc-summary-link:focus-visible,
+.rc-focus-region:focus-visible {
+  outline: var(--border-heavy) solid transparent;
+  box-shadow: var(--focus-ring);
+}
+.rc-summary-note {
+  margin-left: auto;
+}
+.rc-focus-region {
+  border-radius: var(--radius-lg);
+}
+.rc-focus-region:focus:not(:focus-visible) {
+  outline: none;
+}
+
+.rc-anchor {
+  scroll-margin-top: var(--space-5);
+  min-width: 0;
+}
+
+.rc-actions {
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+  flex-wrap: wrap;
+}
+
+.rc-order {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1);
+}
+
+.rc-steps {
+  margin: 0;
+  padding-left: var(--space-5);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.rc-stack,
+.rc-stack-tight {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+.rc-stack-tight h4,
+.rc-stack p {
+  margin: 0;
+}
+
+.rc-measure {
+  max-width: var(--width-measure);
+}
+
+.rc-fieldset {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  min-width: 0;
+}
+.rc-fieldset legend {
+  padding: 0;
+  margin-bottom: var(--space-2);
+}
+
+.rc-subgroup {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+.rc-subgroup-head {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+/* A results table keeps its columns readable at a phone's width: it scrolls inside its own box
+   (`cr-table-wrap`) instead of squeezing its figures; the page itself never scrolls sideways. */
+.rc-anchor .cr-table {
+  min-width: var(--width-main);
+}
+/* Screen-reader-only labels inside a scrolling table are placed against the table's box, so they
+   never widen the page from outside it. */
+.rc-page .cr-table-wrap {
+  position: relative;
+}

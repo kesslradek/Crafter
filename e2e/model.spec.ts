@@ -1,7 +1,7 @@
 // The model view (roadmap V1.8, V1.9; FR-54, FR-55, FR-56, FR-60), on the hex pendant imported by
 // real FreeCAD into the run's temporary library: a design created and its model attached through
-// the real file field and imported; the parts adopted (by the server's `adoptParts` command, since
-// the reconcile screen is built on another branch); then the list and the viewer sharing one
+// the real file field and imported; the parts adopted (by the server's `adoptParts` command:
+// adopting through the reconcile screen is `reconcile.spec.ts`'s and `slice.spec.ts`'s); then the list and the viewer sharing one
 // selection, the panel's record edited and kept across a reload, a refused rough size, the LED
 // strip's length from `led_len`, and the identical group of five confirmed and split.
 import path from 'node:path';
@@ -87,7 +87,7 @@ test('after adoption the 28 parts are in the list and in the scene', async ({ pa
   };
   const codes = reconciliation.reconciliation.toAdopt.map((p) => p.code);
   expect(codes).toEqual(partIds);
-  // The reconcile screen is another branch's: adopt through the server's command.
+  // Adopted through the server's command; the screen's own adoption is tested in reconcile.spec.ts.
   const adopted = await page.request.post('/api/commands/adoptParts', { data: { designCode, codes } });
   expect(adopted.ok()).toBe(true);
 

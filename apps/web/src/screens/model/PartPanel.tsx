@@ -24,10 +24,11 @@ import {
   type PartCommand,
 } from '../../api/parts.ts';
 import type { CommandFailure } from '../../api/command.ts';
+import { theImportOf } from '../../app/format.ts';
 import { partStateBadge } from '../../app/labels.ts';
 import { navigate } from '../../app/navigation.ts';
 import { ReadFailure } from '../../app/notices.tsx';
-import { cutListPath, reconcilePath } from '../../pages.ts';
+import { cutListPartPath, reconcilePath } from '../../pages.ts';
 import type { ViewerPart } from '../../viewer/model.ts';
 import type { ViewRequest } from '../../viewer/ModelViewer.tsx';
 import { PartPreviewCanvas } from '../../viewer/PartPreviewCanvas.tsx';
@@ -50,6 +51,8 @@ export interface PartPanelProps {
   /** The part's name in the model, from the parts read, while its record is read. */
   readonly labelOf: (code: string) => string;
   readonly reconciliation: Reconciliation | undefined;
+  /** When the model was last imported, for "at the import of 16:42"; null when not recorded. */
+  readonly importedAt: string | null;
   readonly showingMatches: boolean;
   readonly onShowMatches: (codes: readonly string[]) => void;
   readonly onSelect: (code: string) => void;
@@ -134,7 +137,7 @@ function AddMaterialDialog({
       }}
       closeLabel="Close without adding"
       onClose={onClose}
-      extra={
+      details={
         <>
           <TextField
             label="Name"
@@ -201,7 +204,7 @@ function SplitDialog({
       }}
       closeLabel="Close without splitting"
       onClose={onClose}
-      extra={
+      details={
         <>
           <Text style="body" as="p">
             {isLeader
@@ -261,8 +264,8 @@ function PreviewOf({
   );
 }
 
-function headStatus(part: PartRecord) {
-  const caption = part.modelState === 'missing' ? 'since the last import' : 'at the last import';
+function headStatus(part: PartRecord, importedAt: string | null) {
+  const caption = `${part.modelState === 'missing' ? 'since' : 'at'} ${theImportOf(importedAt)}`;
   return { badge: partStateBadge(part.modelState), caption };
 }
 
@@ -311,7 +314,7 @@ function LoadedPanel({
         name={name}
         closeLabel="Close part panel"
         onClose={props.onClose}
-        status={headStatus(part)}
+        status={headStatus(part, props.importedAt)}
       />
       <PreviewOf key={part.code} part={part} viewerPart={props.viewerPart} colours={props.colours} />
       {isFollower && leaderCode !== null ? (
@@ -335,6 +338,7 @@ function LoadedPanel({
         <WhatChangedSection
           changed={reconciled?.shapeChanged.find((p) => p.code === part.code)}
           moved={reconciled?.moved.find((p) => p.code === part.code)}
+          importedAt={props.importedAt}
           onOpenReconcile={openReconcile}
         />
       ) : null}
@@ -417,7 +421,7 @@ function LoadedPanel({
       <CutListSection
         part={part}
         onShowCutList={() => {
-          navigate(cutListPath(designCode));
+          navigate(cutListPartPath(designCode, part.code));
         }}
         onFix={(reason) => {
           if (reason === 'no-geometry') {

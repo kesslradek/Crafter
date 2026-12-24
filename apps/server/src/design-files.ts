@@ -34,6 +34,9 @@ export function designFolderPath(code: string, name: string): string {
   return `designs/${slug === '' ? code : `${code}-${slug}`}`;
 }
 
+/** The name of every design's working model, in its `model/` folder (guidelines 5.2). */
+export const modelFileName = 'model.FCStd';
+
 export interface DesignPaths {
   readonly folder: string;
   readonly modelFolder: string;
@@ -51,7 +54,7 @@ export function designPaths(libraryFolder: string, folderPath: string): DesignPa
   return {
     folder,
     modelFolder,
-    model: path.join(modelFolder, 'model.FCStd'),
+    model: path.join(modelFolder, modelFileName),
     modelBackups: path.join(modelFolder, backupFolderName),
     derived: path.join(folder, 'derived'),
   };

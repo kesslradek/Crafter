@@ -224,6 +224,20 @@ describe.skipIf(skipFreecad)('confirmUnlinkedSolids (V1.7)', { timeout: freecadT
     const original = bytesOf(fixtures.pinwheel);
     const design = await designWith(original);
     await importModel(design);
+    // What the screen shows before confirming: FreeCAD's types, and the codes in list order (D10).
+    const read = await readOf(design);
+    expect(read.nextPartCodes).toEqual(['P-001', 'P-002', 'P-003', 'P-004', 'P-005', 'P-006']);
+    if (read.reconciliation.status !== 'reconciled') throw new Error('stopped');
+    expect(read.reconciliation.unlinked.map((u) => [u.objectName, u.typeId])).toEqual([
+      ['Globe', 'Part::Sphere'],
+      ['Plank1', 'Part::Box'],
+      ['Plank2', 'Part::Box'],
+      ['Plank3', 'Part::Box'],
+      ['Plank4', 'Part::Box'],
+      ['StoneBase', 'Part::Box'],
+    ]);
+    const importedBefore = read.lastImport.importedAt;
+    expect(importedBefore).not.toBeNull();
     const order = ['StoneBase', 'Plank3', 'Globe', 'Plank1', 'Plank4', 'Plank2'];
     const body = okAs(confirmUnlinkedSolidsResponseSchema, await confirm(design, order));
     expect(body.assigned).toEqual(order.map((objectName, i) => ({ objectName, code: code(i + 1) })));
@@ -243,6 +257,12 @@ describe.skipIf(skipFreecad)('confirmUnlinkedSolids (V1.7)', { timeout: freecadT
     });
     expect(Object.fromEntries(after.unchanged.map((p) => [p.code, p.objectName]))).toEqual(
       Object.fromEntries(order.map((name, i) => [code(i + 1), name])),
+    );
+    // The import after the stamp is recorded with its own time.
+    const afterRead = await readOf(design);
+    expect(afterRead.nextPartCodes).toEqual([]);
+    expect(Date.parse(afterRead.lastImport.importedAt ?? '')).toBeGreaterThanOrEqual(
+      Date.parse(importedBefore ?? ''),
     );
     expect(planParts(design.library)).toEqual(
       Object.fromEntries(order.map((name, i) => [code(i + 1), name])),
@@ -428,12 +448,14 @@ describe.skipIf(skipFreecad)('reassignPart (V1.7)', { timeout: freecadTimeoutMs 
         code: 'P-001',
         lastObjectName: 'Globe',
         lastLabel: expect.any(String) as unknown,
+        lastFinishedSize: expect.objectContaining({ sizesMm: [220, 220, 220] }) as unknown,
         suggestedSolids: ['Globe'],
       },
       {
         code: 'P-003',
         lastObjectName: 'Plank2',
         lastLabel: expect.any(String) as unknown,
+        lastFinishedSize: expect.objectContaining({ sizesMm: [22, 140, 1400] }) as unknown,
         suggestedSolids: ['Plank2'],
       },
     ]);

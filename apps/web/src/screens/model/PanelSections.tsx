@@ -32,6 +32,7 @@ import {
   formatLengthMm,
   formatVolumeMm3,
   joinList,
+  theImportOf,
 } from '../../app/format.ts';
 import { missingReason } from '../../app/labels.ts';
 import { formatMm, formatSizeMm } from '../../viewer/format.ts';
@@ -105,10 +106,12 @@ type Moved = Extract<Reconciliation, { status: 'reconciled' }>['moved'][number];
 export function WhatChangedSection({
   changed,
   moved,
+  importedAt,
   onOpenReconcile,
 }: {
   changed: ShapeChanged | undefined;
   moved: Moved | undefined;
+  importedAt: string | null;
   onOpenReconcile: () => void;
 }) {
   const items: Property[] = [];
@@ -151,7 +154,7 @@ export function WhatChangedSection({
   return (
     <PanelGroup
       title="What changed"
-      caption="At the last import. Shown as changed until the next import of a changed model."
+      caption={`At ${theImportOf(importedAt)}. Shown as changed until the next import of a changed model.`}
       action={{ variant: 'quiet', label: 'See all changes', onClick: onOpenReconcile }}
     >
       {items.length === 0 ? (

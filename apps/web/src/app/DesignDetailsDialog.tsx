@@ -70,7 +70,7 @@ export function DesignDetailsDialog({
       }}
       closeLabel="Close without saving"
       onClose={onClose}
-      extra={
+      details={
         <>
           <TextField
             label="Intended use"
