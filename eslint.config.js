@@ -92,8 +92,10 @@ export default defineConfig(
     },
   },
   {
-    // Guidelines section 8, rule 1: the client talks only to the API.
+    // Guidelines section 8, rule 1: the client talks only to the API. Generator scripts
+    // and tests are not client code; they read the design-system snapshot from disk.
     files: ['packages/ui/**/*.{ts,tsx}', 'apps/web/src/**/*.{ts,tsx}'],
+    ignores: ['packages/ui/scripts/**', '**/*.test.{ts,tsx}'],
     rules: {
       'no-restricted-imports': restrict(appImports, {
         group: [

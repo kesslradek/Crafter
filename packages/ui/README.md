@@ -1,14 +1,94 @@
 # @crafter/ui
 
-Last true on 24 December 2026. Skeleton only: created by roadmap task P0.1, filled by P0.7.
+The component package: how it uses the design-system snapshot, what it contains, and the tests that hold it to the snapshot. Last true on 24 December 2026 (roadmap task P0.7).
 
-React components that follow the design system, and the tokens generated from `design-system/tokens.json`. The `design-system/` folder is a snapshot and is never edited by hand; see its `SNAPSHOT.md`.
+`design-system/` is a snapshot of a master kept elsewhere (see its `SNAPSHOT.md`). It is replaced as a whole and never edited by hand. Nothing in this package writes to it.
 
-## May import
+## What exists
 
-No file, database or bridge access. Components take data and callbacks; they do not fetch.
+| Path | What it is |
+| --- | --- |
+| `src/Icon.tsx` | `Icon` (an inline `<svg>` at 16, 20 or 24, the twin of `Crafter.icon(name, size)`) and `IconSlot` (the `<i class="cr-icon" data-icon>` element of the previews, already filled) |
+| `src/Button.tsx` | `Button`: variants `primary`, `secondary`, `quiet`, `danger`; `touch`; one leading `icon`; `disabled`; `type` (default `button`); `onClick` |
+| `src/Badge.tsx` | `Badge`: statuses `open`, `reserved`, `good`, `danger`, `neutral`, each limited by type to its own icons |
+| `src/specimens.ts` | Sample props: the previews' rows and every Button combination. Shared by the tests and the test page in `apps/web`, so the page shows what the tests compared |
+| `src/styles.css` | The one stylesheet an app imports: the snapshot's `tokens.css` and `components/bundle.css` as they are, then `generated/type.css` |
+| `src/generated/` | Generated; never edit. `icons.tsx` from `design-system/assets/Icons/`, `type.css` from `tokens.json` |
+| `scripts/` | The generators and the test tooling. Run by Node directly; not client code |
 
-`pnpm lint` enforces this (`eslint.config.js`, from guidelines section 9).
+Components take data and callbacks; they do not fetch. No file, database or bridge access in `src/` outside tests; `pnpm lint` enforces this (`eslint.config.js`, guidelines sections 8 and 9).
+
+## Styles and fonts
+
+An app imports `@crafter/ui/styles.css` once at its entry. The snapshot's files are used in place, not copied: `tokens.css` loads IBM Plex from `design-system/fonts/` by relative `url()`, and Vite emits those files with the build. Nothing is fetched from outside at run time.
+
+The snapshot's `tokens.css` has no type styles, although `tokens.json` defines eleven (`display` to `code`). `generated/type.css` adds them as two properties each:
+
+```css
+font: var(--type-title);
+letter-spacing: var(--type-title-tracking);
+```
+
+## Regenerating
+
+After the snapshot is replaced:
+
+```
+pnpm --filter @crafter/ui generate          # rewrites src/generated/
+node packages/ui/scripts/generate.ts --check # writes nothing; exit 1 if stale
+```
+
+The generator also checks that the snapshot's `tokens.css` is what its `tokens.json` gives. If it is not, the snapshot disagrees with itself: replace it from the master; do not edit it.
+
+What the tests pin:
+
+- **Tokens.** `scripts/tokens.ts` turns `tokens.json` into `tokens.css`. The test requires byte-for-byte equality with the snapshot's own file, with no normalisation.
+- **Icons.** The test requires `generated/icons.tsx` to equal the generator's output for the current folder, and every `Icon` at 16, 20 and 24 to be the same markup as `Crafter.icon(name, size)` from the snapshot's `bundle.js`. Generation refuses an SVG whose root element differs from the one all 49 share, or that uses a colour other than `espresso`. An unknown icon name is a type error.
+
+## "Same markup" as a preview
+
+The previews leave icons empty (`<i class="cr-icon" data-icon="export">`) and fill them at run time with `Crafter.mount()`. React renders the SVG inline. So the comparison is made against the preview as the browser shows it once that script has run:
+
+1. Take each element that is a direct child of a `.cr-stage` element in the preview, in document order.
+2. Fill it the way `Crafter.mount()` does: each `[data-icon]` element with no children gets the markup `Crafter.icon(name)` returns. `bundle.js` is run in an isolated context for this, so the reference is the snapshot's real script, not a copy of it.
+3. Add `type="button"` to every `<button>` that has no `type`. This is the one permitted difference: React's `Button` always states its type so that it never submits a form by accident. The previews omit it.
+4. Parse that and React's `renderToStaticMarkup` output into element trees. They must be equal: the same tag names; the same attributes with the same values, in any order (a bare attribute such as `disabled` equals `disabled=""`); the same text, after decoding character references; the same children in the same order. Class strings must match exactly, including class order. Nothing else is ignored, including whitespace.
+
+`src/preview.test.tsx` applies this to every Button and Badge in both previews. The parser is `scripts/markup.ts`; it is strict and throws on markup it does not understand. No DOM library is used.
+
+Variants the READMEs describe but the preview does not show (quiet with an icon, danger at touch size, disabled at touch size and others) cannot be compared with a preview. A test checks each one's element, classes (`cr-btn`, the variant class, `cr-btn-touch`), `disabled`, `type`, icon and label instead. Whether they look right is for the test page.
+
+## The literal-value check
+
+`src/literals.test.ts` fails on a literal colour or pixel size in `packages/ui/src` and `apps/web/src` (guidelines 10.3). It scans `.ts`, `.tsx` and `.css` files, except test files and `src/generated/type.css` (the type tokens' own definitions, pinned by their own test). The snapshot is outside the scanned folders.
+
+The rule (`scripts/literals.ts`):
+
+- **Hex colour:** `#` and 3, 4, 6 or 8 hex digits, with no letter, digit, `_`, `&` or `#` just before and no letter, digit, `_` or `-` just after. Skipped when it is the value of an `id`, `href`, `for`, `htmlFor` or `xlinkHref` attribute.
+- **Pixel size:** a number directly followed by `px`, with no letter, digit, `_` or `.` before the number and no letter, digit, `_` or `-` after. `0px` and `-12px` count.
+- **Colour function:** `rgb(`, `rgba(`, `hsl(`, `hsla(`, unless preceded by a letter, digit, `_` or `-`.
+
+Comments are scanned too: name the token instead of quoting its value.
+
+Known blind spots:
+
+- **Numbers React turns into pixels.** `style={{ height: 12 }}` is not caught. The test page uses this once, for a measured height, not a designed one.
+- **SVG size attributes.** `width={20}` on an `<svg>` is not caught. `Icon` sets its sizes this way, as `Crafter.icon` does.
+- **Other units and colour forms.** `rem`, `em`, `pt`, `vw`, named colours (`red`), `oklch()`, `lab()` and `color()` are not caught.
+- **Computed strings.** `` `${n}px` `` and `'#' + hex` are not caught.
+- **False positives.** A CSS id selector made only of hex digits (`#add`) would be flagged. Rename it.
+
+## Gaps in the snapshot
+
+Found while building this package. Each needs a change in the master, not here.
+
+- `tokens.css` has no type styles; `generated/type.css` fills the gap.
+- `bundle.css` says every size is a token, but it sets many in literal pixels: font sizes 11 to 15, the button icon at 18, badge and field-help icons at 14, badge height 22, tab height 40, segment height 30, and every 1px border. Several of these font sizes are not type tokens (button text at 14).
+- The brand book allows icons at 16, 20 and 24 only; `bundle.css` draws them at 18 in buttons and 14 in badges.
+- There are tokens for icon size 20 (`icon-md`) only, not for 16 or 24, and no token for a border width or a layout breakpoint.
+- The Badge README says a badge is always an icon and a word; its preview shows "Cut to fit" and "Must" without an icon. The brand book's "Statuses" table allows no icon for a neutral badge, so `Badge` allows one only for `neutral`.
+- `bundle.css` gives the focus ring to controls only; a plain link has none. `apps/web` adds one for its link.
+- The `focus-ring` token repeats `paper` and `copper-deep` as literal hex values instead of referring to them.
 
 ## Commands
 

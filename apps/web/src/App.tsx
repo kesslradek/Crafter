@@ -1,0 +1,28 @@
+import { UiTestPage } from './dev/UiTestPage.tsx';
+import { devUiPath, pageFor } from './pages.ts';
+
+function Placeholder({ message }: { message: string }) {
+  return (
+    <main className="app-placeholder">
+      <p className="app-name">Crafter</p>
+      <p>{message}</p>
+      <p>
+        <a className="app-link" href={devUiPath}>
+          Open the component test page
+        </a>
+      </p>
+    </main>
+  );
+}
+
+export function App({ pathname }: { pathname: string }) {
+  const page = pageFor(pathname);
+  switch (page) {
+    case 'home':
+      return <Placeholder message="Nothing is built here yet." />;
+    case 'dev-ui':
+      return <UiTestPage />;
+    case 'not-found':
+      return <Placeholder message={`There is no page at ${pathname}.`} />;
+  }
+}
