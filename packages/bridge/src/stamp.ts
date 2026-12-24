@@ -36,14 +36,16 @@ import {
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { z } from 'zod';
+import {
+  backupFolderName,
+  defaultBackupsKept,
+  modelBackupFileName,
+  modelBackupsToRemove,
+} from './backups.ts';
 import type { BridgeFailure } from './outcome.ts';
 import type { JobDiagnostics, JobRunner } from './runner.ts';
 
 export const stampScript = 'crafter_stamp.py';
-/** How many replaced models `backup/` keeps (guidelines 5.2). */
-export const defaultBackupsKept = 5;
-/** Folder beside the model that holds the replaced files. */
-export const backupFolderName = 'backup';
 /** Prefix of the temporary file in the model's folder. `.FCBak` is ignored by git and by FreeCAD's open dialog. */
 export const stampTempPrefix = '.crafter-stamp-';
 export const stampTempSuffix = '.FCBak';
@@ -315,34 +317,11 @@ async function readOrNull(file: string): Promise<Buffer | null> {
 const changedMessage =
   'The model file changed since it was last imported, so nothing was stamped. If FreeCAD has it open, save or close it there, import again, then stamp.';
 
-/** Backup name: `<stem>.<YYYYMMDD-HHMMSS-mmm>[-n].FCStd`, UTC. */
-function backupName(stem: string, at: Date, n: number): string {
-  const pad = (v: number, width = 2) => String(v).padStart(width, '0');
-  const stamp =
-    `${String(at.getUTCFullYear())}${pad(at.getUTCMonth() + 1)}${pad(at.getUTCDate())}-` +
-    `${pad(at.getUTCHours())}${pad(at.getUTCMinutes())}${pad(at.getUTCSeconds())}-${pad(at.getUTCMilliseconds(), 3)}`;
-  return `${stem}.${stamp}${n > 1 ? `-${String(n)}` : ''}.FCStd`;
-}
-
-const escapeRegExp = (text: string): string => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-
-/** Backups of one model in `backup/`, oldest first. Files that do not match the pattern are not touched. */
-async function listBackups(backupDir: string, stem: string): Promise<string[]> {
-  const pattern = new RegExp(`^${escapeRegExp(stem)}\\.(\\d{8}-\\d{6}-\\d{3})(?:-(\\d+))?\\.FCStd$`);
-  const found: { name: string; stamp: string; n: number }[] = [];
-  for (const name of await readdir(backupDir)) {
-    const match = pattern.exec(name);
-    if (match?.[1] !== undefined) found.push({ name, stamp: match[1], n: Number(match[2] ?? '1') });
-  }
-  found.sort((a, b) => (a.stamp === b.stamp ? a.n - b.n : a.stamp < b.stamp ? -1 : 1));
-  return found.map((f) => f.name);
-}
-
 /** Keep the old file as a backup: a hard link (the same bytes, no copy), or a copy where links are not supported. */
-async function keepBackup(modelPath: string, backupDir: string, stem: string, at: Date): Promise<string> {
+async function keepBackup(modelPath: string, backupDir: string, at: Date): Promise<string> {
   await mkdir(backupDir, { recursive: true });
   for (let n = 1; ; n += 1) {
-    const target = path.join(backupDir, backupName(stem, at, n));
+    const target = path.join(backupDir, modelBackupFileName(path.basename(modelPath), at, n));
     try {
       await link(modelPath, target);
       return target;
@@ -446,7 +425,6 @@ export async function stampModel(
 
   const modelDir = path.dirname(modelPath);
   const baseName = path.basename(modelPath);
-  const stem = baseName.slice(0, -'.fcstd'.length);
   const privateDir = await mkdtemp(path.join(tmpdir(), 'crafter-stamp-'));
   const besideModel = path.join(
     modelDir,
@@ -539,7 +517,7 @@ export async function stampModel(
     const backupDir = path.join(modelDir, backupFolderName);
     let backupPath: string;
     try {
-      backupPath = await keepBackup(modelPath, backupDir, stem, (hooks.now ?? (() => new Date()))());
+      backupPath = await keepBackup(modelPath, backupDir, (hooks.now ?? (() => new Date()))());
     } catch (error) {
       return {
         ok: false,
@@ -563,8 +541,7 @@ export async function stampModel(
     }
     await syncFolder(modelDir);
     const removedBackups: string[] = [];
-    const backups = await listBackups(backupDir, stem);
-    for (const name of backups.slice(0, Math.max(0, backups.length - backupsKept))) {
+    for (const name of modelBackupsToRemove(await readdir(backupDir), baseName, backupsKept)) {
       await rm(path.join(backupDir, name), { force: true });
       removedBackups.push(path.join(backupDir, name));
     }

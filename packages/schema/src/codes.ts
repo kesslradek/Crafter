@@ -1,7 +1,7 @@
 // Plan object codes: `P-001` and its siblings (guidelines section 6.3, FR-04,
 // FR-58). Assigned in order per design and never reused: the high-water mark is
 // kept in `code_counter`, not taken from the rows that exist.
-import { sql } from 'drizzle-orm';
+import { and, eq, sql } from 'drizzle-orm';
 import {
   codePrefixByObjectType,
   codePrefixes,
@@ -65,6 +65,31 @@ export const allocateCode = (db: CrafterWriter, designId: string, objectType: Pl
     .returning({ lastNumber: codeCounter.lastNumber })
     .get();
   return formatCode(prefix, row.lastNumber);
+};
+
+/**
+ * The next `count` codes `allocateCode` would hand out for an object type, without recording
+ * anything: for a command that must name the codes before the transaction that takes them (a
+ * stamp writes them into the model first). `floorNumber` is a number already in use outside the
+ * counter, such as a code found in a model and not yet recorded: the codes come after it, as they
+ * would once `recordExistingCode` had recorded it. The transaction that takes the codes calls
+ * `recordExistingCode` for that code and then `allocateCode`, and gets exactly these.
+ */
+export const peekCodes = (
+  db: CrafterWriter,
+  designId: string,
+  objectType: PlanObjectType,
+  count: number,
+  floorNumber = 0,
+): string[] => {
+  const prefix = codePrefixByObjectType[objectType];
+  const row = db
+    .select({ lastNumber: codeCounter.lastNumber })
+    .from(codeCounter)
+    .where(and(eq(codeCounter.designId, designId), eq(codeCounter.prefix, prefix)))
+    .get();
+  const last = Math.max(row?.lastNumber ?? 0, floorNumber);
+  return Array.from({ length: count }, (_, i) => formatCode(prefix, last + 1 + i));
 };
 
 /**

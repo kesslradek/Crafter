@@ -9,6 +9,7 @@ import type { Library } from '@crafter/schema';
 import { createApp, type AppOptions } from './app.ts';
 import { fixtureModelPaths } from './fixture-import.ts';
 import { createModelImports, type ImportModel, type ModelImports } from './model-import.ts';
+import type { StampModel } from './reconcile-commands.ts';
 import { startLibrary } from './start-library.ts';
 
 /** A new, empty temporary folder, removed by `removeTempFolders`. */
@@ -49,6 +50,9 @@ export interface RunningApp {
 export const importMustNotRun: ImportModel = () =>
   Promise.reject(new Error('import must not run in this test'));
 
+/** A `stampModel` for tests that must not write a model. */
+export const stampMustNotRun: StampModel = () => Promise.reject(new Error('stamp must not run in this test'));
+
 export interface StartAppOptions extends Partial<Omit<AppOptions, 'library' | 'modelImports'>> {
   readonly importModel?: ImportModel;
 }
@@ -59,10 +63,15 @@ export async function startApp(libraryFolder: string, options: StartAppOptions =
   if (!started.ok) throw new Error(started.message);
   const { library } = started;
   const { importModel, ...appOptions } = options;
-  const modelImports = createModelImports({ library, importModel: importModel ?? importMustNotRun });
+  const modelImports = createModelImports({
+    library,
+    importModel: importModel ?? importMustNotRun,
+    ...(appOptions.now === undefined ? {} : { now: appOptions.now }),
+  });
   const app = createApp({
     freecadMajorMinor: '26.3',
     devFixtures: null,
+    stampModel: stampMustNotRun,
     ...appOptions,
     library,
     modelImports,

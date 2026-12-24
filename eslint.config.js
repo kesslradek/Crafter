@@ -24,6 +24,8 @@ export default defineConfig(
     'packages/ui/design-system/',
     'fixtures/',
     'spikes/',
+    // Deliberate violations, linted by eslint.config.test.ts against this file.
+    '**/.lint-probes/',
   ]),
 
   js.configs.recommended,

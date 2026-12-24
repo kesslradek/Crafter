@@ -299,6 +299,50 @@ describe.skipIf(skipFreecad)('stamp', { timeout: freecadTimeoutMs }, () => {
     expect(geometry.unlinkedSolids.map((u) => u.objectName)).toEqual(['Segment2']);
   });
 
+  test('two duplicated IDs settled one at a time: the stamp leaves the other duplicate as it was', async () => {
+    const source = await modelCopy(hexPendantPath);
+    const duplicated = await variant(source, [
+      { op: 'set-crafter-id', objectName: 'Segment2', crafterId: 'P-001' },
+      { op: 'set-crafter-id', objectName: 'Profile2', crafterId: 'P-008' },
+    ]);
+    await rm(source);
+    const outputDir = path.join(path.dirname(duplicated), 'derived-check');
+    const first = await stampOk({
+      modelPath: duplicated,
+      expectedSha256: await sha256OfFile(duplicated),
+      operations: [{ op: 'clear', objectName: 'Segment2' }],
+    });
+    expect(first.changed).toBe(true);
+    const stillStopped = await bridge.importModel({ modelPath: duplicated, outputDir });
+    expect(stillStopped).toMatchObject({
+      ok: false,
+      reason: 'duplicate-ids',
+      duplicates: [{ crafterId: 'P-008', objectNames: ['Profile1', 'Profile2'] }],
+    });
+    // A stamp still never adds an object to a duplicate: setting P-008 on a third object is refused.
+    const worse = await bridge.stampModel({
+      modelPath: duplicated,
+      expectedSha256: first.sha256,
+      operations: [{ op: 'set', objectName: 'Segment2', crafterId: 'P-008' }],
+    });
+    expect(worse).toMatchObject({
+      ok: false,
+      reason: 'operations-refused',
+      refusals: [
+        { objectName: 'Segment2', reason: 'code-in-use', otherObjectNames: ['Profile1', 'Profile2'] },
+      ],
+    });
+    await stampOk({
+      modelPath: duplicated,
+      expectedSha256: first.sha256,
+      operations: [{ op: 'clear', objectName: 'Profile1' }],
+    });
+    const geometry = await importOk(duplicated);
+    expect(geometry.parts).toHaveLength(26);
+    expect(geometry.parts.find((p) => p.crafterId === 'P-008')?.objectName).toBe('Profile2');
+    expect(geometry.unlinkedSolids.map((u) => u.objectName)).toEqual(['Profile1', 'Segment2']);
+  });
+
   test('a PartDesign body can be stamped and is then one part', async () => {
     const root = await tempDir('crafter-stamp-pd-');
     temporary.push(root);

@@ -1,6 +1,6 @@
 // Roadmap V1.1 through `app.request()`: designs, the draft revision and the model file, against a
 // temporary library that is closed and opened again as a restarted server would.
-import { existsSync, readdirSync, readFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { databaseRefusalOf, eq, revision, ulid } from '@crafter/schema';
 import {
@@ -213,14 +213,42 @@ describe('attachModel', () => {
     const second = zipOf([{ name: 'Document.xml', text: '<Document/>' }]);
     clock.advanceDays(1);
     const body = attachModelResponseSchema.parse(await (await attachRequest(app, 'HX-001', second)).json());
+    // The stamp's naming (V1.7): one convention, one rotation.
     expect(body.replacedModelPath).toBe(
-      'designs/HX-001-hex-pendant/model/backup/model-2026-12-25T15-00-00.000Z.FCStd',
+      'designs/HX-001-hex-pendant/model/backup/model.20261225-150000-000.FCStd',
     );
     expect(sha256Of(readFileSync(path.join(folder, ...(body.replacedModelPath ?? '').split('/'))))).toBe(
       sha256Of(first),
     );
     const detail = designDetailSchema.parse(await (await app.request('/api/designs/HX-001')).json());
     expect(detail.draft?.modelSha256).toBe(sha256Of(second));
+  });
+
+  test('attach backups are rotated as the stamp rotates them: the last five; other files untouched', async () => {
+    const clock = manualClock();
+    const { app, folder } = await started(undefined, { now: clock.now });
+    await command(app, 'createDesign', hexPendant);
+    const backupDir = path.join(folder, 'designs', 'HX-001-hex-pendant', 'model', 'backup');
+    const replaced: string[] = [];
+    for (let n = 0; n < 8; n += 1) {
+      if (n === 1) {
+        // Files the rotation must never touch, including one in the old attach naming.
+        mkdirSync(backupDir, { recursive: true });
+        writeFileSync(path.join(backupDir, 'notes.txt'), 'mine');
+        writeFileSync(path.join(backupDir, 'model-2026-12-24T15-00-00.000Z.FCStd'), 'old naming');
+      }
+      clock.advanceDays(1);
+      const body = attachModelResponseSchema.parse(
+        await (
+          await attachRequest(app, 'HX-001', zipOf([{ name: 'Document.xml', text: `<D n="${String(n)}"/>` }]))
+        ).json(),
+      );
+      if (body.replacedModelPath !== null) replaced.push(path.basename(body.replacedModelPath));
+    }
+    expect(replaced).toHaveLength(7);
+    expect(readdirSync(backupDir).sort()).toEqual(
+      [...replaced.slice(2), 'notes.txt', 'model-2026-12-24T15-00-00.000Z.FCStd'].sort(),
+    );
   });
 
   test.each([

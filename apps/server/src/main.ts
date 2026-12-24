@@ -5,7 +5,12 @@
  * creating it on first use, and refuses to start without one. `CRAFTER_TEMP_LIBRARY=1` uses a
  * throwaway library instead. It listens on 127.0.0.1 only. Settings are in README.md.
  */
-import { createBridge, defaultExpectedMajorMinor, resolveFreecadcmdPath } from '@crafter/bridge';
+import {
+  createBridge,
+  defaultExpectedMajorMinor,
+  resolveFreecadcmdPath,
+  type StampInput,
+} from '@crafter/bridge';
 import type { Library } from '@crafter/schema';
 import { serve } from '@hono/node-server';
 import { createApp } from './app.ts';
@@ -42,7 +47,7 @@ if (location.kind === 'temporary') {
   const temp = createTempLibrary();
   temporaries.push(temp);
   library = temp.library;
-  libraryNote = `temporary library ${library.folderPath}, deleted at stop`;
+  libraryNote = `temporary library ${library.folderPath}, deleted at stop; model files may be stamped`;
 } else {
   const started = await startLibrary(location.folderPath);
   if (!started.ok) refuse(started.message);
@@ -86,7 +91,17 @@ const devFixtures = config.devRoutes
 const backups: NightlyBackups | null = location.kind === 'folder' ? startNightlyBackups({ library }) : null;
 
 const modelImports = createModelImports({ library, importModel: (input) => bridge.importModel(input) });
-const app = createApp({ library, freecadMajorMinor: expectedMajorMinor, devFixtures, modelImports });
+// Until the owner has checked a stamped file in FreeCAD's interface (roadmap V1.4), the server
+// writes model files only in a temporary library, which holds copies. To lift that, pass the
+// bridge's stamp for every library here.
+const stampModel = location.kind === 'temporary' ? (input: StampInput) => bridge.stampModel(input) : null;
+const app = createApp({
+  library,
+  freecadMajorMinor: expectedMajorMinor,
+  devFixtures,
+  modelImports,
+  stampModel,
+});
 
 const server = serve({ fetch: app.fetch, hostname: config.hostname, port: config.port }, (info) => {
   console.log(

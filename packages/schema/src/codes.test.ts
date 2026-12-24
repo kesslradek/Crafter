@@ -1,6 +1,6 @@
 import { eq } from 'drizzle-orm';
 import { afterEach, beforeEach, describe, expect, test } from 'vitest';
-import { allocateCode, compareCodes, formatCode, parseCode, recordExistingCode } from './codes.ts';
+import { allocateCode, compareCodes, formatCode, parseCode, peekCodes, recordExistingCode } from './codes.ts';
 import { planObject } from './tables.ts';
 import { insertDesign, insertPart, insertRevision, tempLibrary, type TempLibrary } from './test-support.ts';
 
@@ -89,5 +89,21 @@ describe('allocateCode', () => {
     const designId = insertDesign(temp.library);
     recordExistingCode(temp.library.db, designId, 'P-999');
     expect(allocateCode(temp.library.db, designId, 'part')).toBe('P-1000');
+  });
+
+  test('peekCodes names what allocateCode will hand out, and records nothing', () => {
+    const designId = insertDesign(temp.library);
+    expect(peekCodes(temp.library.db, designId, 'part', 3)).toEqual(['P-001', 'P-002', 'P-003']);
+    expect(peekCodes(temp.library.db, designId, 'part', 2)).toEqual(['P-001', 'P-002']);
+    allocateCode(temp.library.db, designId, 'part');
+    expect(peekCodes(temp.library.db, designId, 'part', 2)).toEqual(['P-002', 'P-003']);
+    // A code found in a model and not yet recorded: the peek comes after it, as the allocation will.
+    expect(peekCodes(temp.library.db, designId, 'part', 2, 28)).toEqual(['P-029', 'P-030']);
+    expect(peekCodes(temp.library.db, designId, 'part', 1, 0)).toEqual(['P-002']);
+    recordExistingCode(temp.library.db, designId, 'P-028');
+    expect([
+      allocateCode(temp.library.db, designId, 'part'),
+      allocateCode(temp.library.db, designId, 'part'),
+    ]).toEqual(['P-029', 'P-030']);
   });
 });

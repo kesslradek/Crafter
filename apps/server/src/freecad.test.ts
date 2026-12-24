@@ -32,7 +32,8 @@ import { afterAll, describe, expect, test } from 'vitest';
 import { z } from 'zod';
 import { sha256Of } from './design-files.ts';
 import { findDesign } from './designs.ts';
-import { insertPart, partGeometryValues } from './reconcile.ts';
+import { partGeometryValues } from './part-geometry.ts';
+import { insertPart } from './reconcile.ts';
 import { fixtureModelPaths } from './fixture-import.ts';
 
 const pinwheelPath = fileURLToPath(
@@ -52,9 +53,13 @@ import { zipOf } from './zip-for-tests.ts';
 const skipFreecad = process.env['CRAFTER_SKIP_FREECAD'] === '1';
 const freecadTimeoutMs = 60_000;
 
+// Failed jobs keep their log; it goes to a folder of this file's, removed at the end, never to
+// the system temporary folder.
+const logDir = tempFolder('crafter-server-logs-');
 const bridge = createBridge({
   freecadcmdPath: resolveFreecadcmdPath(),
   expectedMajorMinor: defaultExpectedMajorMinor,
+  logDir,
 });
 
 const running: RunningApp[] = [];
@@ -86,6 +91,7 @@ async function designWith(bytes: Uint8Array, options: { expectedMajorMinor?: str
       : createBridge({
           freecadcmdPath: resolveFreecadcmdPath(),
           expectedMajorMinor: options.expectedMajorMinor,
+          logDir,
         });
   const app = await startApp(folder, { importModel: (input) => own.importModel(input) });
   running.push(app);
@@ -389,8 +395,8 @@ describe.skipIf(skipFreecad)('reconciliation with FreeCAD (V1.3)', { timeout: fr
   });
 
   test('a missing part is offered the unlinked solids of the same shape, four equally matching, none applied', async () => {
-    // No write job exists yet to give the pinwheel's planks IDs (stamp, V1.4), so the plan gets a
-    // part P-001 recorded with Plank1's geometry, as a stamp and an import would leave it.
+    // The plan gets a part P-001 recorded by hand with Plank1's geometry, to test the read alone;
+    // reconcile-commands.test.ts reaches the same state through the stamp and reassigns the part.
     const { app, library, designFolder } = await designWith(new Uint8Array(readFileSync(pinwheelPath)));
     await importModel(app);
     const geometry = geometrySchema.parse(

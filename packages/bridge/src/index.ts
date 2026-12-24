@@ -6,6 +6,7 @@ import { importModel, type ImportInput, type ImportOutcome } from './import.ts';
 import { createJobRunner, type BridgeOptions, type JobRunner } from './runner.ts';
 import { stampModel, type StampInput, type StampOutcome } from './stamp.ts';
 
+export * from './backups.ts';
 export * from './geometry.ts';
 export * from './glb.ts';
 export * from './import.ts';

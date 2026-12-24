@@ -6,6 +6,7 @@
 import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
+import { backupFolderName } from '@crafter/bridge';
 
 /** Longest slug kept in a folder name, so paths stay short. */
 const maxSlugLength = 40;
@@ -38,7 +39,7 @@ export interface DesignPaths {
   readonly modelFolder: string;
   /** The working model the owner edits in FreeCAD. */
   readonly model: string;
-  /** Models replaced by `attachModel` (and later by the bridge's writes). */
+  /** Models replaced by `attachModel` and by the bridge's `stamp`: one naming, the last five kept. */
   readonly modelBackups: string;
   /** Rebuildable output of `import`: `geometry.json`, `parts.glb`. */
   readonly derived: string;
@@ -51,7 +52,7 @@ export function designPaths(libraryFolder: string, folderPath: string): DesignPa
     folder,
     modelFolder,
     model: path.join(modelFolder, 'model.FCStd'),
-    modelBackups: path.join(modelFolder, 'backup'),
+    modelBackups: path.join(modelFolder, backupFolderName),
     derived: path.join(folder, 'derived'),
   };
 }
