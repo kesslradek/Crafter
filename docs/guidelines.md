@@ -398,7 +398,7 @@ When there are several ways to add something, take the first that works:
 - Colours, type, spacing and radius come only from design-system tokens. No literal hex values or pixel sizes in components.
 - Use the components in `packages/ui`. A new control is added to the design system first.
 - A status is always an icon and a word; colour only confirms it. Copper marks selection and nothing else.
-- Parts in the viewer use the `part` tokens. Grain swatches are for material pickers, never for texturing the model.
+- Parts in the viewer use the `part` tokens. Grain swatches are for material pickers, never for texturing the model. A swatch is a picture of a wood and holds the wood's own colours; it is generated from the snapshot and pinned to it by a test, and is the one place where a colour that is not a token appears in the code.
 - Every interactive element is reachable by keyboard and shows the focus ring. Touch targets on phone views are at least `control-touch`.
 - Messages say what happened and what to do next, in plain words.
 
