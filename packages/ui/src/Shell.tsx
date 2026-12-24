@@ -48,12 +48,18 @@ export type DesignBarProps = {
   revision: string;
   /** The revision's state: Draft, Released. */
   revisionBadge: BadgeProps;
-  /** The model's state at the right: its badge, the time of the last import, and the action. */
-  model: { badge: BadgeProps; time: string; action: Omit<ButtonProps, 'variant'> };
+  /**
+   * The model's state at the right: its badge, the time of the last import, and the action.
+   * A design with no model, or one not imported yet, has no time and no action here: its
+   * model view offers them.
+   */
+  model: { badge: BadgeProps; time?: string; action?: Omit<ButtonProps, 'variant'> };
+  /** After the revision's badge, quiet: "Edit design details…" (D21). */
+  details?: Omit<ButtonProps, 'variant'>;
 };
 
 /** The design bar (`cr-designbar`): the design, its revision and the model's state, on every screen of a design. */
-export function DesignBar({ name, code, revision, revisionBadge, model }: DesignBarProps) {
+export function DesignBar({ name, code, revision, revisionBadge, model, details }: DesignBarProps) {
   return (
     <div className="cr-designbar">
       <div className="cr-designid">
@@ -64,13 +70,16 @@ export function DesignBar({ name, code, revision, revisionBadge, model }: Design
           {code} · {revision}
         </Text>
         <Badge {...revisionBadge} />
+        {details === undefined ? null : <Button {...details} variant="quiet" />}
       </div>
       <div className="cr-modelstate" aria-label="Model">
         <Badge {...model.badge} />
-        <Text style="caption" muted>
-          {model.time}
-        </Text>
-        <Button {...model.action} variant="secondary" />
+        {model.time === undefined ? null : (
+          <Text style="caption" muted>
+            {model.time}
+          </Text>
+        )}
+        {model.action === undefined ? null : <Button {...model.action} variant="secondary" />}
       </div>
     </div>
   );

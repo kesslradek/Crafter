@@ -1,4 +1,4 @@
-import { useEffect, useRef, type KeyboardEvent } from 'react';
+import { useEffect, useRef, type KeyboardEvent, type ReactNode } from 'react';
 import type { WoodName } from './generated/woods.tsx';
 import { IconSlot, WoodSlot } from './Icon.tsx';
 import { GrainSwatch } from './Mark.tsx';
@@ -22,10 +22,22 @@ export function PickerSwatch({ wood }: { wood: WoodName }) {
   );
 }
 
+/**
+ * A material that is not a wood (D12): the owner's own, with no pictogram and no swatch. It
+ * sits in a group of its own under the woods, so the picker stays a list of pictures.
+ */
+export type PlainMaterialOption = {
+  /** Unique among the plain options and the woods. */
+  readonly id: string;
+  readonly name: string;
+  /** Its density if known, in a caption: "2700 kg/m³"; or what it is: "Added by you". */
+  readonly facts: string;
+};
+
 export type MaterialPickerButtonProps = {
   label: string;
-  /** The chosen material, or none: "None" in `ink-muted`. */
-  value: MaterialOption | undefined;
+  /** The chosen material, or none: "None" in `ink-muted`. A plain material shows its name alone. */
+  value: MaterialOption | { readonly name: string; readonly wood?: undefined } | undefined;
   /** Ids for the label and the value, which name the button together (`aria-labelledby`); unique in the page. */
   ids: { label: string; value: string };
   open: boolean;
@@ -48,6 +60,10 @@ function PickerButton({ value, ids, open, onToggle }: Omit<MaterialPickerButtonP
       {value === undefined ? (
         <span className="cr-grow cr-muted" id={ids.value}>
           None
+        </span>
+      ) : value.wood === undefined ? (
+        <span className="cr-grow" id={ids.value}>
+          {value.name}
         </span>
       ) : (
         <>
@@ -85,6 +101,18 @@ export type MaterialPopoverProps = {
   inFlow?: boolean;
   /** Specimen-only looks, by wood. */
   looks?: Partial<Readonly<Record<WoodName, OptionLook>>>;
+  /**
+   * The owner's own materials, after the woods, under their own legend ("Your materials · 2"),
+   * in the same radio group. `value` is the chosen one's id, if a plain material is chosen.
+   */
+  plain?: {
+    legend: string;
+    options: readonly PlainMaterialOption[];
+    value: string | undefined;
+    onChange: (id: string) => void;
+  };
+  /** After the options: an action such as "Add a material…". */
+  footer?: ReactNode;
 };
 
 const lookClass = (look: OptionLook | undefined): string | undefined => {
@@ -114,6 +142,8 @@ export function MaterialPopover({
   onClose,
   inFlow = false,
   looks = {},
+  plain,
+  footer,
 }: MaterialPopoverProps) {
   const onKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
     if (event.key !== 'Escape') return;
@@ -161,6 +191,32 @@ export function MaterialPopover({
           </label>
         ))}
       </fieldset>
+      {plain === undefined || plain.options.length === 0 ? null : (
+        <fieldset className="cr-options">
+          <Text style="overline" muted as="legend">
+            {plain.legend}
+          </Text>
+          {plain.options.map((option) => (
+            <label key={option.id} className="cr-option">
+              <input
+                type="radio"
+                name={name}
+                checked={option.id === plain.value}
+                onChange={() => {
+                  plain.onChange(option.id);
+                }}
+              />
+              <span className="cr-option-text">
+                <Text style="body">{option.name}</Text>
+                <Text style="caption" muted>
+                  {option.facts}
+                </Text>
+              </span>
+            </label>
+          ))}
+        </fieldset>
+      )}
+      {footer}
     </div>
   );
 }
