@@ -1,6 +1,6 @@
 # @crafter/schema
 
-The database of one Crafter library: Drizzle tables, migrations, seed data, the triggers that freeze a released revision, and the ULID and part-code functions. Last true on 24 December 2026, after roadmap tasks V1.1 and V1.2.
+The database of one Crafter library: Drizzle tables, migrations, seed data, the triggers that freeze a released revision, and the ULID and part-code functions. Last true on 24 December 2026, after roadmap tasks V1.1, V1.2 and V1.3.
 
 Specification: `docs/guidelines.md` sections 5.3 (conventions), 6 (data model) and 8 rule 4 (released revisions are read-only). Handover open point 1 applies: until one real lamp has been planned by hand, this schema is an informed guess, so it holds only what V0 needs.
 
@@ -10,7 +10,7 @@ No other workspace. It is the bottom of the dependency order. `pnpm lint` enforc
 
 The root entry (`@crafter/schema`) loads `better-sqlite3` and `node:fs`, so only server-side code may import it at run time. The browser imports `@crafter/schema/closed-sets` and `@crafter/schema/api` (Zod and constants only), or uses `import type`.
 
-`@crafter/schema/api` (`src/api.ts`, added by roadmap P0.8) holds the HTTP API's request and response shapes: the failure shape and its closed set of reasons (`apiFailureReasons`), `GET /api/health`, the development routes' part list, and from V1.1 the designs: `createDesignRequestSchema`, `designListSchema`, `designDetailSchema` (with the model state, `modelStates`), `attachModelFields` and `attachModelResponseSchema`; from V1.2 the import: `importModelRequestSchema`, `importModelResponseSchema` with `parameterChangeSchema`, the parameters in `designDetailSchema`, and on the failure shape `bridgeReason` (the closed set `bridgeImportFailureReasons`, a copy of the bridge's), `duplicates` and `parameterName`. The server builds its answers with these schemas and the client parses them with the same ones, so the contract has one home. The URL convention is in `apps/server/README.md`.
+`@crafter/schema/api` (`src/api.ts`, added by roadmap P0.8) holds the HTTP API's request and response shapes: the failure shape and its closed set of reasons (`apiFailureReasons`), `GET /api/health`, the development routes' part list, and from V1.1 the designs: `createDesignRequestSchema`, `designListSchema`, `designDetailSchema` (with the model state, `modelStates`), `attachModelFields` and `attachModelResponseSchema`; from V1.2 the import: `importModelRequestSchema`, `importModelResponseSchema` with `parameterChangeSchema`, the parameters in `designDetailSchema`, and on the failure shape `bridgeReason` (the closed set `bridgeImportFailureReasons`, a copy of the bridge's), `duplicates` and `parameterName`; from V1.3 `reconciliationSchema` (the output of `reconcile` in `@crafter/domain`, which takes its types from here), `reconciliationResponseSchema`, `adoptPartsRequestSchema` and `adoptPartsResponseSchema`. The server builds its answers with these schemas and the client parses them with the same ones, so the contract has one home. The URL convention is in `apps/server/README.md`.
 
 ## What it exports
 

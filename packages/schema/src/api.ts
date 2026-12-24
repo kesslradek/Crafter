@@ -9,7 +9,12 @@
 //   carries a file, is `multipart/form-data`. A command answers `{ ok: true, ... }` or a failure.
 // - Designs are named by their code everywhere in the API, never by their database id.
 import { z } from 'zod';
-import { designCodeSchema, planObjectCodeSchema, revisionStatusSchema } from './closed-sets.ts';
+import {
+  designCodeSchema,
+  partKindSchema,
+  planObjectCodeSchema,
+  revisionStatusSchema,
+} from './closed-sets.ts';
 
 /** Why a request failed. A closed set; the HTTP status says the class, this says the cause. */
 export const apiFailureReasons = [
@@ -45,6 +50,14 @@ export const apiFailureReasons = [
    * millimetres, degrees or none, or text (422). `parameterName` names it; nothing is imported.
    */
   'unsupported-parameter',
+  /** The model has not been imported, or its last import's output is missing or out of date (409). */
+  'not-imported',
+  /** The model file changed since the last import; a command would act on stale findings (409). */
+  'model-changed-since-import',
+  /** The last import stopped on duplicated IDs; nothing else can be settled until they are (409). */
+  'import-stopped',
+  /** `adoptParts`: a code is not among the parts to adopt (409). `issues` lists them. */
+  'not-adoptable',
   /** A bug in the server (500). */
   'internal',
 ] as const;
@@ -274,3 +287,171 @@ export const importModelResponseSchema = z.object({
   parameterChanges: z.array(parameterChangeSchema),
 });
 export type ImportModelResponse = z.infer<typeof importModelResponseSchema>;
+
+// ---------------------------------------------------------------------------
+// Reconciliation (roadmap V1.3, guidelines 7.4, FR-61)
+// ---------------------------------------------------------------------------
+
+const vector3Schema = z.tuple([z.number(), z.number(), z.number()]);
+
+/** The finished size along the part (guidelines 7.2): sorted ascending, each with its direction. */
+export const finishedSizeSchema = z.object({
+  sizesMm: vector3Schema,
+  axes: z.tuple([vector3Schema, vector3Schema, vector3Schema]),
+});
+export type FinishedSize = z.infer<typeof finishedSizeSchema>;
+
+/** A centre that moved: how far, and which way (a unit vector in model axes; null when it did not move). */
+export const shiftSchema = z.object({
+  distanceMm: z.number(),
+  direction: vector3Schema.nullable(),
+});
+export type Shift = z.infer<typeof shiftSchema>;
+
+/** The import hints a part carries (guidelines section 4): read once, at adoption. */
+export const importHintsSchema = z.object({
+  layer: z.string().nullable(),
+  material: z.string().nullable(),
+  kind: z.string().nullable(),
+  note: z.string().nullable(),
+});
+
+/** The object in the model, as FreeCAD names it now: for a person, never identity. */
+const inModel = { objectName: z.string(), label: z.string() };
+
+export const reconciledPartSchema = z.object({ code: planObjectCodeSchema, ...inModel });
+
+/** Known part, different shape fingerprint, whatever the placement says. */
+export const shapeChangedPartSchema = reconciledPartSchema.extend({
+  before: finishedSizeSchema.nullable(),
+  after: finishedSizeSchema.nullable(),
+  volumeBeforeMm3: z.number().nullable(),
+  volumeAfterMm3: z.number().nullable(),
+  /** How far its centre moved with the change; null when either centre is unknown. */
+  centreShift: shiftSchema.nullable(),
+});
+
+/** Known part, same shape, different placement fingerprint. The distance is from the stored centre. */
+export const movedPartSchema = reconciledPartSchema.extend({ shift: shiftSchema.nullable() });
+
+/** In the model with an ID the plan does not know: a first import of a model that carries IDs. */
+export const partToAdoptSchema = reconciledPartSchema.extend({
+  /** The ID exactly as the model carries it, which may not be a part code at all (an empty `CrafterId`). */
+  code: z.string(),
+  /** Whether the ID is a part code (`P-001`). Only such a part can be adopted. */
+  hasValidCode: z.boolean(),
+  hints: importHintsSchema,
+  /** Why the object is not exactly one valid solid (guidelines 7.1); empty when it is. */
+  problems: z.array(z.string()),
+  finishedSize: finishedSizeSchema.nullable(),
+});
+
+/** A solid with no ID that looks like a part (guidelines 7.4). Never dismissed for good (D8). */
+export const unlinkedSolidSchema = z.object({
+  ...inModel,
+  shapeFingerprint: z.string(),
+  finishedSize: finishedSizeSchema.nullable(),
+  /** Missing parts whose stored shape fingerprint equals this one's (D9). A suggestion only: a mirror image matches too. */
+  suggestedPartCodes: z.array(planObjectCodeSchema),
+  /** Other unlinked solids with the same shape: candidates for one identical-part group (guidelines 6.4). */
+  sameShapeAs: z.array(z.string()),
+});
+
+/** Known to the plan, not in the model. Its record stays until it is reassigned or deleted. */
+export const missingPartSchema = z.object({
+  code: planObjectCodeSchema,
+  /** The object name and label when the part was last reconciled; null if never recorded. */
+  lastObjectName: z.string().nullable(),
+  lastLabel: z.string().nullable(),
+  /** Unlinked solids whose shape fingerprint equals the part's stored one (D9). */
+  suggestedSolids: z.array(z.string()),
+});
+
+/** Parts in the model with equal shape fingerprints (guidelines 6.4), proposed as identical. */
+export const identicalGroupSchema = z.object({
+  shapeFingerprint: z.string(),
+  codes: z.array(planObjectCodeSchema),
+  /** Every member is in the plan and they already share one leader through `same_as_part_id`. */
+  isConfirmed: z.boolean(),
+});
+
+export const reconciliationSchema = z.discriminatedUnion('status', [
+  z.object({
+    /** One ID on two or more objects: this overrides every other finding (guidelines 7.4). */
+    status: z.literal('stopped'),
+    duplicateIds: z.array(duplicateIdSchema),
+  }),
+  z.object({
+    status: z.literal('reconciled'),
+    counts: z.object({
+      unchanged: z.number().int(),
+      shapeChanged: z.number().int(),
+      moved: z.number().int(),
+      toAdopt: z.number().int(),
+      unlinked: z.number().int(),
+      missing: z.number().int(),
+      identicalGroups: z.number().int(),
+    }),
+    unchanged: z.array(reconciledPartSchema),
+    shapeChanged: z.array(shapeChangedPartSchema),
+    moved: z.array(movedPartSchema),
+    toAdopt: z.array(partToAdoptSchema),
+    unlinked: z.array(unlinkedSolidSchema),
+    missing: z.array(missingPartSchema),
+    identicalGroups: z.array(identicalGroupSchema),
+  }),
+]);
+export type Reconciliation = z.infer<typeof reconciliationSchema>;
+export type ReconciledPart = z.infer<typeof reconciledPartSchema>;
+export type ShapeChangedPart = z.infer<typeof shapeChangedPartSchema>;
+export type MovedPart = z.infer<typeof movedPartSchema>;
+export type PartToAdopt = z.infer<typeof partToAdoptSchema>;
+export type UnlinkedSolidFinding = z.infer<typeof unlinkedSolidSchema>;
+export type MissingPart = z.infer<typeof missingPartSchema>;
+export type IdenticalGroup = z.infer<typeof identicalGroupSchema>;
+
+/**
+ * `GET /api/designs/:code/reconciliation`: the last import against the plan, computed on every
+ * read and never stored (guidelines 8, rule 5).
+ */
+export const reconciliationResponseSchema = z.object({
+  ok: z.literal(true),
+  designCode: designCodeSchema,
+  /** The model file against the revision. Anything but `imported` means the findings are of an older file. */
+  modelState: modelStateSchema,
+  /** SHA-256 of the model the findings come from. */
+  importedSha256: z.string(),
+  reconciliation: reconciliationSchema,
+});
+export type ReconciliationResponse = z.infer<typeof reconciliationResponseSchema>;
+
+/** `POST /api/commands/adoptParts`: take parts found with IDs into the plan. */
+export const adoptPartsRequestSchema = z.object({
+  designCode: designCodeSchema,
+  /** Codes from `toAdopt`; each is adopted with the code it already carries. */
+  codes: z.array(planObjectCodeSchema).min(1),
+});
+export type AdoptPartsRequest = z.infer<typeof adoptPartsRequestSchema>;
+
+export const adoptPartsResponseSchema = z.object({
+  ok: z.literal(true),
+  designCode: designCodeSchema,
+  adopted: z.array(
+    z.object({
+      code: planObjectCodeSchema,
+      layerCode: z.string(),
+      kind: partKindSchema,
+      materialCode: z.string().nullable(),
+    }),
+  ),
+  /** Hints that did not map, and what was stored instead. The part is adopted all the same. */
+  unmapped: z.array(
+    z.object({
+      code: planObjectCodeSchema,
+      field: z.enum(['layer', 'material', 'kind']),
+      hint: z.string().nullable(),
+      applied: z.string().nullable(),
+    }),
+  ),
+});
+export type AdoptPartsResponse = z.infer<typeof adoptPartsResponseSchema>;

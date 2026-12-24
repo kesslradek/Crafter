@@ -27,6 +27,10 @@ export const statusOfReason: Readonly<Record<ApiFailureReason, ContentfulStatusC
   'no-model': 409,
   'import-failed': 502,
   'unsupported-parameter': 422,
+  'not-imported': 409,
+  'model-changed-since-import': 409,
+  'import-stopped': 409,
+  'not-adoptable': 409,
   internal: 500,
 };
 

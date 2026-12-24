@@ -5,13 +5,19 @@
  */
 import type { Library } from '@crafter/schema';
 import { designCodeSchema } from '@crafter/schema/closed-sets';
-import { createDesignRequestSchema, importModelRequestSchema, type ApiFailure } from '@crafter/schema/api';
+import {
+  adoptPartsRequestSchema,
+  createDesignRequestSchema,
+  importModelRequestSchema,
+  type ApiFailure,
+} from '@crafter/schema/api';
 import type { Hono } from 'hono';
 import { bodyLimit } from 'hono/body-limit';
 import { z } from 'zod';
 import { attachModel, createDesign, listDesigns, readDesign } from './designs.ts';
 import { answerFailure, fail, validInput } from './http.ts';
 import type { ModelImports } from './model-import.ts';
+import { adoptParts, readReconciliation } from './reconcile.ts';
 
 export interface DesignRouteOptions {
   readonly library: Library;
@@ -45,7 +51,17 @@ export function registerDesignRoutes(app: Hono, options: DesignRouteOptions): vo
     return result.ok ? c.json(result) : answerFailure(c, result);
   });
 
+  app.get('/api/designs/:code/reconciliation', validInput('param', designCodeParam), (c) => {
+    const result = readReconciliation(library, c.req.valid('param').code);
+    return result.ok ? c.json(result) : answerFailure(c, result);
+  });
+
   // Commands ---------------------------------------------------------------
+
+  app.post('/api/commands/adoptParts', validInput('json', adoptPartsRequestSchema), (c) => {
+    const result = adoptParts(library, c.req.valid('json'), now());
+    return result.ok ? c.json(result) : answerFailure(c, result);
+  });
 
   app.post('/api/commands/createDesign', validInput('json', createDesignRequestSchema), (c) => {
     const result = createDesign(library, c.req.valid('json'), now());
