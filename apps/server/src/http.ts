@@ -31,6 +31,16 @@ export const statusOfReason: Readonly<Record<ApiFailureReason, ContentfulStatusC
   'model-changed-since-import': 409,
   'import-stopped': 409,
   'not-adoptable': 409,
+  'design-busy': 409,
+  'stamping-disabled': 403,
+  // The route answers with the stamp reason's own status (422 or 502, `statusOfStampFailure`).
+  'stamp-failed': 502,
+  'not-unlinked': 409,
+  'part-not-found': 404,
+  'not-missing': 409,
+  'part-referenced': 409,
+  'import-not-stopped': 409,
+  'not-duplicated': 409,
   internal: 500,
 };
 

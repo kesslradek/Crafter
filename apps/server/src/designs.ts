@@ -7,8 +7,10 @@
  * command runs in one transaction. File moves that belong to a command happen inside that
  * transaction's callback, last, so a failed move rolls the rows back.
  */
-import { copyFileSync, existsSync, mkdirSync, renameSync, rmSync, writeFileSync } from 'node:fs';
+import { constants as fsConstants } from 'node:fs';
+import { copyFileSync, existsSync, mkdirSync, readdirSync, renameSync, rmSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
+import { modelBackupFileName, modelBackupsToRemove } from '@crafter/bridge';
 import {
   and,
   asc,
@@ -31,7 +33,14 @@ import type {
   ModelState,
   RevisionSummary,
 } from '@crafter/schema/api';
-import { designFolderPath, designPaths, isFreecadModel, sha256Of, sha256OfFile } from './design-files.ts';
+import {
+  designFolderPath,
+  designPaths,
+  isFreecadModel,
+  sha256Of,
+  sha256OfFile,
+  type DesignPaths,
+} from './design-files.ts';
 
 /** An expected failure of a command or a read. The route turns `reason` into the HTTP status. */
 export type Failure = { readonly ok: false } & Omit<ApiFailure, 'ok'>;
@@ -256,13 +265,32 @@ export function recordAttachedModel(db: CrafterWriter, revisionId: string, model
   db.update(revision).set({ modelSha256, freecadVersion: null }).where(eq(revision.id, revisionId)).run();
 }
 
-/** A file name for `when` that sorts in time order and is valid on every file system. */
-const fileStamp = (when: Date): string => when.toISOString().replaceAll(':', '-');
+/**
+ * Keeps the model about to be replaced in `model/backup/`, named and limited as the bridge's
+ * `stamp` does (`modelBackupFileName`, guidelines 5.2), so one rotation covers both writers.
+ */
+function keepModelBackup(paths: DesignPaths, now: Date): string {
+  mkdirSync(paths.modelBackups, { recursive: true });
+  const modelFileName = path.basename(paths.model);
+  for (let n = 1; ; n += 1) {
+    const target = path.join(paths.modelBackups, modelBackupFileName(modelFileName, now, n));
+    try {
+      copyFileSync(paths.model, target, fsConstants.COPYFILE_EXCL);
+      return target;
+    } catch (error) {
+      if (error instanceof Error && 'code' in error && error.code === 'EEXIST') continue;
+      throw error;
+    }
+  }
+}
 
-function freePath(folder: string, stem: string, extension: string): string {
-  let candidate = path.join(folder, `${stem}${extension}`);
-  for (let n = 2; existsSync(candidate); n += 1) candidate = path.join(folder, `${stem}-${n}${extension}`);
-  return candidate;
+/** Deletes the backups of the model beyond the last five; other files in `backup/` are never touched. */
+function rotateModelBackups(paths: DesignPaths): void {
+  if (!existsSync(paths.modelBackups)) return;
+  const names = readdirSync(paths.modelBackups);
+  for (const name of modelBackupsToRemove(names, path.basename(paths.model))) {
+    rmSync(path.join(paths.modelBackups, name), { force: true });
+  }
 }
 
 export interface AttachModelInput {
@@ -273,15 +301,15 @@ export interface AttachModelInput {
 /**
  * `attachModel`: the uploaded `.FCStd` becomes the design's working model. The bytes are written
  * beside the model first; then, in one transaction, the draft revision records the new hash, the
- * model it replaces is copied into `model/backup/`, the derived cache of the old model is
- * deleted, and the new file is renamed into place. Attaching the file that is already there
- * changes nothing.
+ * model it replaces is copied into `model/backup/` (the bridge's naming, the last five kept), the
+ * derived cache of the old model is deleted, and the new file is renamed into place. Attaching
+ * the file that is already there changes nothing.
  */
 export function attachModel(
   library: Library,
   input: AttachModelInput,
   now: Date,
-  isBusy: (designId: string) => boolean = () => false,
+  busy: (design: DesignRow) => Failure | null = () => null,
 ): AttachModelResponse | Failure {
   const found = requireDesign(library.db, input.designCode);
   if (!found.ok) return found;
@@ -292,12 +320,8 @@ export function attachModel(
       'The file is not a FreeCAD model: a .FCStd file is a zip archive holding Document.xml. Choose the .FCStd file saved by FreeCAD.',
     );
   }
-  if (isBusy(row.id)) {
-    return failure(
-      'import-running',
-      `${row.code} is being imported. Attach the model again when the import has finished.`,
-    );
-  }
+  const refusal = busy(row);
+  if (refusal !== null) return refusal;
   const paths = designPaths(library.folderPath, row.folderPath);
   const modelSha256 = sha256Of(input.bytes);
   const relative = (file: string) => path.relative(library.folderPath, file).split(path.sep).join('/');
@@ -305,8 +329,9 @@ export function attachModel(
   mkdirSync(paths.modelFolder, { recursive: true });
   const upload = path.join(paths.modelFolder, `.upload-${ulid()}.tmp`);
   writeFileSync(upload, input.bytes, { flush: true });
+  const kept: { backup: string | null } = { backup: null };
   try {
-    return library.db.transaction((tx): AttachModelResponse | Failure => {
+    const result = library.db.transaction((tx): AttachModelResponse | Failure => {
       const draft = requireDraft(tx, row);
       if (!draft.ok) return draft;
       const previousSha256 = sha256OfFile(paths.model);
@@ -320,16 +345,18 @@ export function attachModel(
         return { ...answer, replacedModelPath: null };
       }
       recordAttachedModel(tx, draft.revision.id, modelSha256);
-      let backup: string | null = null;
-      if (previousSha256 !== null) {
-        mkdirSync(paths.modelBackups, { recursive: true });
-        backup = freePath(paths.modelBackups, `model-${fileStamp(now)}`, '.FCStd');
-        copyFileSync(paths.model, backup);
-      }
+      kept.backup = previousSha256 === null ? null : keepModelBackup(paths, now);
       rmSync(paths.derived, { recursive: true, force: true });
       renameSync(upload, paths.model);
-      return { ...answer, replacedModelPath: backup === null ? null : relative(backup) };
+      return { ...answer, replacedModelPath: kept.backup === null ? null : relative(kept.backup) };
     });
+    // Only after the swap: a failed attach deletes no backup.
+    if (result.ok && result.replacedModelPath !== null) rotateModelBackups(paths);
+    return result;
+  } catch (error) {
+    // The model was not replaced, so the copy of it is not a backup of anything.
+    if (kept.backup !== null) rmSync(kept.backup, { force: true });
+    throw error;
   } finally {
     rmSync(upload, { force: true });
   }

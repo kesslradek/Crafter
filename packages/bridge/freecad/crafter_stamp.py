@@ -14,8 +14,9 @@
 #
 # All or nothing. Every operation is checked before any is applied; one refusal and nothing is
 # written. After applying: recompute, then validate (no object in error, geometry of every shape
-# object unchanged, every object with a CrafterId exactly one valid solid, no duplicate IDs, the
-# IDs exactly what the operations imply). Then save with saveCopy() (saveAs() would rename the
+# object unchanged, every object with a CrafterId exactly one valid solid, no duplicate ID the
+# operations made (one the model already had may stay, see worsened_duplicates), the IDs exactly
+# what the operations imply). Then save with saveCopy() (saveAs() would rename the
 # document after the output file), close, reopen the written file and read the IDs back.
 #
 # A stamped property is added as the hex pendant fixture's generator adds it: App::PropertyString
@@ -233,7 +234,21 @@ def duplicates(ids):
     return [{"crafterId": c, "objectNames": sorted(n)} for c, n in sorted(by_id.items()) if len(n) > 1]
 
 
-def validate(doc, before_signatures, wanted):
+def worsened_duplicates(before_ids, after_ids):
+    """Duplicated IDs after the operations that the operations made: a new one, or one now carried
+    by an object that did not carry it before.
+
+    A duplicate the model already had and that the operations left alone, or reduced, is not the
+    stamp's doing. Settling duplicated IDs one at a time (D7) must be able to clear one code's copies
+    while another code is still on two objects; the import reports what remains.
+    """
+    holders = {}
+    for name, crafter_id in before_ids.items():
+        holders.setdefault(crafter_id, set()).add(name)
+    return [d for d in duplicates(after_ids) if not set(d["objectNames"]) <= holders.get(d["crafterId"], set())]
+
+
+def validate(doc, before_signatures, wanted, before_ids):
     """Recompute and check the document after the operations. Returns how many objects recomputed."""
     recomputed = doc.recompute()
     broken = _not_up_to_date(doc, ("Touched", "Invalid", "Error"))
@@ -256,7 +271,7 @@ def validate(doc, before_signatures, wanted):
             "invalid-parts", f"Every object with a CrafterId must be exactly one valid solid: {listed}. Nothing was written.", {"parts": problems}
         )
     ids = _ids(doc)
-    dups = duplicates(ids)
+    dups = worsened_duplicates(before_ids, ids)
     if dups:
         raise crafter_common.JobFailure(
             "duplicate-ids", "The same CrafterId would be on more than one object. Nothing was written.", {"duplicates": dups}
@@ -329,7 +344,7 @@ def run(job):
                 "timingsMs": {"total": round((time.monotonic() - started) * 1000, 1)},
             }
         wanted = expected_ids(before, operations)
-        recomputed = validate(doc, before_signatures, wanted)
+        recomputed = validate(doc, before_signatures, wanted, before)
         headless_dir = os.path.join(os.path.dirname(output), "headless")
         os.makedirs(headless_dir, exist_ok=False)
         headless = os.path.join(headless_dir, os.path.basename(output))

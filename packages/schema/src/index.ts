@@ -33,6 +33,7 @@ export {
   compareCodes,
   formatCode,
   parseCode,
+  peekCodes,
   recordExistingCode,
   type ParsedCode,
 } from './codes.ts';

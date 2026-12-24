@@ -58,6 +58,34 @@ export const apiFailureReasons = [
   'import-stopped',
   /** `adoptParts`: a code is not among the parts to adopt (409). `issues` lists them. */
   'not-adoptable',
+  /**
+   * A command that writes the design's model (stamp, then import) is running; this request must
+   * wait for it to finish (409). Nothing was done.
+   */
+  'design-busy',
+  /**
+   * The server does not write model files in this library (403): until the owner has checked a
+   * stamped file in FreeCAD's interface (roadmap V1.4), only a temporary library is stamped.
+   */
+  'stamping-disabled',
+  /**
+   * The bridge's `stamp` job refused or failed. `stampReason` is its own reason: 422 when the model
+   * is at fault (changed since the import, stale, would not validate), 502 otherwise. `issues`
+   * names the objects or refused operations where the bridge does.
+   */
+  'stamp-failed',
+  /** An object named in the request is not an unlinked solid of the last import (409). `issues` lists them. */
+  'not-unlinked',
+  /** No part with this code in the draft (404). */
+  'part-not-found',
+  /** `reassignPart`: the part is not missing from the model (409). */
+  'not-missing',
+  /** `deletePart`: another record points at the part, so it cannot go (409). `issues` names them where known. */
+  'part-referenced',
+  /** `resolveDuplicateId`: the last import of the file as it is did not stop on duplicated IDs (409). */
+  'import-not-stopped',
+  /** `resolveDuplicateId`: the code is not duplicated in the stopped import, or the object does not carry it (409). */
+  'not-duplicated',
   /** A bug in the server (500). */
   'internal',
 ] as const;
@@ -85,6 +113,36 @@ export const bridgeImportFailureReasons = [
 ] as const;
 export type BridgeImportFailureReason = (typeof bridgeImportFailureReasons)[number];
 
+/**
+ * Every way the bridge's `stamp` can fail (`StampFailure` in `@crafter/bridge`, whose README says
+ * when each happens). A copy for the same reason as `bridgeImportFailureReasons`: the server
+ * assigns the bridge's reason to this type, so a reason added there fails to compile until it is
+ * added here.
+ */
+export const bridgeStampFailureReasons = [
+  'freecad-not-found',
+  'timeout',
+  'no-result-file',
+  'invalid-result',
+  'version-mismatch',
+  'script-error',
+  'unexpected-exit',
+  'invalid-input',
+  'model-not-found',
+  'model-unreadable',
+  'model-changed',
+  'model-stale',
+  'operations-refused',
+  'recompute-failed',
+  'geometry-changed',
+  'invalid-parts',
+  'duplicate-ids',
+  'interface-data-conflict',
+  'verification-failed',
+  'swap-failed',
+] as const;
+export type BridgeStampFailureReason = (typeof bridgeStampFailureReasons)[number];
+
 /** One `CrafterId` carried by several objects (guidelines 7.4): the import stops. */
 export const duplicateIdSchema = z.object({ crafterId: z.string(), objectNames: z.array(z.string()) });
 export type DuplicateId = z.infer<typeof duplicateIdSchema>;
@@ -97,6 +155,8 @@ export const apiFailureSchema = z.object({
   issues: z.array(z.string()).optional(),
   /** With `import-failed`: the bridge's own reason. */
   bridgeReason: z.enum(bridgeImportFailureReasons).optional(),
+  /** With `stamp-failed`: the bridge's own reason. */
+  stampReason: z.enum(bridgeStampFailureReasons).optional(),
   /** With `bridgeReason: 'duplicate-ids'`: every duplicated ID with every object that carries it. */
   duplicates: z.array(duplicateIdSchema).optional(),
   /** With `unsupported-parameter`: the alias of the cell. */
@@ -410,6 +470,109 @@ export type UnlinkedSolidFinding = z.infer<typeof unlinkedSolidSchema>;
 export type MissingPart = z.infer<typeof missingPartSchema>;
 export type IdenticalGroup = z.infer<typeof identicalGroupSchema>;
 
+// "Check my model" (roadmap V1.5, guidelines 7.1): what the import reports about the model itself.
+// The bridge owns the meaning of every code (`packages/bridge/README.md`, with suggested wording);
+// these are the client's copies. The server assigns the bridge's values to these types, so a code
+// or field the bridge adds fails to compile there, and `apps/server/src/model-check.test.ts` fails
+// if the two sets of codes differ.
+
+/** Why an object that looks like a piece cannot be a part (roadmap V1 D2). */
+export const unsupportedObjectReasons = [
+  'link',
+  'array',
+  'clone',
+  'mirror',
+  'compound',
+  'binder',
+  'pattern',
+  'several-solids',
+  'invalid-shape',
+] as const;
+export type UnsupportedObjectReason = (typeof unsupportedObjectReasons)[number];
+
+/** An object Crafter cannot use as a part, reported by name so it is never silently missing. */
+export const unsupportedObjectSchema = z.object({
+  objectName: z.string(),
+  label: z.string(),
+  typeId: z.string(),
+  reason: z.enum(unsupportedObjectReasons),
+  /** What it repeats or copies; empty for `pattern`, `several-solids` and `invalid-shape`. */
+  sourceObjectNames: z.array(z.string()),
+  solidCount: z.number().int(),
+});
+export type UnsupportedObject = z.infer<typeof unsupportedObjectSchema>;
+
+/** `blocking`: a size, shape or position would be wrong. `warning`: it works, but will surprise. */
+export const findingSeverities = ['blocking', 'warning'] as const;
+export type FindingSeverity = (typeof findingSeverities)[number];
+
+/** Every "check my model" code. The code fixes the severity and the fields (bridge README). */
+export const conventionFindingCodes = [
+  'part-no-solid',
+  'part-several-solids',
+  'part-invalid-shape',
+  'id-inside-body',
+  'repeat-object-has-id',
+  'placed-by-container',
+  'no-params-sheet',
+  'param-without-alias',
+  'param-without-comment',
+  'literal-dimension',
+  'body-without-solid',
+  'unit-system-not-mm',
+  'not-at-z-zero',
+] as const;
+export type ConventionFindingCode = (typeof conventionFindingCodes)[number];
+
+const blocking = z.literal('blocking');
+const warning = z.literal('warning');
+const partFinding = { severity: blocking, crafterId: z.string(), objectName: z.string() };
+
+/** One model-convention finding, as plain data: the client writes the sentence from `code`. */
+export const conventionFindingSchema = z.discriminatedUnion('code', [
+  z.object({ code: z.literal('part-no-solid'), ...partFinding }),
+  z.object({ code: z.literal('part-several-solids'), ...partFinding }),
+  z.object({ code: z.literal('part-invalid-shape'), ...partFinding }),
+  z.object({ code: z.literal('id-inside-body'), ...partFinding, bodyName: z.string() }),
+  z.object({ code: z.literal('repeat-object-has-id'), ...partFinding }),
+  z.object({
+    code: z.literal('placed-by-container'),
+    severity: blocking,
+    crafterId: z.string().nullable(),
+    objectName: z.string(),
+    containerName: z.string(),
+  }),
+  z.object({ code: z.literal('no-params-sheet'), severity: warning, sheetNames: z.array(z.string()) }),
+  z.object({ code: z.literal('param-without-alias'), severity: warning, cell: z.string() }),
+  z.object({
+    code: z.literal('param-without-comment'),
+    severity: warning,
+    alias: z.string(),
+    cell: z.string(),
+  }),
+  z.object({
+    code: z.literal('literal-dimension'),
+    severity: warning,
+    objectName: z.string(),
+    property: z.string(),
+    valueMm: z.number(),
+    aliases: z.array(z.string()),
+  }),
+  z.object({ code: z.literal('body-without-solid'), severity: warning, objectName: z.string() }),
+  z.object({ code: z.literal('unit-system-not-mm'), severity: warning, unitSystem: z.string() }),
+  z.object({ code: z.literal('not-at-z-zero'), severity: warning, minZMm: z.number(), maxZMm: z.number() }),
+]);
+export type ConventionFinding = z.infer<typeof conventionFindingSchema>;
+
+/** What the import reports about the model beyond its parts: the "check my model" list. */
+export const modelCheckSchema = z.object({
+  /** Sorted by object name. Never parts, never unlinked solids. */
+  unsupportedObjects: z.array(unsupportedObjectSchema),
+  /** Blocking first, then by code and object. */
+  conventionFindings: z.array(conventionFindingSchema),
+});
+export type ModelCheck = z.infer<typeof modelCheckSchema>;
+
 /**
  * `GET /api/designs/:code/reconciliation`: the last import against the plan, computed on every
  * read and never stored (guidelines 8, rule 5).
@@ -422,6 +585,8 @@ export const reconciliationResponseSchema = z.object({
   /** SHA-256 of the model the findings come from. */
   importedSha256: z.string(),
   reconciliation: reconciliationSchema,
+  /** The import's "check my model" list; null when the import stopped on duplicated IDs, which reports none. */
+  modelCheck: modelCheckSchema.nullable(),
 });
 export type ReconciliationResponse = z.infer<typeof reconciliationResponseSchema>;
 
@@ -455,3 +620,116 @@ export const adoptPartsResponseSchema = z.object({
   ),
 });
 export type AdoptPartsResponse = z.infer<typeof adoptPartsResponseSchema>;
+
+// ---------------------------------------------------------------------------
+// Reconcile commands that write the model (roadmap V1.7, guidelines 7.3 and 7.4, FR-58, FR-61)
+//
+// Each stamps the model through the bridge, imports it again and records the result. The order
+// of operations and what each failure leaves are in apps/server/README.md.
+// ---------------------------------------------------------------------------
+
+/** A FreeCAD object name, as the reconciliation lists it. Never identity: only the stamp's target. */
+const objectNameSchema = z.string().min(1).max(200);
+
+/** What a command did to the model file. */
+const modelWriteSchema = {
+  /** SHA-256 of the model after the stamp and the import that confirmed it. */
+  modelSha256: z.string(),
+  /** Where the replaced model was kept, relative to the library. */
+  modelBackupPath: z.string(),
+};
+
+/**
+ * `POST /api/commands/confirmUnlinkedSolids`: give unlinked solids part codes, in the order of
+ * the list (D10). The codes are the next the design has never handed out.
+ */
+export const confirmUnlinkedSolidsRequestSchema = z.object({
+  designCode: designCodeSchema,
+  objectNames: z
+    .array(objectNameSchema)
+    .min(1)
+    .refine((names) => new Set(names).size === names.length, 'each object may be named once'),
+});
+export type ConfirmUnlinkedSolidsRequest = z.infer<typeof confirmUnlinkedSolidsRequestSchema>;
+
+/** A part an import hint did not map onto, and what was stored instead (as `adoptParts`). */
+const unmappedHintSchema = z.object({
+  code: planObjectCodeSchema,
+  field: z.enum(['layer', 'material', 'kind']),
+  hint: z.string().nullable(),
+  applied: z.string().nullable(),
+});
+
+export const confirmUnlinkedSolidsResponseSchema = z.object({
+  ok: z.literal(true),
+  designCode: designCodeSchema,
+  /** In the order of the request. */
+  assigned: z.array(z.object({ objectName: z.string(), code: planObjectCodeSchema })),
+  unmapped: z.array(unmappedHintSchema),
+  ...modelWriteSchema,
+});
+export type ConfirmUnlinkedSolidsResponse = z.infer<typeof confirmUnlinkedSolidsResponseSchema>;
+
+/**
+ * `POST /api/commands/reassignPart`: a part missing from the model takes an unlinked solid as its
+ * geometry (D9: any unlinked solid; a suggestion is only a suggestion). The record stays.
+ */
+export const reassignPartRequestSchema = z.object({
+  designCode: designCodeSchema,
+  code: planObjectCodeSchema,
+  objectName: objectNameSchema,
+});
+export type ReassignPartRequest = z.infer<typeof reassignPartRequestSchema>;
+
+export const reassignPartResponseSchema = z.object({
+  ok: z.literal(true),
+  designCode: designCodeSchema,
+  code: planObjectCodeSchema,
+  objectName: z.string(),
+  ...modelWriteSchema,
+});
+export type ReassignPartResponse = z.infer<typeof reassignPartResponseSchema>;
+
+/**
+ * `POST /api/commands/deletePart`: the part's record leaves the draft. A part still in the model
+ * also loses its ID there, or it would come back as "to adopt". Its code is never handed out again.
+ */
+export const deletePartRequestSchema = z.object({ designCode: designCodeSchema, code: planObjectCodeSchema });
+export type DeletePartRequest = z.infer<typeof deletePartRequestSchema>;
+
+export const deletePartResponseSchema = z.object({
+  ok: z.literal(true),
+  designCode: designCodeSchema,
+  code: planObjectCodeSchema,
+  /** The object the ID was cleared from; null for a part that was missing from the model. */
+  clearedObjectName: z.string().nullable(),
+  /** Null when the model was not written. */
+  modelSha256: z.string().nullable(),
+  modelBackupPath: z.string().nullable(),
+});
+export type DeletePartResponse = z.infer<typeof deletePartResponseSchema>;
+
+/**
+ * `POST /api/commands/resolveDuplicateId`: for an import stopped on duplicated IDs (guidelines
+ * 7.4, D7), the object that keeps one code; the ID is cleared from every other object carrying it.
+ * One code per call; the import stays stopped while any other remains.
+ */
+export const resolveDuplicateIdRequestSchema = z.object({
+  designCode: designCodeSchema,
+  /** As the stop reports it; any text, since a duplicated ID need not be a part code. */
+  crafterId: z.string().max(200),
+  keepObjectName: objectNameSchema,
+});
+export type ResolveDuplicateIdRequest = z.infer<typeof resolveDuplicateIdRequestSchema>;
+
+export const resolveDuplicateIdResponseSchema = z.object({
+  ok: z.literal(true),
+  designCode: designCodeSchema,
+  crafterId: z.string(),
+  keptObjectName: z.string(),
+  clearedObjectNames: z.array(z.string()),
+  /** What the import after the stamp still found duplicated; empty when the import went through. */
+  remainingDuplicates: z.array(duplicateIdSchema),
+  ...modelWriteSchema,
+});
+export type ResolveDuplicateIdResponse = z.infer<typeof resolveDuplicateIdResponseSchema>;
