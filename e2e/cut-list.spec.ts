@@ -1,17 +1,25 @@
 // The cut list on screen and on paper (roadmap V1.10, FR-05, FR-04, FR-01), on its development
 // routes, against the real FreeCAD behind the test server's temporary library. The hex pendant is
 // imported and adopted through the server's commands, its record made by commands.
+import { readFileSync } from 'node:fs';
+import path from 'node:path';
 import { expect, test } from '@playwright/test';
 import {
   adoptAll,
   bytesOf,
   chooseCanopyGrainAndStripLength,
+  command,
   designWithModel,
   fixtures,
   recordHexPendant,
   scrollsSideways,
 } from './screens-support.ts';
 import { phoneViewport, saveScreenshot } from './support.ts';
+
+const outputFile = (name: string, testInfo: { outputPath: (name: string) => string }) => {
+  const dir = process.env['CRAFTER_SCREENSHOT_DIR'];
+  return dir === undefined || dir === '' ? testInfo.outputPath(name) : path.join(dir, name);
+};
 
 test('the hex pendant on screen: groups and rows as the server orders them, incomplete until chosen, then complete', async ({
   page,
@@ -107,4 +115,83 @@ test('the hex pendant on screen: groups and rows as the server orders them, inco
   await expect(oak45).toBeVisible();
   expect(await scrollsSideways(page)).toBe(false);
   await saveScreenshot(page, testInfo, 'cut-list-phone');
+});
+
+test('on paper: A4 landscape sheets, "1 of 2" and "2 of 2", the title block, Draft, the totals adding up to 28', async ({
+  page,
+  request,
+}, testInfo) => {
+  test.setTimeout(120_000);
+  await designWithModel(request, 'HX-202', 'Hex pendant', bytesOf(fixtures.hex));
+  await adoptAll(request, 'HX-202');
+  await recordHexPendant(request, 'HX-202');
+  expect((await command(request, 'setAuthor', { name: 'Workshop test' })).status).toBe(200);
+
+  // An incomplete list prints (D18): its rows crossed out, the sheet and the title block saying so.
+  await page.goto('/dev/cut-list/HX-202/print');
+  const sheets = page.locator('.clp-sheets .cr-sheet');
+  await expect(sheets.first()).toBeVisible();
+  await expect(page.locator('.clp-sheets .cr-titleblock').first()).toContainText('Incomplete');
+  await expect(page.locator('.clp-sheets .cr-draftmark').first()).toContainText(
+    'Incomplete: 2 rows are crossed out',
+  );
+  await expect(
+    page.locator('.clp-sheets [role="img"][aria-label="Crossed out: incomplete, do not cut"]'),
+  ).toHaveCount(2);
+  await saveScreenshot(page, testInfo, 'cut-list-print-incomplete');
+
+  await chooseCanopyGrainAndStripLength(request, 'HX-202');
+  await command(request, 'updateDesignDetails', {
+    designCode: 'HX-202',
+    intendedUse: null,
+    roomConditions: null,
+    targetMoistureContentPct: 9,
+  });
+  await page.reload();
+  await expect(sheets).toHaveCount(2);
+  for (const [i, sheet] of (await sheets.all()).entries()) {
+    const label = `${i + 1} of 2`;
+    await expect(sheet.locator('.cr-sheet-head')).toContainText(`sheet ${label}`);
+    const block = sheet.getByRole('group', { name: 'Title block' });
+    for (const field of [
+      'Hex pendant',
+      'HX-202',
+      'R01',
+      label,
+      'Cut list',
+      'Draft',
+      'Workshop test',
+      'mm',
+      'Not stated yet',
+    ])
+      await expect(block).toContainText(field);
+    await expect(block).not.toContainText('Incomplete');
+    await expect(block).toContainText(/\d{4}-\d{2}-\d{2} \d{2}:\d{2}/);
+    await expect(sheet.locator('.cr-draftmark')).toContainText('Draft');
+    await expect(sheet.locator('.cr-legend')).toContainText(
+      /Sizes from model\.FCStd as imported on \d{4}-\d{2}-\d{2} \d{2}:\d{2}/,
+    );
+    // One visible header row per sheet, and nothing overflowing the sheet's body.
+    await expect(sheet.locator('.cr-ptable[aria-hidden="true"]')).toHaveCount(1);
+    expect(await sheet.locator('.cr-sheet-body').evaluate((b) => b.scrollHeight <= b.clientHeight)).toBe(
+      true,
+    );
+  }
+  // Every row whole on one sheet; the quantities on the sheets and the closing line make 28.
+  const quantities = await page
+    .locator('.clp-sheets .cr-ptable tbody tr td.cr-num')
+    .evaluateAll((cells) => cells.map((c) => Number(c.textContent)));
+  expect(quantities.reduce((sum, n) => sum + n, 0)).toBe(24);
+  await expect(sheets.nth(1).locator('.clp-closing')).toContainText(
+    'The 24 parts on these 2 sheets and these 4 make the 28 in the model.',
+  );
+  await expect(sheets.nth(0).locator('.clp-closing')).toHaveCount(0);
+  await saveScreenshot(page, testInfo, 'cut-list-print');
+
+  // The browser's own print: A4 landscape, exactly one page per sheet, nothing on a ground.
+  const pdfPath = outputFile('cut-list-print.pdf', testInfo);
+  await page.emulateMedia({ media: 'print' });
+  await page.pdf({ path: pdfPath, format: 'A4', landscape: true, preferCSSPageSize: true });
+  const pdf = readFileSync(pdfPath, 'latin1');
+  expect(pdf.match(/\/Type\s*\/Page[^s]/g)).toHaveLength(2);
 });

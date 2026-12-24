@@ -10,6 +10,7 @@ import { useDevDesign, useImportModel, useReconciliation } from '../../api/recon
 import { devCutListPrefix, devReconcilePrefix } from './dev-paths.ts';
 import { formatDateTime } from './format.ts';
 import { CutListPage } from '../cut-list/CutListPage.tsx';
+import { CutListPrintPage } from '../cut-list/CutListPrintPage.tsx';
 import { ReconcilePage } from './ReconcilePage.tsx';
 
 type DevRoute =
@@ -134,6 +135,7 @@ export function DevScreen({ pathname }: { pathname: string }) {
         </DevShell>
       );
     case 'cut-list-print':
+      return <CutListPrintPage designCode={route.code} />;
     case 'unknown':
       return <p className="app-placeholder">There is no development page at {pathname}.</p>;
   }
