@@ -14,6 +14,8 @@ export default defineConfig({
       project('packages/ui', 'ui'),
       project('apps/server', 'server'),
       project('apps/web', 'web'),
+      // The architecture's lint rules, proven against eslint.config.js (roadmap V1.0).
+      { test: { name: 'lint', root: '.', include: ['eslint.config.test.ts'], environment: 'node' as const } },
     ],
   },
 });

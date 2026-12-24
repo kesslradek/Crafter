@@ -1,0 +1,8 @@
+{
+  // Lint probes (eslint.config.test.ts at the repository root): this workspace's compiler
+  // settings, for these files only. A folder whose name starts with a dot is outside the
+  // workspace's own `include`, so `pnpm typecheck` never compiles the deliberate violations, and
+  // eslint.config.js ignores it, so `pnpm lint` never reports them.
+  "extends": "../../tsconfig.json",
+  "include": ["*.ts", "*.tsx"]
+}
