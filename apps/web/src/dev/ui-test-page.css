@@ -5,18 +5,12 @@
 }
 .dev-title {
   margin: 0 0 var(--space-2);
-  font: var(--type-title);
-  letter-spacing: var(--type-title-tracking);
 }
 .dev-heading {
   margin: 0 0 var(--space-4);
-  font: var(--type-heading);
-  letter-spacing: var(--type-heading-tracking);
 }
 .dev-subheading {
   margin: var(--space-5) 0 var(--space-1);
-  font: var(--type-label);
-  letter-spacing: var(--type-label-tracking);
 }
 .dev-intro {
   margin: 0 0 var(--space-4);
@@ -27,15 +21,10 @@
 }
 .dev-overline {
   margin: 0;
-  font: var(--type-overline);
-  letter-spacing: var(--type-overline-tracking);
-  text-transform: uppercase;
   color: var(--ink-muted);
 }
 .dev-caption {
   margin: var(--space-3) 0 0;
-  font: var(--type-caption);
-  letter-spacing: var(--type-caption-tracking);
   color: var(--ink-muted);
 }
 

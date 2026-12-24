@@ -1,8 +1,8 @@
 # @crafter/ui
 
-The component package: how it uses the design-system snapshot, what it contains, and the tests that hold it to the snapshot. Last true on 24 December 2026 (roadmap task P0.7).
+The component package: how it uses the design-system snapshot, what it contains, and the tests that hold it to the snapshot. Last true on 24 December 2026 (roadmap task DT.4).
 
-`design-system/` is a snapshot of a master kept elsewhere (see its `SNAPSHOT.md`). It is replaced as a whole and never edited by hand. Nothing in this package writes to it.
+`design-system/` is a snapshot of a master kept elsewhere. It is replaced as a whole and never edited by hand; `design-system/SNAPSHOT.md` gives the exact procedure. Only `scripts/generate.ts --snapshot`, run as a step of that procedure, writes to it (its two derived files).
 
 ## What exists
 
@@ -12,8 +12,8 @@ The component package: how it uses the design-system snapshot, what it contains,
 | `src/Button.tsx` | `Button`: variants `primary`, `secondary`, `quiet`, `danger`; `touch`; one leading `icon`; `disabled`; `type` (default `button`); `onClick` |
 | `src/Badge.tsx` | `Badge`: statuses `open`, `reserved`, `good`, `danger`, `neutral`, each limited by type to its own icons |
 | `src/specimens.ts` | Sample props: the previews' rows and every Button combination. Shared by the tests and the test page in `apps/web`, so the page shows what the tests compared |
-| `src/styles.css` | The one stylesheet an app imports: the snapshot's `tokens.css` and `components/bundle.css` as they are, then `generated/type.css` |
-| `src/generated/` | Generated; never edit. `icons.tsx` from `design-system/assets/Icons/`, `type.css` from `tokens.json` |
+| `src/styles.css` | The one stylesheet an app imports: the snapshot's `tokens.css` and `components/bundle.css` as they are |
+| `src/generated/` | Generated; never edit. `icons.tsx` from `design-system/assets/Icons/` |
 | `scripts/` | The generators and the test tooling. Run by Node directly; not client code |
 
 Components take data and callbacks; they do not fetch. No file, database or bridge access in `src/` outside tests; `pnpm lint` enforces this (`eslint.config.js`, guidelines sections 8 and 9).
@@ -22,28 +22,33 @@ Components take data and callbacks; they do not fetch. No file, database or brid
 
 An app imports `@crafter/ui/styles.css` once at its entry. The snapshot's files are used in place, not copied: `tokens.css` loads IBM Plex from `design-system/fonts/` by relative `url()`, and Vite emits those files with the build. Nothing is fetched from outside at run time.
 
-The snapshot's `tokens.css` has no type styles, although `tokens.json` defines eleven (`display` to `code`). `generated/type.css` adds them as two properties each:
+The type styles come from the snapshot: `bundle.css` ends with a `:root` block that gives each of the thirteen styles in `tokens.json` (`display` to `code-lg`) two properties, and one class per style:
 
 ```css
 font: var(--type-title);
 letter-spacing: var(--type-title-tracking);
+/* or */
+<h1 class="cr-t-title">
 ```
+
+Prefer the `cr-t-<name>` class in markup; use the two properties in a stylesheet. `cr-t-overline` also sets upper case, and `cr-t-dimension` and `cr-t-dimension-lg` set tabular figures. The master writes that block by hand, so a test (and `generate.ts --check`) requires it to equal what `scripts/tokens.ts` derives from `tokens.json`, byte for byte.
 
 ## Regenerating
 
 After the snapshot is replaced:
 
 ```
-pnpm --filter @crafter/ui generate          # rewrites src/generated/
-node packages/ui/scripts/generate.ts --check # writes nothing; exit 1 if stale
+node packages/ui/scripts/generate.ts --snapshot  # writes the snapshot's tokens.css and assets/Icons/order.json
+pnpm --filter @crafter/ui generate               # rewrites src/generated/
+node packages/ui/scripts/generate.ts --check     # writes nothing; exit 1 if anything is stale
 ```
 
-The generator also checks that the snapshot's `tokens.css` is what its `tokens.json` gives. If it is not, the snapshot disagrees with itself: replace it from the master; do not edit it.
+Every run checks that the snapshot agrees with itself: `tokens.css` is what `tokens.json` gives, `order.json` is `design-system.json`'s icon order, and `bundle.css`'s type block is `tokens.json`'s. If not, and `--snapshot` has been run, the master disagrees with itself: report it there; do not edit the snapshot.
 
 What the tests pin:
 
-- **Tokens.** `scripts/tokens.ts` turns `tokens.json` into `tokens.css`. The test requires byte-for-byte equality with the snapshot's own file, with no normalisation.
-- **Icons.** The test requires `generated/icons.tsx` to equal the generator's output for the current folder, and every `Icon` at 16, 20 and 24 to be the same markup as `Crafter.icon(name, size)` from the snapshot's `bundle.js`. Generation refuses an SVG whose root element differs from the one all 49 share, or that uses a colour other than `espresso`. An unknown icon name is a type error.
+- **Tokens.** `scripts/tokens.ts` turns `tokens.json` into `tokens.css` and into the type block. The tests require byte-for-byte equality with the snapshot's `tokens.css` and with the `:root` block of `--type-` properties in `bundle.css`, with no normalisation, and a `cr-t-` class for every style.
+- **Icons.** The test requires `generated/icons.tsx` to equal the generator's output for the current folder, and every `Icon` at 16, 20 and 24 to be the same markup as `Crafter.icon(name, size)` from the snapshot's `bundle.js`. Generation refuses an SVG whose root element differs from the one all 50 share, or that uses a colour other than `espresso`. An unknown icon name is a type error.
 
 ## "Same markup" as a preview
 
@@ -60,7 +65,7 @@ Variants the READMEs describe but the preview does not show (quiet with an icon,
 
 ## The literal-value check
 
-`src/literals.test.ts` fails on a literal colour or pixel size in `packages/ui/src` and `apps/web/src` (guidelines 10.3). It scans `.ts`, `.tsx` and `.css` files, except test files and `src/generated/type.css` (the type tokens' own definitions, pinned by their own test). The snapshot is outside the scanned folders.
+`src/literals.test.ts` fails on a literal colour or pixel size in `packages/ui/src` and `apps/web/src` (guidelines 10.3). It scans `.ts`, `.tsx` and `.css` files, except test files. The snapshot is outside the scanned folders.
 
 The rule (`scripts/literals.ts`):
 
@@ -80,15 +85,15 @@ Known blind spots:
 
 ## Gaps in the snapshot
 
-Found while building this package. Each needs a change in the master, not here.
+Found while building this package. Each needs a change in the master, not here. Checked again against master version `1798138709-46a8`.
 
-- `tokens.css` has no type styles; `generated/type.css` fills the gap.
-- `bundle.css` says every size is a token, but it sets many in literal pixels: font sizes 11 to 15, the button icon at 18, badge and field-help icons at 14, badge height 22, tab height 40, segment height 30, and every 1px border. Several of these font sizes are not type tokens (button text at 14).
-- The brand book allows icons at 16, 20 and 24 only; `bundle.css` draws them at 18 in buttons and 14 in badges.
-- There are tokens for icon size 20 (`icon-md`) only, not for 16 or 24, and no token for a border width or a layout breakpoint.
-- The Badge README says a badge is always an icon and a word; its preview shows "Cut to fit" and "Must" without an icon. The brand book's "Statuses" table allows no icon for a neutral badge, so `Badge` allows one only for `neutral`.
-- `bundle.css` gives the focus ring to controls only; a plain link has none. `apps/web` adds one for its link.
+- `bundle.css` says every size is a token, but the styles of the original controls (Button to Tooltip) still set many in literal pixels: font sizes 11 to 15, the button icon at 18, badge and field-help icons at 14, badge height 22, tab height 40, segment height 30, and every 1px border. The new controls use tokens (`border-thin`, `icon-xs` and the others).
+- The brand book allows icons at 16, 20 and 24 only; `bundle.css` draws them at 18 in buttons and 14 in badges. There is now a token for 14 (`icon-xs`) but none for 18.
+- There is no token for a layout breakpoint.
 - The `focus-ring` token repeats `paper` and `copper-deep` as literal hex values instead of referring to them.
+- `bundle.css`'s type block is written by hand from `tokens.json`; it agrees today (the tests check it).
+
+Resolved by this master: `tokens.json`'s type styles now reach the page (`bundle.css`); the Badge README now allows a neutral badge without an icon; links (`cr-link`, `cr-brand`, breadcrumbs) now have the focus ring; tokens exist for icon sizes 14, 16, 20, 24 and for border widths.
 
 ## Commands
 

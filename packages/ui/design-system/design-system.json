@@ -1,0 +1,655 @@
+{
+ "v": 3,
+ "layout": "files",
+ "createdOnFiles": {
+  "v": 1,
+  "at": "2026-12-24T10:24:53Z"
+ },
+ "title": "Crafter",
+ "namespace": "Crafter",
+ "libraries": [],
+ "sections": {},
+ "groups": [
+  "Icons",
+  "Wood",
+  "Grain"
+ ],
+ "assetGroups": {
+  "Icons": {
+   "name": "Icons",
+   "tile": "s",
+   "order": [
+    "add.svg",
+    "close.svg",
+    "check.svg",
+    "search.svg",
+    "edit.svg",
+    "delete.svg",
+    "export.svg",
+    "print.svg",
+    "more.svg",
+    "chevron-right.svg",
+    "chevron-down.svg",
+    "undo.svg",
+    "photo.svg",
+    "show.svg",
+    "hide.svg",
+    "lock.svg",
+    "unlock.svg",
+    "isolate.svg",
+    "rotate.svg",
+    "zoom-fit.svg",
+    "section.svg",
+    "explode.svg",
+    "design.svg",
+    "part.svg",
+    "joint.svg",
+    "material.svg",
+    "steps.svg",
+    "check-sheet.svg",
+    "build.svg",
+    "issue.svg",
+    "note.svg",
+    "placeholder.svg",
+    "layers.svg",
+    "dimension.svg",
+    "drawing.svg",
+    "revision.svg",
+    "model.svg",
+    "layer-base.svg",
+    "layer-wood.svg",
+    "layer-electrical.svg",
+    "layer-stone.svg",
+    "layer-finish.svg",
+    "warning.svg",
+    "instruction.svg",
+    "question.svg",
+    "decision.svg",
+    "status-open.svg",
+    "status-reserved.svg",
+    "status-resolved.svg",
+    "status-fail.svg"
+   ],
+   "files": {
+    "add.svg": {
+     "name": "add.svg",
+     "blob": "98d62b24eb04770ee972f05ce53eacf1",
+     "size": 218,
+     "type": "image/svg+xml"
+    },
+    "close.svg": {
+     "name": "close.svg",
+     "blob": "92efabd6aa21b266bdf843b83dd30d9d",
+     "size": 222,
+     "type": "image/svg+xml"
+    },
+    "check.svg": {
+     "name": "check.svg",
+     "blob": "0f8ad55f0c1578b5223beff6faacaabd",
+     "size": 224,
+     "type": "image/svg+xml"
+    },
+    "search.svg": {
+     "name": "search.svg",
+     "blob": "a657e72ffcb6551059bb478812e98f45",
+     "size": 255,
+     "type": "image/svg+xml"
+    },
+    "edit.svg": {
+     "name": "edit.svg",
+     "blob": "7281a2f215a38de541b31873f39a3648",
+     "size": 314,
+     "type": "image/svg+xml"
+    },
+    "delete.svg": {
+     "name": "delete.svg",
+     "blob": "f07f1fbc04ce1908dfc3f103f714a87c",
+     "size": 267,
+     "type": "image/svg+xml"
+    },
+    "export.svg": {
+     "name": "export.svg",
+     "blob": "acf023d053957c1a74f4b5f24b3634eb",
+     "size": 246,
+     "type": "image/svg+xml"
+    },
+    "print.svg": {
+     "name": "print.svg",
+     "blob": "833c48e18cddb59f4c95bd5644fa5e0e",
+     "size": 245,
+     "type": "image/svg+xml"
+    },
+    "more.svg": {
+     "name": "more.svg",
+     "blob": "e1693941baf28d358107c5be4900b300",
+     "size": 251,
+     "type": "image/svg+xml"
+    },
+    "chevron-right.svg": {
+     "name": "chevron-right.svg",
+     "blob": "33e9075c08ed1d3ea82f6d26c56b969a",
+     "size": 214,
+     "type": "image/svg+xml"
+    },
+    "chevron-down.svg": {
+     "name": "chevron-down.svg",
+     "blob": "b798fcb0740c0224ea0736a5540f7653",
+     "size": 214,
+     "type": "image/svg+xml"
+    },
+    "undo.svg": {
+     "name": "undo.svg",
+     "blob": "09ecb5a0998768030f9fb830db1de6cf",
+     "size": 239,
+     "type": "image/svg+xml"
+    },
+    "photo.svg": {
+     "name": "photo.svg",
+     "blob": "b0f7223818f0bfe1111115463b32109a",
+     "size": 275,
+     "type": "image/svg+xml"
+    },
+    "show.svg": {
+     "name": "show.svg",
+     "blob": "3a828169d41fe9f59a5bf09f755322ef",
+     "size": 296,
+     "type": "image/svg+xml"
+    },
+    "hide.svg": {
+     "name": "hide.svg",
+     "blob": "406f97a4e1dbe12b37a9cf4a155079ae",
+     "size": 328,
+     "type": "image/svg+xml"
+    },
+    "lock.svg": {
+     "name": "lock.svg",
+     "blob": "81202a07976d2e78d28e5824d25b2248",
+     "size": 290,
+     "type": "image/svg+xml"
+    },
+    "unlock.svg": {
+     "name": "unlock.svg",
+     "blob": "9620f18e3db3d0c81cfd97015abab229",
+     "size": 292,
+     "type": "image/svg+xml"
+    },
+    "isolate.svg": {
+     "name": "isolate.svg",
+     "blob": "4d77b512dd557de0b5b7892d66de6d7d",
+     "size": 279,
+     "type": "image/svg+xml"
+    },
+    "rotate.svg": {
+     "name": "rotate.svg",
+     "blob": "6a2e85ebf8bf4e339a08861424652186",
+     "size": 292,
+     "type": "image/svg+xml"
+    },
+    "zoom-fit.svg": {
+     "name": "zoom-fit.svg",
+     "blob": "eef5fd6ec4eecbb32e24ccb9a3c77704",
+     "size": 295,
+     "type": "image/svg+xml"
+    },
+    "section.svg": {
+     "name": "section.svg",
+     "blob": "54368758aa656b815ba42b350ad91e59",
+     "size": 352,
+     "type": "image/svg+xml"
+    },
+    "explode.svg": {
+     "name": "explode.svg",
+     "blob": "2c9cedc3311dd95cd5237d4be608f6c1",
+     "size": 394,
+     "type": "image/svg+xml"
+    },
+    "design.svg": {
+     "name": "design.svg",
+     "blob": "3ee4258ed33136053395e0047e81ba7f",
+     "size": 252,
+     "type": "image/svg+xml"
+    },
+    "part.svg": {
+     "name": "part.svg",
+     "blob": "65790b3353aef427bc5596668556df3b",
+     "size": 276,
+     "type": "image/svg+xml"
+    },
+    "joint.svg": {
+     "name": "joint.svg",
+     "blob": "c414f16cc6e9dab097fbc5f9f7ba7c1f",
+     "size": 291,
+     "type": "image/svg+xml"
+    },
+    "material.svg": {
+     "name": "material.svg",
+     "blob": "ef67ea37eab41a5c5e6c9cbe1d44c0a2",
+     "size": 364,
+     "type": "image/svg+xml"
+    },
+    "steps.svg": {
+     "name": "steps.svg",
+     "blob": "fbe395d4df13218e7b77dcb695aeac85",
+     "size": 401,
+     "type": "image/svg+xml"
+    },
+    "check-sheet.svg": {
+     "name": "check-sheet.svg",
+     "blob": "f681ab604b054d30f49f0377285d32ef",
+     "size": 322,
+     "type": "image/svg+xml"
+    },
+    "build.svg": {
+     "name": "build.svg",
+     "blob": "0e83ea98f69f6256a38772152b06fb3a",
+     "size": 281,
+     "type": "image/svg+xml"
+    },
+    "issue.svg": {
+     "name": "issue.svg",
+     "blob": "e7f3fd7f3dea367ca8f8579b509bd25b",
+     "size": 231,
+     "type": "image/svg+xml"
+    },
+    "note.svg": {
+     "name": "note.svg",
+     "blob": "1b2226d7e1651074676c03f2a210bb09",
+     "size": 228,
+     "type": "image/svg+xml"
+    },
+    "placeholder.svg": {
+     "name": "placeholder.svg",
+     "blob": "0f19b4c67a6547568a203b60121f5f1e",
+     "size": 294,
+     "type": "image/svg+xml"
+    },
+    "layers.svg": {
+     "name": "layers.svg",
+     "blob": "62409570265cede7622bfa43ee2ba5a1",
+     "size": 282,
+     "type": "image/svg+xml"
+    },
+    "dimension.svg": {
+     "name": "dimension.svg",
+     "blob": "308ea29c04ac26486dcbb8f6d14497e3",
+     "size": 272,
+     "type": "image/svg+xml"
+    },
+    "drawing.svg": {
+     "name": "drawing.svg",
+     "blob": "1a4069ff00e37092d999886ef6dd28bc",
+     "size": 300,
+     "type": "image/svg+xml"
+    },
+    "revision.svg": {
+     "name": "revision.svg",
+     "blob": "28f0c2b20f5dd6e669308ffcbb400a4f",
+     "size": 359,
+     "type": "image/svg+xml"
+    },
+    "layer-base.svg": {
+     "name": "layer-base.svg",
+     "blob": "4cd9223d9931bf4e6f973f753338de87",
+     "size": 259,
+     "type": "image/svg+xml"
+    },
+    "layer-wood.svg": {
+     "name": "layer-wood.svg",
+     "blob": "59093a6198a8426246653a2b7e5cc45c",
+     "size": 288,
+     "type": "image/svg+xml"
+    },
+    "layer-electrical.svg": {
+     "name": "layer-electrical.svg",
+     "blob": "eee95cca9be9fb54cd2b494502955443",
+     "size": 236,
+     "type": "image/svg+xml"
+    },
+    "layer-stone.svg": {
+     "name": "layer-stone.svg",
+     "blob": "269c3bc20e3ec7e32cba0c646e0ec3fc",
+     "size": 275,
+     "type": "image/svg+xml"
+    },
+    "layer-finish.svg": {
+     "name": "layer-finish.svg",
+     "blob": "5fba5e5717bb1cd6aace1636e443e5b6",
+     "size": 318,
+     "type": "image/svg+xml"
+    },
+    "warning.svg": {
+     "name": "warning.svg",
+     "blob": "50f3b72858583c69ad8cfaf190dc8356",
+     "size": 260,
+     "type": "image/svg+xml"
+    },
+    "instruction.svg": {
+     "name": "instruction.svg",
+     "blob": "4ea677feb7b50b27949030d8473bc44b",
+     "size": 264,
+     "type": "image/svg+xml"
+    },
+    "question.svg": {
+     "name": "question.svg",
+     "blob": "311fa55c7b1a62ce5af3bb9993273fc7",
+     "size": 306,
+     "type": "image/svg+xml"
+    },
+    "decision.svg": {
+     "name": "decision.svg",
+     "blob": "041067f6f303d3e970b092954c09a767",
+     "size": 263,
+     "type": "image/svg+xml"
+    },
+    "status-open.svg": {
+     "name": "status-open.svg",
+     "blob": "103b7c101950a5bc5491b4f366d0c0ab",
+     "size": 252,
+     "type": "image/svg+xml"
+    },
+    "status-reserved.svg": {
+     "name": "status-reserved.svg",
+     "blob": "9b2e45eb6f8fe1249062252fe4bbcb40",
+     "size": 296,
+     "type": "image/svg+xml"
+    },
+    "status-resolved.svg": {
+     "name": "status-resolved.svg",
+     "blob": "d2b330b917962d61d2ad162fb388fb6d",
+     "size": 265,
+     "type": "image/svg+xml"
+    },
+    "status-fail.svg": {
+     "name": "status-fail.svg",
+     "blob": "3b335fdd80d7f459dc8e58305aed203d",
+     "size": 261,
+     "type": "image/svg+xml"
+    },
+    "model.svg": {
+     "name": "model.svg",
+     "blob": "5a4b4f1bb1671c8ef09475626bd39d7d",
+     "size": 396,
+     "type": "image/svg+xml"
+    }
+   }
+  },
+  "Wood": {
+   "name": "Wood",
+   "tile": "s",
+   "order": [
+    "oak.svg",
+    "beech.svg",
+    "ash.svg",
+    "maple.svg",
+    "birch.svg",
+    "walnut.svg",
+    "cherry.svg",
+    "lime.svg",
+    "pine.svg",
+    "spruce.svg",
+    "larch.svg",
+    "olive.svg",
+    "teak.svg",
+    "robinia.svg",
+    "cedar.svg",
+    "alder.svg",
+    "elm.svg",
+    "hornbeam.svg"
+   ],
+   "files": {
+    "oak.svg": {
+     "name": "oak.svg",
+     "blob": "f98d783c5e038456fdb0cba95b4cbd49",
+     "size": 385,
+     "type": "image/svg+xml"
+    },
+    "beech.svg": {
+     "name": "beech.svg",
+     "blob": "4328cfd44982744d8407a06b45462263",
+     "size": 383,
+     "type": "image/svg+xml"
+    },
+    "ash.svg": {
+     "name": "ash.svg",
+     "blob": "bceb06a4db4fa48970d90724252bcf08",
+     "size": 658,
+     "type": "image/svg+xml"
+    },
+    "maple.svg": {
+     "name": "maple.svg",
+     "blob": "867de01df17a84fad4ecc13ec7e341a9",
+     "size": 344,
+     "type": "image/svg+xml"
+    },
+    "birch.svg": {
+     "name": "birch.svg",
+     "blob": "ca157c5c9ce9c94f75bd456aec9c563a",
+     "size": 326,
+     "type": "image/svg+xml"
+    },
+    "walnut.svg": {
+     "name": "walnut.svg",
+     "blob": "c21cacbacc9078190bebc95c5e2c3523",
+     "size": 385,
+     "type": "image/svg+xml"
+    },
+    "cherry.svg": {
+     "name": "cherry.svg",
+     "blob": "19e6aeb38c6a710cb9eecdd11a38ba05",
+     "size": 394,
+     "type": "image/svg+xml"
+    },
+    "lime.svg": {
+     "name": "lime.svg",
+     "blob": "900209881ffcca121a86b01172757f5a",
+     "size": 397,
+     "type": "image/svg+xml"
+    },
+    "pine.svg": {
+     "name": "pine.svg",
+     "blob": "e00542a9ba0f1de5c4da5007bc7bf2a2",
+     "size": 280,
+     "type": "image/svg+xml"
+    },
+    "spruce.svg": {
+     "name": "spruce.svg",
+     "blob": "46ea486b48f217d5b5ffa17034cb6d34",
+     "size": 387,
+     "type": "image/svg+xml"
+    },
+    "larch.svg": {
+     "name": "larch.svg",
+     "blob": "3a54c429c371f7a6091990d0c69bc50a",
+     "size": 499,
+     "type": "image/svg+xml"
+    },
+    "olive.svg": {
+     "name": "olive.svg",
+     "blob": "15a41987be180d34714bd37557684e15",
+     "size": 375,
+     "type": "image/svg+xml"
+    },
+    "teak.svg": {
+     "name": "teak.svg",
+     "blob": "da3b4eed72062e7d6ef7fd97543d2f67",
+     "size": 417,
+     "type": "image/svg+xml"
+    },
+    "robinia.svg": {
+     "name": "robinia.svg",
+     "blob": "49b8044d41e3e1e7767f2ef648d115aa",
+     "size": 695,
+     "type": "image/svg+xml"
+    },
+    "cedar.svg": {
+     "name": "cedar.svg",
+     "blob": "199b823b0d8a8df8172ad6ad1957f0ba",
+     "size": 404,
+     "type": "image/svg+xml"
+    },
+    "alder.svg": {
+     "name": "alder.svg",
+     "blob": "0e95b1f4f9549e62f17a3128d606fd59",
+     "size": 436,
+     "type": "image/svg+xml"
+    },
+    "elm.svg": {
+     "name": "elm.svg",
+     "blob": "b69707c1978479944830b1e8890e6862",
+     "size": 533,
+     "type": "image/svg+xml"
+    },
+    "hornbeam.svg": {
+     "name": "hornbeam.svg",
+     "blob": "4fe095ed1bba5a764bc2c690028c25ed",
+     "size": 437,
+     "type": "image/svg+xml"
+    }
+   }
+  },
+  "Grain": {
+   "name": "Grain",
+   "tile": "m",
+   "order": [
+    "oak.svg",
+    "beech.svg",
+    "ash.svg",
+    "maple.svg",
+    "birch.svg",
+    "walnut.svg",
+    "cherry.svg",
+    "lime.svg",
+    "pine.svg",
+    "spruce.svg",
+    "larch.svg",
+    "olive.svg",
+    "teak.svg",
+    "robinia.svg",
+    "cedar.svg",
+    "alder.svg",
+    "elm.svg",
+    "hornbeam.svg"
+   ],
+   "files": {
+    "oak.svg": {
+     "name": "oak.svg",
+     "blob": "b1ab5700810928d128036d0a3a4c5c99",
+     "size": 2458,
+     "type": "image/svg+xml"
+    },
+    "beech.svg": {
+     "name": "beech.svg",
+     "blob": "9866b927ff65479e5432e59d290c6ad5",
+     "size": 4989,
+     "type": "image/svg+xml"
+    },
+    "ash.svg": {
+     "name": "ash.svg",
+     "blob": "85ea8e9400fd99bf2daba115bced4911",
+     "size": 1038,
+     "type": "image/svg+xml"
+    },
+    "maple.svg": {
+     "name": "maple.svg",
+     "blob": "00e38eaa8721fb90dc6a18d31edf6ea5",
+     "size": 801,
+     "type": "image/svg+xml"
+    },
+    "birch.svg": {
+     "name": "birch.svg",
+     "blob": "ea86791341554ed5e808687d18078ca0",
+     "size": 918,
+     "type": "image/svg+xml"
+    },
+    "walnut.svg": {
+     "name": "walnut.svg",
+     "blob": "15d8a1ca3cf48d0522afc5f73d96eb78",
+     "size": 1019,
+     "type": "image/svg+xml"
+    },
+    "cherry.svg": {
+     "name": "cherry.svg",
+     "blob": "99492d20164cd6cc1c79de46d6d938a3",
+     "size": 915,
+     "type": "image/svg+xml"
+    },
+    "lime.svg": {
+     "name": "lime.svg",
+     "blob": "d7e2167c5bd8bb94600051002f2a910e",
+     "size": 814,
+     "type": "image/svg+xml"
+    },
+    "pine.svg": {
+     "name": "pine.svg",
+     "blob": "6afd1db5ec74bd7b59b660b19940f2b2",
+     "size": 1203,
+     "type": "image/svg+xml"
+    },
+    "spruce.svg": {
+     "name": "spruce.svg",
+     "blob": "19bd28b37f829ce71fe98f67d2ecbad4",
+     "size": 1229,
+     "type": "image/svg+xml"
+    },
+    "larch.svg": {
+     "name": "larch.svg",
+     "blob": "9f5a8ce43dbf45df161774e9a74dc66e",
+     "size": 1128,
+     "type": "image/svg+xml"
+    },
+    "olive.svg": {
+     "name": "olive.svg",
+     "blob": "b2cbd9b07440d450a637f133ebfd817a",
+     "size": 1144,
+     "type": "image/svg+xml"
+    },
+    "teak.svg": {
+     "name": "teak.svg",
+     "blob": "df247b20d06776063a273d01713df673",
+     "size": 1023,
+     "type": "image/svg+xml"
+    },
+    "robinia.svg": {
+     "name": "robinia.svg",
+     "blob": "99864041b6d0839df203bdb7975d69ce",
+     "size": 1044,
+     "type": "image/svg+xml"
+    },
+    "cedar.svg": {
+     "name": "cedar.svg",
+     "blob": "1b3aaef9a6ad0bb1df37609a99d6159d",
+     "size": 1123,
+     "type": "image/svg+xml"
+    },
+    "alder.svg": {
+     "name": "alder.svg",
+     "blob": "9f3036de023d093f977ba4fbec9a6dd3",
+     "size": 919,
+     "type": "image/svg+xml"
+    },
+    "elm.svg": {
+     "name": "elm.svg",
+     "blob": "a4bec2fae22da242ee6164a8b066d6c9",
+     "size": 1915,
+     "type": "image/svg+xml"
+    },
+    "hornbeam.svg": {
+     "name": "hornbeam.svg",
+     "blob": "b7d760b58a76f7d4ac5d51f4d068c726",
+     "size": 2053,
+     "type": "image/svg+xml"
+    }
+   }
+  }
+ },
+ "blobs": {},
+ "docs": {
+  "sections": []
+ },
+ "lastChange": {
+  "by": "Radek",
+  "at": "2026-12-24T18:58:24Z",
+  "via": "Claude Code",
+  "note": "Added the controls, tokens and type styles of the reconcile, model-view and cut-list designs (DT.3), a model-file icon, print rules, and the IBM Plex licence."
+ }
+}

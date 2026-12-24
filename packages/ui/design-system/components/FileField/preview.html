@@ -1,0 +1,19 @@
+<!-- @dsCard group="Inputs" height=260 subtitle="No file, chosen, refused" -->
+<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><title>FileField — preview</title>
+</head>
+<body>
+<div class="cr-stage cr-stage-top" style="display:grid;grid-template-columns:repeat(auto-fit, minmax(min(var(--width-side), 100%), 1fr))">
+  <div class="cr-field" style="width:auto"><span class="cr-field-label">FreeCAD model</span>
+    <div class="cr-file"><i class="cr-icon cr-icon-lg" data-icon="model" aria-hidden="true"></i><div class="cr-file-text"><span class="cr-t-body">No file chosen</span><span class="cr-t-caption cr-muted">A FreeCAD file, .FCStd</span></div><button class="cr-btn cr-btn-secondary" type="button">Choose FreeCAD file…</button></div></div>
+  <div class="cr-field" style="width:auto"><span class="cr-field-label">FreeCAD model</span>
+    <div class="cr-file"><i class="cr-icon cr-icon-lg" data-icon="model" aria-hidden="true"></i><div class="cr-file-text"><span class="cr-t-code">wall_sconce.FCStd</span><span class="cr-t-caption cr-muted">386 KB, a FreeCAD file</span></div><button class="cr-btn cr-btn-secondary" type="button">Choose another file…</button></div></div>
+  <div class="cr-field" style="width:auto"><span class="cr-field-label">FreeCAD model</span>
+    <div class="cr-file cr-file-invalid"><i class="cr-icon cr-icon-lg" data-icon="model" aria-hidden="true"></i><div class="cr-file-text"><span class="cr-t-code">sconce_sketch.png</span><span class="cr-error"><i class="cr-icon" data-icon="warning" aria-hidden="true"></i>sconce_sketch.png is not a FreeCAD file. Choose a file that ends in .FCStd.</span></div><button class="cr-btn cr-btn-secondary" type="button">Choose another file…</button></div></div>
+</div>
+<script>
+  window.Crafter.mount();
+</script>
+</body>
+</html>

@@ -45,13 +45,12 @@ describe('the literal-value checker', () => {
     expect(findLiterals('a\n  b: 3px;')).toEqual([{ line: 2, column: 6, text: '3px', kind: 'px' }]);
   });
 
-  test('scans component and stylesheet sources only, never the snapshot, tests or generated tokens', () => {
+  test('scans component and stylesheet sources only, never the snapshot or tests', () => {
     expect(isScanned('packages/ui/src/Button.tsx')).toBe(true);
     expect(isScanned('apps/web/src/dev/ui-page.css')).toBe(true);
     expect(isScanned('packages/ui/src/generated/icons.tsx')).toBe(true);
     expect(isScanned('packages/ui/design-system/components/bundle.css')).toBe(false);
     expect(isScanned('packages/ui/design-system/tokens.css')).toBe(false);
-    expect(isScanned('packages/ui/src/generated/type.css')).toBe(false);
     expect(isScanned('packages/ui/src/literals.test.ts')).toBe(false);
     expect(isScanned('packages/ui/scripts/icons.ts')).toBe(false);
     expect(isScanned('apps/web/index.html')).toBe(false);

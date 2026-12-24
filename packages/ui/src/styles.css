@@ -1,6 +1,6 @@
-/* Every style the components need, in order. The first two are the design-system
-   snapshot's own files, used as they are: tokens.css also loads the fonts from
-   design-system/fonts/. The third adds the type styles tokens.css lacks. */
+/* Every style the components need, in order: the design-system snapshot's own files, used
+   as they are. tokens.css holds the custom properties and loads the fonts from
+   design-system/fonts/; bundle.css holds the cr- classes and ends with the type styles
+   (--type-* properties and cr-t-* classes). */
 @import '../design-system/tokens.css';
 @import '../design-system/components/bundle.css';
-@import './generated/type.css';

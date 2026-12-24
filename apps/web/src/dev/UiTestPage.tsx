@@ -34,11 +34,11 @@ function Compare({
   return (
     <div className="dev-compare">
       <div>
-        <p className="dev-overline">Preview</p>
+        <p className="dev-overline cr-t-overline">Preview</p>
         <PreviewFrame title={`${name} preview from the design system`} previewHtml={previewHtml} />
       </div>
       <div>
-        <p className="dev-overline">React</p>
+        <p className="dev-overline cr-t-overline">React</p>
         {children}
       </div>
     </div>
@@ -62,7 +62,9 @@ function EveryButton() {
       const name = `${variantName(variant)}, ${touch ? 'touch size' : 'desk size'}`;
       return (
         <div key={name}>
-          <p className="dev-caption">{name}: plain, disabled, with icon, with icon and disabled</p>
+          <p className="dev-caption cr-t-caption">
+            {name}: plain, disabled, with icon, with icon and disabled
+          </p>
           <div className="cr-stage dev-stage-flush">
             {row.map((c) => (
               <Button key={c.name} {...c.props} />
@@ -77,7 +79,7 @@ function EveryButton() {
 export function UiTestPage() {
   return (
     <main className="dev-page">
-      <h1 className="dev-title">Component test page</h1>
+      <h1 className="dev-title cr-t-title">Component test page</h1>
       <p className="dev-intro">
         Each section shows the design system&apos;s preview next to the React components. They must look the
         same. Check them at desktop width and at phone width, hover each button, and reach each one with the
@@ -85,17 +87,17 @@ export function UiTestPage() {
       </p>
 
       <section className="dev-section">
-        <h2 className="dev-heading">Button</h2>
+        <h2 className="dev-heading cr-t-heading">Button</h2>
         <Compare name="Button" previewHtml={buttonPreview}>
           <Rows rows={buttonPreviewRows.map((row) => row.map((props, i) => <Button key={i} {...props} />))} />
         </Compare>
-        <h3 className="dev-subheading">Every variant</h3>
+        <h3 className="dev-subheading cr-t-label">Every variant</h3>
         <p className="dev-intro">Not in the preview. Each variant at both sizes, with and without an icon.</p>
         <EveryButton />
       </section>
 
       <section className="dev-section">
-        <h2 className="dev-heading">Badge</h2>
+        <h2 className="dev-heading cr-t-heading">Badge</h2>
         <Compare name="Badge" previewHtml={badgePreview}>
           <Rows rows={badgePreviewRows.map((row) => row.map((props, i) => <Badge key={i} {...props} />))} />
         </Compare>

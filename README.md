@@ -23,7 +23,7 @@ The first version, V0, is the foundation: the workspace, the database schema, th
 | `packages/domain/` | Pure rules over plain data. Empty until Phase 2 |
 | `packages/bridge/` | Runs FreeCAD headless: the `import` job writes `geometry.json` and `parts.glb` |
 | `packages/ui/` | Components that follow the design system |
-| `packages/ui/design-system/` | Snapshot of the Crafter design system: tokens, fonts, icons, wood pictograms, grain swatches, reference controls |
+| `packages/ui/design-system/` | Snapshot of the Crafter design system: tokens, fonts, icons, wood pictograms, grain swatches, reference controls. The IBM Plex fonts are under the SIL Open Font License 1.1, in `fonts/LICENSE.txt` |
 | `fixtures/hex-pendant/` | Reference FreeCAD model with 28 identified parts, its expected parts list, and the scripts that build and verify it |
 | `fixtures/pinwheel-lamp/` | Small FreeCAD model with no part IDs, plus STEP and GLB exports |
 | `eslint.config.test.ts`, `**/src/.lint-probes/` | The kept test that the lint rules guarding the architecture still reject what they must: deliberate violations in dot-folders that `pnpm lint` and `pnpm typecheck` skip, linted by the test against `eslint.config.js`. Part of `pnpm test` |

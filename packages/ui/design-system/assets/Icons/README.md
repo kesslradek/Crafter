@@ -1,6 +1,6 @@
 # Icons
 
-Crafter's own icon set: 49 line icons drawn on a 24px grid with a 1.5px stroke, round caps and round joins, no fills except the dot in `status-reserved`. Each file is a single-ink SVG in `espresso` (#4A3626), so it shows correctly on `surface`, `surface-raised` and every soft tint. To recolour an icon, inline its paths and set the stroke; in the component bundle, `Crafter.icon(name)` returns the same drawing in `currentColor`.
+Crafter's own icon set: 50 line icons drawn on a 24px grid with a 1.5px stroke, round caps and round joins, no fills except the dot in `status-reserved`. Each file is a single-ink SVG in `espresso` (#4A3626), so it shows correctly on `surface`, `surface-raised` and every soft tint. To recolour an icon, inline its paths and set the stroke; in the component bundle, `Crafter.icon(name)` returns the same drawing in `currentColor`.
 
 Use icons at 16, 20 or 24px. Pair every icon with a word unless it sits in a toolbar, where it needs a tooltip.
 
@@ -48,6 +48,7 @@ Use icons at 16, 20 or 24px. Pair every icon with a word unless it sits in a too
 - `dimension.svg` — A dimension or key parameter.
 - `drawing.svg` — A drawing sheet.
 - `revision.svg` — Revisions and what changed.
+- `model.svg` — A FreeCAD model file (.FCStd): attaching it, its state, an empty view without one.
 
 ## Layers
 

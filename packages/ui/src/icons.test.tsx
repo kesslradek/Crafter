@@ -12,10 +12,10 @@ const reference = loadReference(readText(join(snapshotDir, 'components', 'bundle
 const sizes: readonly IconSize[] = [16, 20, 24];
 
 describe('Icon', () => {
-  test('there is one name per SVG file, 49 in all, in the order of order.json', () => {
+  test('there is one name per SVG file, 50 in all, in the order of order.json', () => {
     expect(iconNames).toEqual(readIconOrder());
     expect([...iconNames].sort()).toEqual(readIconFiles().map((f) => f.name));
-    expect(iconNames).toHaveLength(49);
+    expect(iconNames).toHaveLength(50);
   });
 
   test('Icon at 16, 20 and 24 is the same markup as Crafter.icon(name, size), for every icon', () => {

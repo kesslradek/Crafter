@@ -1,0 +1,53 @@
+<!-- @dsCard group="Layout" height=440 subtitle="A record beside the content, and section headers that collapse" -->
+<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><title>Panel — preview</title>
+</head>
+<body>
+<div class="cr-stage cr-stage-top">
+  <div class="cr-panel" style="flex:2 1 420px">
+    <div class="cr-section-head">
+      <h3 class="cr-t-heading">Solids with no ID</h3>
+      <span class="cr-badge cr-badge-open"><i class="cr-icon" data-icon="status-open" aria-hidden="true"></i>Not linked</span>
+      <span class="cr-t-code cr-muted">2</span>
+      <span class="cr-grow"></span>
+      <button class="cr-btn cr-btn-secondary" type="button">Add selected as new parts…</button>
+    </div>
+    <div class="cr-section-head">
+      <h3 class="cr-t-heading"><button class="cr-disclose" type="button" aria-expanded="false"><i class="cr-icon" data-icon="chevron-right" aria-hidden="true"></i>Unchanged parts</button></h3>
+      <span class="cr-badge cr-badge-good"><i class="cr-icon" data-icon="check" aria-hidden="true"></i>Unchanged</span>
+      <span class="cr-t-code cr-muted">13</span>
+    </div>
+    <div class="cr-section-head">
+      <h3 class="cr-t-heading"><button class="cr-disclose" type="button" aria-expanded="true"><i class="cr-icon" data-icon="chevron-down" aria-hidden="true"></i>Changed parts</button></h3>
+      <span class="cr-badge"><i class="cr-icon" data-icon="revision" aria-hidden="true"></i>Geometry changed</span>
+      <span class="cr-t-code cr-muted">1</span>
+    </div>
+    <p class="cr-t-body cr-section-desc">Crafter has reopened the checks that depend on a changed part. Nothing here needs an answer.</p>
+  </div>
+  <div class="cr-panel" style="flex:1 1 300px">
+    <div class="cr-panel-head">
+      <div class="cr-val">
+        <span class="cr-t-code">P-027</span>
+        <h3 class="cr-t-heading">Cable gripper 3</h3>
+      </div>
+      <button class="cr-iconbtn" type="button" aria-label="Close details"><i class="cr-icon" data-icon="close" aria-hidden="true"></i></button>
+    </div>
+    <section class="cr-panel-group">
+      <div class="cr-group-head"><div><h4 class="cr-t-overline cr-muted">Last seen in the model</h4><p class="cr-t-caption cr-muted">At the import of 14:51.</p></div></div>
+      <dl class="cr-props">
+        <dt>Object</dt><dd class="cr-t-code">Gripper3</dd>
+        <dt>Finished size</dt><dd class="cr-t-dimension">10 × 10 × 14 mm</dd>
+      </dl>
+    </section>
+    <div class="cr-panel-foot">
+      <button class="cr-btn cr-btn-quiet" type="button">Cancel</button>
+      <button class="cr-btn cr-btn-primary" type="button">Reassign…</button>
+    </div>
+  </div>
+</div>
+<script>
+  window.Crafter.mount();
+</script>
+</body>
+</html>

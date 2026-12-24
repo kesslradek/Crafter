@@ -45,18 +45,18 @@ export function SelectionReadout({
     <div className="viewer-readout">
       <dl className="viewer-facts">
         <div>
-          <dt>Part</dt>
-          <dd className="viewer-code" data-testid="selected-id">
+          <dt className="cr-t-overline">Part</dt>
+          <dd className="cr-t-code" data-testid="selected-id">
             {selectedId}
           </dd>
         </div>
         <div>
-          <dt>Name in the model</dt>
+          <dt className="cr-t-overline">Name in the model</dt>
           <dd>{part?.label ?? 'Not in the part list'}</dd>
         </div>
         <div>
-          <dt>Finished size</dt>
-          <dd className="viewer-dimension" data-testid="selected-size">
+          <dt className="cr-t-overline">Finished size</dt>
+          <dd className="cr-t-dimension" data-testid="selected-size">
             {part?.finishedSizeMm == null ? 'No solid, so no size' : formatSizeMm(part.finishedSizeMm)}
           </dd>
         </div>
@@ -104,7 +104,7 @@ export function ViewerTestPage() {
 
   return (
     <main className="dev-page viewer-page">
-      <h1 className="dev-title">Viewer test page</h1>
+      <h1 className="dev-title cr-t-title">Viewer test page</h1>
       <p className="dev-intro">
         The hex pendant, imported by FreeCAD on the server and drawn from parts.glb. Drag to turn it, scroll
         to zoom, click a part to select it, click empty space to clear.

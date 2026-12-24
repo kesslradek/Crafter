@@ -1,0 +1,38 @@
+<!-- @dsCard group="Navigation" height=320 subtitle="App bar, design bar and destinations" -->
+<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><title>Shell — preview</title>
+</head>
+<body>
+<header>
+  <div class="cr-appbar">
+    <a class="cr-brand" href="#">Crafter</a>
+    <nav aria-label="Breadcrumb"><ol class="cr-crumbs"><li><a href="#">Designs</a></li><li><i class="cr-icon" data-icon="chevron-right" aria-hidden="true"></i><span aria-current="page">HX-001 Hex pendant</span></li></ol></nav>
+  </div>
+  <div class="cr-designbar">
+    <div class="cr-designid">
+      <p class="cr-t-display">Hex pendant</p>
+      <span class="cr-t-code cr-muted">HX-001 · R01</span>
+      <span class="cr-badge"><i class="cr-icon" data-icon="unlock" aria-hidden="true"></i>Draft</span>
+    </div>
+    <div class="cr-modelstate" aria-label="Model">
+      <span class="cr-badge cr-badge-good"><i class="cr-icon" data-icon="check" aria-hidden="true"></i>Imported</span>
+      <span class="cr-t-caption cr-muted">24 December 2026, 16:42</span>
+      <button class="cr-btn cr-btn-secondary" type="button">Import again</button>
+    </div>
+  </div>
+  <nav class="cr-destinations" aria-label="Hex pendant"><div class="cr-tabs"><a class="cr-tab" href="#" aria-current="page">Model</a><a class="cr-tab" href="#">Reconcile <span class="cr-count" aria-label="3 to settle">3</span></a><a class="cr-tab" href="#">Cut list</a></div></nav>
+</header>
+<div class="cr-stage">
+  <div class="cr-tabs">
+    <a class="cr-tab" href="#" aria-current="page">Model</a>
+    <a class="cr-tab" href="#" style="color:var(--ink)">Reconcile <span class="cr-count">3</span></a>
+    <a class="cr-tab" href="#" style="box-shadow:var(--focus-ring)">Cut list</a>
+  </div>
+  <p class="cr-t-caption cr-muted">Current, hover, keyboard focus.</p>
+</div>
+<script>
+  window.Crafter.mount();
+</script>
+</body>
+</html>

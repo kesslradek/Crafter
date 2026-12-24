@@ -1,6 +1,6 @@
 # Badge
 
-Shows the state of a placeholder, check, note or revision. A badge is always an icon and a word; its paint only reinforces them:
+Shows the state of a placeholder, check, note or revision. A badge is always a word, with an icon for every state except neutral, where the icon may be left out, as the Statuses table in the brand book allows; its paint only reinforces them:
 
 - **Open**: dashed `accent-text` outline, no fill. Something is still undecided.
 - **Reserved**: solid `accent-text` outline on `accent-soft`. Space is held; the real item is not chosen.

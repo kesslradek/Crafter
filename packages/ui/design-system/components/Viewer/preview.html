@@ -1,0 +1,44 @@
+<!-- @dsCard group="Viewer" height=700 subtitle="The frame, and the paint of each state of a part" -->
+<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><title>Viewer — preview</title>
+</head>
+<body>
+<div class="cr-stage" style="display:block">
+  <div class="cr-viewer" style="height:400px">
+    <div class="cr-viewer-draw">
+      <svg class="cr-vw" viewBox="0 0 560 300" role="img" aria-label="Parts in each state: dimmed, selected, same shape, hidden inside, a placeholder, a solid with no ID and a cable">
+        <g transform="translate(10 40) scale(3)"><path class="cr-vw-face-dim" d="M4 8L20 3L36 8L20 13Z"/><path class="cr-vw-face-dim" d="M4 8L20 13L20 21L4 16Z"/><path class="cr-vw-face-dim" d="M20 13L36 8L36 16L20 21Z"/><path class="cr-vw-edge-dim" d="M4 8L20 3L36 8L20 13Z M4 8L4 16L20 21L36 16L36 8 M20 13L20 21"/></g>
+        <g transform="translate(140 20) scale(3)"><path class="cr-vw-face-sel" d="M4 8L20 3L36 8L20 13Z"/><path class="cr-vw-face-sel" d="M4 8L20 13L20 21L4 16Z"/><path class="cr-vw-face-sel" d="M20 13L36 8L36 16L20 21Z"/><path class="cr-vw-edge" d="M4 8L20 3L36 8L20 13Z M4 8L4 16L20 21L36 16L36 8 M20 13L20 21"/></g>
+        <path class="cr-vw-dimline-sel" d="M152 108L200 92M146 104L158 112M194 88L206 96"/>
+        <text class="cr-vw-dimtext" x="140" y="140">473.4</text>
+        <g transform="translate(270 40) scale(3)"><path class="cr-vw-face-match" d="M4 8L20 3L36 8L20 13Z"/><path class="cr-vw-face-match" d="M4 8L20 13L20 21L4 16Z"/><path class="cr-vw-face-match" d="M20 13L36 8L36 16L20 21Z"/><path class="cr-vw-edge" d="M4 8L20 3L36 8L20 13Z M4 8L4 16L20 21L36 16L36 8 M20 13L20 21"/></g>
+        <g transform="translate(400 20) scale(3)"><path class="cr-vw-face-dim" d="M4 8L20 3L36 8L20 13Z"/><path class="cr-vw-face-dim" d="M4 8L20 13L20 21L4 16Z"/><path class="cr-vw-face-dim" d="M20 13L36 8L36 16L20 21Z"/><path class="cr-vw-edge-dim" d="M4 8L20 3L36 8L20 13Z M4 8L4 16L20 21L36 16L36 8 M20 13L20 21"/><path class="cr-vw-through" d="M12 10L20 7.5L28 10L20 12.5Z M12 10L12 14L20 16.5L28 14L28 10"/></g>
+        <path class="cr-vw-placeholder" d="M30 190H150V260H30Z"/>
+        <g transform="translate(190 175) scale(2.5)"><path class="cr-vw-unlinked" d="M4 8L20 3L36 8L20 13Z M4 8L4 16L20 21L36 16L36 8 M20 13L20 21"/></g>
+        <path class="cr-vw-line-dim" d="M330 250C380 200 430 280 540 230"/>
+        <path class="cr-vw-line" d="M330 200C390 170 440 220 540 190"/>
+      </svg>
+    </div>
+    <div class="cr-viewer-tools"><div class="cr-toolbar" role="toolbar" aria-label="View"><button class="cr-iconbtn" type="button" aria-label="Reset view"><i class="cr-icon" data-icon="rotate" aria-hidden="true"></i></button><button class="cr-iconbtn" type="button" aria-label="Fit model"><i class="cr-icon" data-icon="zoom-fit" aria-hidden="true"></i></button></div></div>
+    <div class="cr-viewer-foot"><p class="cr-t-caption cr-muted">Drag to turn, scroll to zoom, click a part to select it.</p><button class="cr-btn cr-btn-quiet" type="button">Clear selection</button></div>
+  </div>
+</div>
+<div class="cr-stage" style="display:block;padding-top:0">
+  <table class="cr-table cr-table-compact">
+    <thead><tr><th scope="col" style="width:32%">In the drawing, left to right</th><th scope="col" style="width:38%">Paint</th><th scope="col" style="width:30%">Class</th></tr></thead>
+    <tbody>
+      <tr><th scope="row">Every other part</th><td class="cr-t-code">part-dim, part-edge-dim</td><td class="cr-t-code">cr-vw-face-dim, cr-vw-edge-dim</td></tr>
+      <tr><th scope="row">Selected part, with its length</th><td class="cr-t-code">part-selected, part-edge, accent</td><td class="cr-t-code">cr-vw-face-sel, cr-vw-dimline-sel</td></tr>
+      <tr><th scope="row">Same shape as the selection</th><td class="cr-t-code">part-match, part-edge</td><td class="cr-t-code">cr-vw-face-match</td></tr>
+      <tr><th scope="row">Selected, hidden inside a part</th><td class="cr-t-code">part-selected, outline</td><td class="cr-t-code">cr-vw-through</td></tr>
+      <tr><th scope="row">Placeholder, solid with no ID</th><td class="cr-t-code">accent-text, dashed</td><td class="cr-t-code">cr-vw-placeholder, cr-vw-unlinked</td></tr>
+      <tr><th scope="row">A cable at rest and dimmed</th><td class="cr-t-code">part, part-dim</td><td class="cr-t-code">cr-vw-line, cr-vw-line-dim</td></tr>
+    </tbody>
+  </table>
+</div>
+<script>
+  window.Crafter.mount();
+</script>
+</body>
+</html>

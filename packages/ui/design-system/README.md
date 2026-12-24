@@ -62,7 +62,7 @@ Two families, both IBM Plex: `font-sans` (IBM Plex Sans) for words and `font-mon
 
 ## Iconography
 
-Crafter has its own set of 49 line icons in `assets/Icons/`: a 24px grid, a 1.5px stroke (`icon-stroke`), round caps and joins, no fills. The asset files are single-ink in `espresso`. In the component bundle, `Crafter.icon(name)` returns the same drawing in `currentColor`, and `Crafter.mount()` fills every element that has a `data-icon` attribute.
+Crafter has its own set of 50 line icons in `assets/Icons/`: a 24px grid, a 1.5px stroke (`icon-stroke`), round caps and joins, no fills. The asset files are single-ink in `espresso`. In the component bundle, `Crafter.icon(name)` returns the same drawing in `currentColor`, and `Crafter.mount()` fills every element that has a `data-icon` attribute.
 
 - Show icons at 16, 20 (`icon-md`) or 24px, in `ink`. Colour an icon only when it carries a status.
 - Pair an icon with a word. An icon may stand alone only in a toolbar, with a tooltip.
@@ -107,6 +107,11 @@ Use the same shape, word and paint for the same state everywhere.
 | Resolved, passed, released | `status-resolved`, `check`, `lock` | `good-soft` ground, `good` icon |
 | Failed, clash, safety warning | `status-fail`, `warning` | Solid `danger`, `on-danger` text |
 | Draft, remark, not started | none, or `unlock` | `surface-sunken` ground |
+| Unchanged, after an import | `check` | `good-soft` ground, `good` icon |
+| Geometry changed | `revision` | `surface-sunken` ground. An accepted exception: the one neutral status with an icon other than `unlock`, so that it still has a shape |
+| Not linked: a solid with no ID | `status-open` | Dashed `accent-text` outline, no fill |
+| Geometry missing: an ID with no object | `status-reserved` | `accent-soft` ground, `accent-text` outline |
+| Import stopped, Import failed | `status-fail` | Solid `danger`, `on-danger` text |
 
 Note kinds use `instruction`, `warning`, `question`, `decision` and `note` (for a remark).
 
@@ -116,6 +121,41 @@ Note kinds use `instruction`, `warning`, `question`, `decision` and `note` (for 
 - When a part is selected, fill it with `part-selected`, keep its edges in `part-edge`, and redraw every other part in `part-dim`.
 - Draw a placeholder as a dashed `accent-text` box with no fill.
 - Keep the viewer free of gradients, reflections and drop shadows. It is a drawing, not a render.
+- Draw the edges of the dimmed parts in `part-edge-dim`, so they stay quieter than the selection.
+- While the selected part's group of identical parts is shown, draw the other members in `part-match`, the at-rest paint, which stands out because everything else is in `part-dim`.
+- Draw a selected part that is hidden inside others, such as the LED strip in its profiles, through them in outline: `part-selected` at `viewer-line-selected`.
+- Draw a solid with no ID as a dashed `accent-text` outline of its shape, like the Not linked status, until it is given an ID or removed from the model.
+
+## Screens
+
+Every screen of a design sits in the shell: the app bar, the design bar with the design's name, code, revision and the model's state, and three destinations, Model, Reconcile and Cut list, written as links with `aria-current` (the Shell component).
+
+- Lay out rows of records in a table, and one record's fields in a property list inside a panel. Give a cell `cr-t-dimension` for figures and `cr-t-code` for IDs; it keeps that style.
+- Head a group of results with a section header: a heading, the status as a badge, a count in `code`, then its actions. Collapse only a group that needs nothing, such as unchanged parts.
+- Say what happened and what to do next in a notice: quiet or raised for information, good for a settled result, open for something to do outside Crafter, danger for a failure. Keep `warning` out of notices; it means safety.
+- Ask for a decision in a dialog over the `scrim`. It is the one panel that takes `shadow-float`. Confirm a write with the ink primary and a deletion with danger.
+- Fill an empty view with an empty state that names what is missing and offers the one action that fixes it, as the view's primary button.
+- Choose a material in the material picker. It is the one place a wood's grain swatch sits beside its pictogram and name.
+- Mark a size that does not come from the part's own box with a source marker: from a parameter, or typed. Show a value a row needs and lacks as a missing value, the Open state named by what is missing.
+- Size regions with the `width-*` and `height-*` tokens. There are no breakpoints: columns wrap where their flex bases (`width-main` and `width-side`, `width-list` and `width-panel`) no longer fit side by side.
+- Draw edges and rules with `border-thin`. `border-mark`, `border-heavy` and `border-frame` are for marks and for paper.
+- Use `space-tight` only between the stacked lines of one value and inside a title block.
+- Show icons at `icon-sm`, `icon-md` or `icon-lg`. `icon-xs` is only for the icon inside a badge, help or error text, or a source marker.
+
+`components/bundle.css` carries every type style in `tokens.json` twice: as custom properties, `--type-<name>` (a `font` shorthand) and `--type-<name>-tracking`, and as a class, `cr-t-<name>`. Put the class on an element, or write `font: var(--type-label)` in a component's own style. The classes are declared last, so a class given to a table cell or a link keeps its style.
+
+## Print
+
+A printed sheet is a drawing for the workshop, not a screen on paper.
+
+- Print on A4 landscape, `print-margin` inside the edge. On screen, show a sheet on `print-ground`, the white of the paper.
+- Draw with borders and strokes only. Put no fills, tints or grounds on paper: browsers leave backgrounds out when printing, and an office printer may print in grey. Set text in `ink` or `ink-muted`, both above 4.5:1 on white.
+- Use the paper forms of states, never colour: a dashed `ink` box round a missing value (`border-mark`), and a crossed-out tick box for a row that is incomplete.
+- Set dimensions and quantities in the large size, `dimension-lg`. Set codes in `code-md` in the rows and the head, and in `code-lg` in the title block. Everything else uses the screen styles: `title` for the document, `body`, `label`, `caption`, and `display` for the word Draft.
+- Show one visible header row per sheet. The first table carries it; each table after it, one per material, repeats it for screen readers only.
+- Put the legend at the bottom left of every sheet and the title block at the bottom right. Name in the legend the import the sizes come from, with its date and time; write the issue date in the title block as ISO 8601 with the time.
+- While the revision is not released, say "Draft" twice: in a frame at the top right of the sheet (the draft mark, `border-frame`) and again in the title block, so either half of a torn sheet says it.
+- An incomplete list may be printed. Cross out the tick box of each incomplete row, box what is missing, and say "Incomplete", with how many rows on which sheets, in the draft mark and in the title block.
 
 ## Voice and wording
 

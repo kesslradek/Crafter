@@ -46,10 +46,10 @@ export function findLiterals(source: string): Literal[] {
 export const scannedRoots: readonly string[] = ['packages/ui/src', 'apps/web/src'];
 
 /**
- * Generated token definitions are the tokens' home, so they hold literal values by
- * design; each is checked against the snapshot by its own test.
+ * Files that hold literal values by design, each checked against the snapshot by its own
+ * test. None today: the type styles now come from the snapshot's bundle.css.
  */
-export const exemptFiles: readonly string[] = ['packages/ui/src/generated/type.css'];
+export const exemptFiles: readonly string[] = [];
 
 /** Whether a file (path relative to the repository root, `/` separated) is scanned. */
 export function isScanned(path: string): boolean {
