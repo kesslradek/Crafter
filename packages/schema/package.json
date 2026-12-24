@@ -4,7 +4,8 @@
   "private": true,
   "type": "module",
   "exports": {
-    ".": "./src/index.ts"
+    ".": "./src/index.ts",
+    "./closed-sets": "./src/closed-sets.ts"
   },
   "dependencies": {
     "better-sqlite3": "^13.2.0",
@@ -16,6 +17,9 @@
     "drizzle-kit": "~0.31.11"
   },
   "scripts": {
-    "typecheck": "tsc --noEmit -p tsconfig.json"
+    "typecheck": "tsc --noEmit -p tsconfig.json",
+    "db:generate": "drizzle-kit generate",
+    "db:generate:custom": "drizzle-kit generate --custom",
+    "db:check": "drizzle-kit check"
   }
 }

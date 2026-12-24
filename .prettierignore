@@ -11,3 +11,6 @@ pnpm-lock.yaml
 **/dist/
 **/coverage/
 .claude/
+
+# Written by drizzle-kit and never edited once merged (guidelines section 10.4)
+packages/schema/migrations/

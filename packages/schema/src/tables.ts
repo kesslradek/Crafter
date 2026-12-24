@@ -1,0 +1,294 @@
+// The tables of one library database (guidelines sections 5.3 and 6). Column
+// names are written out in snake_case; TypeScript sees the same fields in
+// camelCase. Triggers live in hand-written migrations (see the README), because
+// drizzle-kit cannot express them.
+import { sql } from 'drizzle-orm';
+import {
+  check,
+  foreignKey,
+  index,
+  integer,
+  real,
+  sqliteTable,
+  text,
+  unique,
+  uniqueIndex,
+  type AnySQLiteColumn,
+} from 'drizzle-orm/sqlite-core';
+import { codePrefixes, partKinds, planObjectTypes, revisionStatuses } from './closed-sets.ts';
+import {
+  booleanCheck,
+  inSet,
+  lookupCodeCheck,
+  planObjectCodeCheck,
+  sha256Check,
+  ulidCheck,
+  utcTimestampCheck,
+} from './sql-checks.ts';
+
+/** The primary key of every table: a ULID as text (guidelines section 5.3). */
+const id = () => text('id').primaryKey();
+
+// ---------------------------------------------------------------------------
+// Library: shared by all designs
+// ---------------------------------------------------------------------------
+
+/** The six fixed layers (FR-37). Inserted by the migration, never by the app. */
+export const layer = sqliteTable(
+  'layer',
+  {
+    id: id(),
+    code: text('code').notNull().unique(),
+    name: text('name').notNull(),
+    sortOrder: integer('sort_order').notNull().unique(),
+  },
+  () => [check('layer_id_check', ulidCheck('id')), check('layer_code_check', lookupCodeCheck('code'))],
+);
+
+/** Who does the work and the qualification it needs (FR-31). An open list. */
+export const trade = sqliteTable(
+  'trade',
+  {
+    id: id(),
+    code: text('code').notNull().unique(),
+    name: text('name').notNull(),
+    qualification: text('qualification'),
+  },
+  () => [check('trade_id_check', ulidCheck('id')), check('trade_code_check', lookupCodeCheck('code'))],
+);
+
+/**
+ * Woods and other materials. Seeded from the design system's `wood-types.json`.
+ * The wood properties are nullable so that a later non-wood material does not
+ * need a table rebuild; every seeded wood has them all.
+ */
+export const material = sqliteTable(
+  'material',
+  {
+    id: id(),
+    code: text('code').notNull().unique(),
+    name: text('name').notNull().unique(),
+    latinName: text('latin_name'),
+    czechName: text('czech_name'),
+    /** The design system's "Common" group, as opposed to "Specific use". */
+    isCommon: integer('is_common', { mode: 'boolean' }).notNull(),
+    /** At about 12 % moisture content, typical. */
+    densityKgM3: real('density_kg_m3'),
+    /** Janka side hardness, typical. */
+    hardnessKn: real('hardness_kn'),
+    /** 1 poor to 4 very good, for steam bending. */
+    steamBendingRating: integer('steam_bending_rating'),
+    /** 1 indoors only to 4 excellent. */
+    outdoorRating: integer('outdoor_rating'),
+    /** EN 350 class of the heartwood against fungi, 1 very durable to 5 not durable. A range such as 3–4 is min 3, max 4; null when not classified. */
+    durabilityClassMin: integer('durability_class_min'),
+    durabilityClassMax: integer('durability_class_max'),
+    outdoorNote: text('outdoor_note'),
+    cautionNote: text('caution_note'),
+    /** A short list of typical uses: a small value with no links in it (guidelines section 5.3). */
+    typicalUses: text('typical_uses', { mode: 'json' }).$type<string[]>().notNull(),
+  },
+  () => [
+    check('material_id_check', ulidCheck('id')),
+    check('material_code_check', lookupCodeCheck('code')),
+    check('material_is_common_check', booleanCheck('is_common')),
+    check('material_density_check', sql`density_kg_m3 > 0`),
+    check('material_hardness_check', sql`hardness_kn > 0`),
+    check('material_steam_bending_check', sql`steam_bending_rating BETWEEN 1 AND 4`),
+    check('material_outdoor_check', sql`outdoor_rating BETWEEN 1 AND 4`),
+    check(
+      'material_durability_check',
+      sql`(durability_class_min IS NULL) = (durability_class_max IS NULL) AND durability_class_min BETWEEN 1 AND 5 AND durability_class_max BETWEEN durability_class_min AND 5`,
+    ),
+    check('material_typical_uses_check', sql`json_valid(typical_uses) AND json_type(typical_uses) = 'array'`),
+  ],
+);
+
+// ---------------------------------------------------------------------------
+// Design and revision
+// ---------------------------------------------------------------------------
+
+/** One lamp design (FR-02). Overall size and weight are derived from the model, so not stored. */
+export const design = sqliteTable(
+  'design',
+  {
+    id: id(),
+    code: text('code').notNull().unique(),
+    name: text('name').notNull(),
+    intendedUse: text('intended_use'),
+    roomConditions: text('room_conditions'),
+    createdAt: text('created_at').notNull(),
+  },
+  () => [
+    check('design_id_check', ulidCheck('id')),
+    check('design_created_at_check', utcTimestampCheck('created_at')),
+  ],
+);
+
+/** One revision of a design. At most one `draft` per design (guidelines section 8.1). */
+export const revision = sqliteTable(
+  'revision',
+  {
+    id: id(),
+    designId: text('design_id')
+      .notNull()
+      .references(() => design.id),
+    number: integer('number').notNull(),
+    status: text('status', { enum: revisionStatuses }).notNull(),
+    /** SHA-256 of the `.FCStd` at the last import. Null until the first import. */
+    modelSha256: text('model_sha256'),
+    freecadVersion: text('freecad_version'),
+    createdAt: text('created_at').notNull(),
+    releasedAt: text('released_at'),
+    /** SHA-256 of the released snapshot's `manifest.json`. */
+    snapshotSha256: text('snapshot_sha256'),
+  },
+  (t) => [
+    unique('revision_design_number_unique').on(t.designId, t.number),
+    // The parent key of parameter's (revision_id, model_sha256) foreign key.
+    unique('revision_id_model_sha256_unique').on(t.id, t.modelSha256),
+    uniqueIndex('revision_one_draft_per_design')
+      .on(t.designId)
+      .where(sql`status = 'draft'`),
+    check('revision_id_check', ulidCheck('id')),
+    check('revision_number_check', sql`number >= 1`),
+    check('revision_status_check', inSet('status', revisionStatuses)),
+    check('revision_model_sha256_check', sha256Check('model_sha256')),
+    check('revision_snapshot_sha256_check', sha256Check('snapshot_sha256')),
+    check('revision_created_at_check', utcTimestampCheck('created_at')),
+    check('revision_released_at_check', utcTimestampCheck('released_at')),
+    check(
+      'revision_release_check',
+      sql`(status = 'draft') = (released_at IS NULL) AND (status = 'draft' OR (model_sha256 IS NOT NULL AND snapshot_sha256 IS NOT NULL))`,
+    ),
+  ],
+);
+
+/**
+ * Mirror of the FreeCAD `Params` sheet: a cache, rebuilt on every import. It
+ * carries the model hash it was read from, and a foreign key ties that hash to
+ * the revision's current one, so a stale row cannot survive a new import
+ * (roadmap G9). Exactly one value column is set, so the unit is in the name.
+ */
+export const parameter = sqliteTable(
+  'parameter',
+  {
+    id: id(),
+    revisionId: text('revision_id').notNull(),
+    modelSha256: text('model_sha256').notNull(),
+    name: text('name').notNull(),
+    valueMm: real('value_mm'),
+    valueDeg: real('value_deg'),
+    /** A value with no unit, such as a count or a ratio. */
+    valueNumber: real('value_number'),
+    comment: text('comment'),
+  },
+  (t) => [
+    foreignKey({
+      name: 'parameter_revision_model_fk',
+      columns: [t.revisionId, t.modelSha256],
+      foreignColumns: [revision.id, revision.modelSha256],
+    }),
+    unique('parameter_revision_name_unique').on(t.revisionId, t.name),
+    check('parameter_id_check', ulidCheck('id')),
+    check(
+      'parameter_one_value_check',
+      sql`(value_mm IS NOT NULL) + (value_deg IS NOT NULL) + (value_number IS NOT NULL) = 1`,
+    ),
+  ],
+);
+
+/**
+ * The highest number ever handed out per design and code prefix, so a code is
+ * never reused after its object is deleted (guidelines section 6.3). A `max()`
+ * over existing rows would reuse the number of a deleted last part.
+ */
+export const codeCounter = sqliteTable(
+  'code_counter',
+  {
+    id: id(),
+    designId: text('design_id')
+      .notNull()
+      .references(() => design.id),
+    prefix: text('prefix', { enum: codePrefixes }).notNull(),
+    lastNumber: integer('last_number').notNull(),
+  },
+  (t) => [
+    unique('code_counter_design_prefix_unique').on(t.designId, t.prefix),
+    check('code_counter_id_check', ulidCheck('id')),
+    check('code_counter_prefix_check', inSet('prefix', codePrefixes)),
+    check('code_counter_last_number_check', sql`last_number >= 1`),
+  ],
+);
+
+// ---------------------------------------------------------------------------
+// Plan content
+// ---------------------------------------------------------------------------
+
+/**
+ * The supertype of everything in a plan (guidelines section 6.1). Every part,
+ * joint, step and so on has one row here and one row with the same `id` in its
+ * own table. Notes, issues and step links point here.
+ */
+export const planObject = sqliteTable(
+  'plan_object',
+  {
+    id: id(),
+    revisionId: text('revision_id')
+      .notNull()
+      .references(() => revision.id),
+    code: text('code').notNull(),
+    objectType: text('object_type', { enum: planObjectTypes }).notNull(),
+    layerId: text('layer_id')
+      .notNull()
+      .references(() => layer.id),
+    /** Required by the release gate (FR-31), not by the database: an imported part has no trade yet. */
+    tradeId: text('trade_id').references(() => trade.id),
+    /** The same object in the previous revision (FR-28, FR-53). */
+    originId: text('origin_id').references((): AnySQLiteColumn => planObject.id),
+  },
+  (t) => [
+    unique('plan_object_revision_code_unique').on(t.revisionId, t.code),
+    index('plan_object_layer_index').on(t.layerId),
+    index('plan_object_trade_index').on(t.tradeId),
+    index('plan_object_origin_index').on(t.originId),
+    check('plan_object_id_check', ulidCheck('id')),
+    check('plan_object_type_check', inSet('object_type', planObjectTypes)),
+    check('plan_object_code_check', planObjectCodeCheck('code', 'object_type')),
+    check('plan_object_origin_check', sql`origin_id <> id`),
+  ],
+);
+
+/**
+ * A part (FR-04, FR-05, FR-10). `id` is also the `plan_object` row. A follower
+ * of an identical part sets `same_as_part_id` and leaves its own specification,
+ * kind included, empty (guidelines section 6.4).
+ */
+export const part = sqliteTable(
+  'part',
+  {
+    id: text('id')
+      .primaryKey()
+      .references(() => planObject.id, { onDelete: 'cascade' }),
+    kind: text('kind', { enum: partKinds }),
+    materialId: text('material_id').references(() => material.id),
+    sameAsPartId: text('same_as_part_id').references((): AnySQLiteColumn => part.id),
+    roughLengthMm: real('rough_length_mm'),
+    roughWidthMm: real('rough_width_mm'),
+    roughThicknessMm: real('rough_thickness_mm'),
+  },
+  (t) => [
+    index('part_material_index').on(t.materialId),
+    index('part_same_as_index').on(t.sameAsPartId),
+    check('part_kind_check', inSet('kind', partKinds)),
+    check('part_same_as_check', sql`same_as_part_id <> id`),
+    check(
+      'part_follower_check',
+      sql`(same_as_part_id IS NULL) = (kind IS NOT NULL) AND (same_as_part_id IS NULL OR (material_id IS NULL AND rough_length_mm IS NULL AND rough_width_mm IS NULL AND rough_thickness_mm IS NULL))`,
+    ),
+    check(
+      'part_rough_size_check',
+      sql`rough_length_mm > 0 AND rough_width_mm > 0 AND rough_thickness_mm > 0`,
+    ),
+  ],
+);
