@@ -4,7 +4,7 @@
  * cannot trust. Each refusal becomes one start-up message that says what to do. Also reads the
  * library's own `settings.json` (guidelines 5.2), if it has one.
  */
-import { existsSync, readdirSync, readFileSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import {
   createLibrary,
@@ -101,9 +101,15 @@ export interface LibrarySettings {
   readonly freecadCommandPath: string | null;
   /** `freecad.expectedMajorMinor`, or null to use the bridge's default. */
   readonly expectedMajorMinor: string | null;
+  /** `author`: the one name printed in every title block (D20, FR-01); null until set. */
+  readonly author: string | null;
 }
 
+/** The author's name as `settings.json` holds it and `setAuthor` accepts it. */
+export const authorNameSchema = z.string().trim().min(1).max(200);
+
 const settingsSchema = z.object({
+  author: authorNameSchema.optional(),
   freecad: z
     .object({
       commandPath: z.string().min(1).optional(),
@@ -123,7 +129,7 @@ export function readLibrarySettings(
   | { readonly ok: false; readonly message: string } {
   const file = path.join(folderPath, 'settings.json');
   if (!existsSync(file)) {
-    return { ok: true, settings: { freecadCommandPath: null, expectedMajorMinor: null } };
+    return { ok: true, settings: { freecadCommandPath: null, expectedMajorMinor: null, author: null } };
   }
   let json: unknown;
   try {
@@ -143,6 +149,35 @@ export function readLibrarySettings(
     settings: {
       freecadCommandPath: parsed.data.freecad?.commandPath ?? null,
       expectedMajorMinor: parsed.data.freecad?.expectedMajorMinor ?? null,
+      author: parsed.data.author ?? null,
     },
   };
+}
+
+/**
+ * Sets `author` in the library's `settings.json` (D20), creating the file when there is none and
+ * keeping every other key as it was. Written to a temporary file in the same folder and renamed over
+ * the old one, so a crash leaves the old file or the new one. A file that does not parse, or is not
+ * a JSON object, is refused and left alone.
+ */
+export function writeLibraryAuthor(
+  folderPath: string,
+  name: string,
+): { readonly ok: true; readonly author: string } | { readonly ok: false; readonly message: string } {
+  const current = readLibrarySettings(folderPath);
+  if (!current.ok) return current;
+  const file = path.join(folderPath, 'settings.json');
+  const raw: unknown = existsSync(file) ? JSON.parse(readFileSync(file, 'utf8')) : {};
+  if (typeof raw !== 'object' || raw === null || Array.isArray(raw)) {
+    return { ok: false, message: `${file} is not a JSON object. Fix it, or remove it to use the defaults.` };
+  }
+  const author = name.trim();
+  const partial = `${file}.${process.pid}.partial`;
+  try {
+    writeFileSync(partial, `${JSON.stringify({ ...raw, author }, null, 2)}\n`, { flush: true });
+    renameSync(partial, file);
+  } finally {
+    rmSync(partial, { force: true });
+  }
+  return { ok: true, author };
 }

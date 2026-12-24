@@ -96,7 +96,14 @@ function standIn(parts: () => GeometryPart[]): ImportModel {
       summary: {
         geometryFile: 'geometry.json',
         glbFile: 'parts.glb',
-        glb: { nodeCount: 0, primitiveCount: 0, triangleCount: 0, byteCount: 4, jsonChunkByteCount: 0 },
+        glb: {
+          nodeCount: 0,
+          unlinkedNodeCount: 0,
+          primitiveCount: 0,
+          triangleCount: 0,
+          byteCount: 4,
+          jsonChunkByteCount: 0,
+        },
         modelSha256: geometry.model.sha256,
         partCount: geometry.parts.length,
         unlinkedCount: 0,
@@ -208,8 +215,8 @@ describe('adoptParts', () => {
       { code: 'P-003', layerCode: 'wood', kind: 'made', materialCode: null },
       { code: 'P-007', layerCode: 'wood', kind: 'made', materialCode: 'oak' },
     ]);
+    // "part" maps to made (D15), so it is not reported; no kind hint at all is.
     expect(body.unmapped).toEqual([
-      { code: 'P-002', field: 'kind', hint: 'part', applied: 'made' },
       { code: 'P-002', field: 'material', hint: 'Granite', applied: null },
       { code: 'P-003', field: 'layer', hint: null, applied: 'wood' },
       { code: 'P-003', field: 'kind', hint: null, applied: 'made' },

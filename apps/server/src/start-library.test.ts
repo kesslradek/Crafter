@@ -1,13 +1,18 @@
 // Start-up (roadmap V1.1, D4): which library folder, creating and opening it, every refusal as a
 // message, the library's settings.json, and the nightly backups.
-import { existsSync, mkdirSync, readdirSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
 import { libraryPaths, type OpenLibraryFailure } from '@crafter/schema';
 import { afterEach, describe, expect, test } from 'vitest';
 import { localSettingsFileName, resolveLibraryLocation } from './library-location.ts';
 import { nightlyBackupsKept, runNightlyBackup, startNightlyBackups } from './nightly-backup.ts';
-import { openRefusalMessage, readLibrarySettings, startLibrary } from './start-library.ts';
+import {
+  openRefusalMessage,
+  readLibrarySettings,
+  startLibrary,
+  writeLibraryAuthor,
+} from './start-library.ts';
 import { manualClock, removeTempFolders, tempFolder } from './test-support.ts';
 
 afterEach(removeTempFolders);
@@ -166,7 +171,7 @@ describe("the library's settings.json", () => {
   test('a library without one has the defaults', () => {
     expect(readLibrarySettings(tempFolder())).toEqual({
       ok: true,
-      settings: { freecadCommandPath: null, expectedMajorMinor: null },
+      settings: { freecadCommandPath: null, expectedMajorMinor: null, author: null },
     });
   });
 
@@ -177,12 +182,31 @@ describe("the library's settings.json", () => {
       JSON.stringify({
         freecad: { commandPath: '/opt/freecadcmd', expectedMajorMinor: '26.3' },
         isLanModeEnabled: false,
+        author: 'Radek',
       }),
     );
     expect(readLibrarySettings(folder)).toEqual({
       ok: true,
-      settings: { freecadCommandPath: '/opt/freecadcmd', expectedMajorMinor: '26.3' },
+      settings: { freecadCommandPath: '/opt/freecadcmd', expectedMajorMinor: '26.3', author: 'Radek' },
     });
+  });
+
+  test('setting the author keeps every other key; a file that does not parse is left alone (D20)', () => {
+    const folder = tempFolder();
+    const file = path.join(folder, 'settings.json');
+    expect(writeLibraryAuthor(folder, '  Radek ')).toEqual({ ok: true, author: 'Radek' });
+    expect(JSON.parse(readFileSync(file, 'utf8'))).toEqual({ author: 'Radek' });
+    writeFileSync(file, JSON.stringify({ freecad: { expectedMajorMinor: '26.3' }, isLanModeEnabled: false }));
+    expect(writeLibraryAuthor(folder, 'R. K.')).toEqual({ ok: true, author: 'R. K.' });
+    expect(JSON.parse(readFileSync(file, 'utf8'))).toEqual({
+      freecad: { expectedMajorMinor: '26.3' },
+      isLanModeEnabled: false,
+      author: 'R. K.',
+    });
+    expect(readdirSync(folder)).toEqual(['settings.json']);
+    writeFileSync(file, '{');
+    expect(writeLibraryAuthor(folder, 'Radek').ok).toBe(false);
+    expect(readFileSync(file, 'utf8')).toBe('{');
   });
 
   test.each(['{', '{"freecad": {"expectedMajorMinor": "26"}}'])('refuses %j', (text) => {

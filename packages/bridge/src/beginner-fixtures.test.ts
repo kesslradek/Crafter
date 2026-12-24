@@ -204,13 +204,16 @@ describe.skipIf(skipFreecad)('import of the beginner fixtures', { timeout: freec
       geometry = await importOk(copy, out);
     }, freecadTimeoutMs);
 
-    test('the CrafterId on the body is the part; parts.glb has one node for it', async () => {
+    test('the CrafterId on the body is the part; parts.glb has one part node for it, and one per unlinked solid', async () => {
       expect(geometry.parts.map((p) => [p.crafterId, p.objectName, p.typeId])).toEqual([
         ['P-001', 'BaseBody', 'PartDesign::Body'],
       ]);
       const read = readGlbJson(new Uint8Array(await readFile(path.join(out, 'parts.glb'))));
       if (!read.ok) throw new Error(read.message);
-      expect((read.gltf.nodes ?? []).map((n) => n.name)).toEqual(['P-001']);
+      expect((read.gltf.nodes ?? []).map((n) => n.name)).toEqual([
+        'P-001',
+        ...geometry.unlinkedSolids.map((u) => `unlinked:${u.objectName}`),
+      ]);
     });
 
     test('finished size of a body turned by its Placement is measured along the body', () => {

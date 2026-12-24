@@ -295,8 +295,9 @@ describe.skipIf(skipFreecad)('reconciliation with FreeCAD (V1.3)', { timeout: fr
       'P-006',
       'P-007',
     ]);
-    // The fixture's kind hints are "part" and "placeholder", neither a part kind: all reported.
-    expect(adopted.unmapped.filter((u) => u.field === 'kind')).toHaveLength(28);
+    // The fixture's kind hints are "part" and "placeholder", which map to made and bought (D15).
+    expect(adopted.unmapped.filter((u) => u.field === 'kind')).toEqual([]);
+    expect(adopted.adopted.filter((a) => a.kind === 'bought').map((a) => a.code)).toEqual(['P-021']);
     expect(adopted.unmapped.filter((u) => u.field === 'layer')).toEqual([]);
 
     const second = reconciled(await reconciliationOf(app));

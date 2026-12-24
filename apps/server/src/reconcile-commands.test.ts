@@ -307,8 +307,9 @@ describe.skipIf(skipFreecad)('confirmUnlinkedSolids (V1.7)', { timeout: freecadT
     expect(body.assigned).toEqual([{ objectName: 'Canopy', code: 'P-029' }]);
     const after = await reconciled(design);
     expect(after.counts).toMatchObject({ toAdopt: 27, unchanged: 1, unlinked: 0 });
-    // The hint on the canopy (layer wood, oak) was read when it entered the plan.
-    expect(body.unmapped).toEqual([{ code: 'P-029', field: 'kind', hint: 'part', applied: 'made' }]);
+    // The hint on the canopy (layer wood, oak, kind "part" which maps to made, D15) was read
+    // when it entered the plan: every hint mapped.
+    expect(body.unmapped).toEqual([]);
   });
 });
 
@@ -333,11 +334,11 @@ describe.skipIf(skipFreecad)('deletePart (V1.7)', { timeout: freecadTimeoutMs },
     });
   });
 
-  test('a part another part names as identical is refused before the model is touched', async () => {
+  test('a leader of an identical group hands it to the next member by code before it goes (D22)', async () => {
     const design = await designWith(bytesOf(fixtures.hex));
     await importModel(design);
     okAs(adoptPartsResponseSchema, await post(design.app, 'adoptParts', { codes: hexCodes }));
-    // P-003 becomes a follower of P-002 (guidelines 6.4), as the part panel will do in V1.9.
+    // P-003 and P-004 follow P-002 (guidelines 6.4); P-002 has a rough size.
     const ids = Object.fromEntries(
       design.library.db
         .select({ id: planObject.id, code: planObject.code })
@@ -345,22 +346,46 @@ describe.skipIf(skipFreecad)('deletePart (V1.7)', { timeout: freecadTimeoutMs },
         .all()
         .map((r) => [r.code, r.id]),
     );
+    const id = (code: string) => ids[code] ?? '';
     design.library.db
       .update(part)
-      .set({ sameAsPartId: ids['P-002'] ?? '', kind: null, materialId: null })
-      .where(eq(part.id, ids['P-003'] ?? ''))
+      .set({ roughThicknessMm: 50, roughWidthMm: 65, roughLengthMm: 500 })
+      .where(eq(part.id, id('P-002')))
       .run();
-    const modelBefore = sha256Of(readFileSync(design.modelPath));
-    expect(refusal(await post(design.app, 'deletePart', { code: 'P-002' }))).toMatchObject({
-      status: 409,
-      body: { reason: 'part-referenced', issues: ['P-003'] },
-    });
-    expect(sha256Of(readFileSync(design.modelPath))).toBe(modelBefore);
-    expect(existsSync(design.backups)).toBe(false);
-    expect(partCount(design.library)).toBe(28);
-    // The follower itself may go.
-    okAs(deletePartResponseSchema, await post(design.app, 'deletePart', { code: 'P-003' }));
+    for (const code of ['P-003', 'P-004']) {
+      design.library.db
+        .update(part)
+        .set({ sameAsPartId: id('P-002'), kind: null, materialId: null })
+        .where(eq(part.id, id(code)))
+        .run();
+    }
+    const leaderBefore = design.library.db
+      .select()
+      .from(part)
+      .where(eq(part.id, id('P-002')))
+      .get();
+    const body = okAs(deletePartResponseSchema, await post(design.app, 'deletePart', { code: 'P-002' }));
+    expect(body.clearedObjectName).toBe('Segment2');
     expect(partCount(design.library)).toBe(27);
+    const rowOf = (code: string) =>
+      design.library.db
+        .select()
+        .from(part)
+        .where(eq(part.id, id(code)))
+        .get();
+    expect(rowOf('P-003')).toMatchObject({
+      sameAsPartId: null,
+      kind: 'made',
+      materialId: leaderBefore?.materialId,
+      roughThicknessMm: 50,
+      roughWidthMm: 65,
+      roughLengthMm: 500,
+      isStandingAlone: false,
+    });
+    expect(rowOf('P-004')).toMatchObject({ sameAsPartId: id('P-003'), kind: null });
+    // A follower itself may go, and nothing else moves.
+    okAs(deletePartResponseSchema, await post(design.app, 'deletePart', { code: 'P-004' }));
+    expect(partCount(design.library)).toBe(26);
   });
 
   test('a part missing from the model: only the record goes, the model is not written, the code never returns', async () => {

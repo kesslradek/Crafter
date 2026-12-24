@@ -3,22 +3,59 @@
  * commands are `POST /api/commands/<commandName>`. Every input is parsed with the schema in
  * `@crafter/schema/api`; every expected failure is a typed answer.
  */
+import { readFile } from 'node:fs/promises';
 import type { Library } from '@crafter/schema';
-import { designCodeSchema } from '@crafter/schema/closed-sets';
+import { designCodeSchema, planObjectCodeSchema } from '@crafter/schema/closed-sets';
 import {
   adoptPartsRequestSchema,
+  confirmIdenticalGroupRequestSchema,
   confirmUnlinkedSolidsRequestSchema,
   createDesignRequestSchema,
+  createMaterialRequestSchema,
   deletePartRequestSchema,
+  glbMediaType,
   importModelRequestSchema,
   reassignPartRequestSchema,
   resolveDuplicateIdRequestSchema,
+  setAuthorRequestSchema,
+  setGrainDirectionRequestSchema,
+  setLengthSourceRequestSchema,
+  setPartKindRequestSchema,
+  setPartMaterialRequestSchema,
+  setRoughSizeRequestSchema,
+  splitFromIdenticalGroupRequestSchema,
+  updateDesignDetailsRequestSchema,
   type ApiFailure,
+  type AuthorResponse,
 } from '@crafter/schema/api';
 import type { Context, Hono } from 'hono';
 import { bodyLimit } from 'hono/body-limit';
 import { z } from 'zod';
-import { attachModel, createDesign, failure, listDesigns, readDesign } from './designs.ts';
+import { readCutListPrint } from './cut-list-print.ts';
+import {
+  attachModel,
+  createDesign,
+  failure,
+  listDesigns,
+  readDesign,
+  updateDesignDetails,
+  type DesignRow,
+} from './designs.ts';
+import { createMaterial, listMaterials } from './materials.ts';
+import {
+  confirmIdenticalGroup,
+  partsGlbPath,
+  readCutList,
+  readDesignParts,
+  readPartRecord,
+  setGrainDirection,
+  setLengthSource,
+  setPartKind,
+  setPartMaterial,
+  setRoughSize,
+  splitFromIdenticalGroup,
+} from './part-records.ts';
+import { readLibrarySettings, writeLibraryAuthor } from './start-library.ts';
 import { answerFailure, fail, validInput } from './http.ts';
 import { designBusy, type ModelImports } from './model-import.ts';
 import {
@@ -47,6 +84,7 @@ export interface DesignRouteOptions {
 export const defaultMaxUploadBytes = 256 * 1024 * 1024;
 
 const designCodeParam = z.object({ code: designCodeSchema });
+const partParam = z.object({ code: designCodeSchema, partCode: planObjectCodeSchema });
 
 const attachModelForm = z.object({
   designCode: designCodeSchema,
@@ -76,7 +114,85 @@ export function registerDesignRoutes(app: Hono, options: DesignRouteOptions): vo
     return result.ok ? c.json(result) : answerFailure(c, result);
   });
 
+  app.get('/api/designs/:code/parts', validInput('param', designCodeParam), (c) => {
+    const result = readDesignParts(library, c.req.valid('param').code);
+    return result.ok ? c.json(result) : answerFailure(c, result);
+  });
+
+  app.get('/api/designs/:code/parts/:partCode', validInput('param', partParam), (c) => {
+    const { code, partCode } = c.req.valid('param');
+    const result = readPartRecord(library, code, partCode);
+    return result.ok ? c.json(result) : answerFailure(c, result);
+  });
+
+  // The meshes of the last import (D24): parts by CrafterId, unlinked solids marked as such.
+  app.get('/api/designs/:code/parts.glb', validInput('param', designCodeParam), async (c) => {
+    const result = partsGlbPath(library, c.req.valid('param').code);
+    if (!result.ok) return answerFailure(c, result);
+    const bytes = await readFile(result.path);
+    return c.body(new Uint8Array(bytes), 200, { 'Content-Type': glbMediaType, 'Cache-Control': 'no-store' });
+  });
+
+  app.get('/api/designs/:code/cut-list', validInput('param', designCodeParam), (c) => {
+    const result = readCutList(library, c.req.valid('param').code);
+    return result.ok ? c.json(result) : answerFailure(c, result);
+  });
+
+  app.get('/api/designs/:code/cut-list/print', validInput('param', designCodeParam), (c) => {
+    const result = readCutListPrint(library, c.req.valid('param').code, now());
+    return result.ok ? c.json(result) : answerFailure(c, result);
+  });
+
+  app.get('/api/materials', (c) => c.json(listMaterials(library)));
+
+  app.get('/api/settings/author', (c) => {
+    const settings = readLibrarySettings(library.folderPath);
+    if (!settings.ok) return answerFailure(c, failure('settings-invalid', settings.message));
+    return c.json({ ok: true, author: settings.settings.author } satisfies AuthorResponse);
+  });
+
   // Commands ---------------------------------------------------------------
+
+  const isHeld = (design: DesignRow) => modelImports.isHeld(design.id);
+  const reply = <T extends { ok: true }>(c: Context, result: T | Parameters<typeof answerFailure>[1]) =>
+    result.ok ? c.json(result) : answerFailure(c, result);
+
+  app.post('/api/commands/setPartMaterial', validInput('json', setPartMaterialRequestSchema), (c) =>
+    reply(c, setPartMaterial(library, c.req.valid('json'), isHeld)),
+  );
+  app.post('/api/commands/setPartKind', validInput('json', setPartKindRequestSchema), (c) =>
+    reply(c, setPartKind(library, c.req.valid('json'), isHeld)),
+  );
+  app.post('/api/commands/setGrainDirection', validInput('json', setGrainDirectionRequestSchema), (c) =>
+    reply(c, setGrainDirection(library, c.req.valid('json'), isHeld)),
+  );
+  app.post('/api/commands/setRoughSize', validInput('json', setRoughSizeRequestSchema), (c) =>
+    reply(c, setRoughSize(library, c.req.valid('json'), isHeld)),
+  );
+  app.post('/api/commands/setLengthSource', validInput('json', setLengthSourceRequestSchema), (c) =>
+    reply(c, setLengthSource(library, c.req.valid('json'), isHeld)),
+  );
+  app.post(
+    '/api/commands/confirmIdenticalGroup',
+    validInput('json', confirmIdenticalGroupRequestSchema),
+    (c) => reply(c, confirmIdenticalGroup(library, c.req.valid('json'), isHeld)),
+  );
+  app.post(
+    '/api/commands/splitFromIdenticalGroup',
+    validInput('json', splitFromIdenticalGroupRequestSchema),
+    (c) => reply(c, splitFromIdenticalGroup(library, c.req.valid('json'), isHeld)),
+  );
+  app.post('/api/commands/createMaterial', validInput('json', createMaterialRequestSchema), (c) =>
+    reply(c, createMaterial(library, c.req.valid('json'), now())),
+  );
+  app.post('/api/commands/updateDesignDetails', validInput('json', updateDesignDetailsRequestSchema), (c) =>
+    reply(c, updateDesignDetails(library, c.req.valid('json'))),
+  );
+  app.post('/api/commands/setAuthor', validInput('json', setAuthorRequestSchema), (c) => {
+    const written = writeLibraryAuthor(library.folderPath, c.req.valid('json').name);
+    if (!written.ok) return answerFailure(c, failure('settings-invalid', written.message));
+    return c.json({ ok: true, author: written.author } satisfies AuthorResponse);
+  });
 
   app.post('/api/commands/adoptParts', validInput('json', adoptPartsRequestSchema), (c) => {
     const result = adoptParts(library, c.req.valid('json'), now(), (design) =>

@@ -1,6 +1,6 @@
 # @crafter/bridge
 
-The Node wrapper around FreeCAD's headless `freecadcmd`, and the Python job scripts it runs (guidelines section 7). Last true on 24 December 2026, roadmap tasks P0.4, P0.5 and P0.6.
+The Node wrapper around FreeCAD's headless `freecadcmd`, and the Python job scripts it runs (guidelines section 7). Last true on 24 December 2026, roadmap tasks P0.4, P0.5 and P0.6; amended for V1 D24 (unlinked solids in `parts.glb`).
 
 Built and tested against FreeCAD 26.3.0 on macOS (spike S1, `docs/spikes/S1-bridge-on-macos.md`). Amended for roadmap V1.7: the backup convention as an export, and a stamp that leaves an existing duplicate alone. Jobs today: `import`, `stamp` (roadmap V1.4). Not built yet: `set-parameters`, `clash`, `export`.
 
@@ -246,7 +246,16 @@ Known limits: a mirror image has the same `shapeFingerprint` as the original (le
 
 ## `parts.glb`
 
-One node per part that has a solid, named by its `CrafterId`, in `geometry.json` order (sorted by ID). Each node has one mesh with one primitive: `POSITION` (with min and max), `NORMAL`, and `indices` (16-bit, 32-bit above 65,535 vertices). No materials: the viewer colours parts from the design system's `part` tokens. A model with no parts gives a valid GLB with an empty scene and no BIN chunk. `asset.extras` repeats the convention and the deflection.
+**Nodes.** First one node per part that has a solid, named by its `CrafterId`, in `geometry.json` order (sorted by ID). Then, since 24 December 2026 (roadmap V1 D24), one node per unlinked solid, named `unlinked:` followed by its FreeCAD object name (`unlinked:Plank1`), in `geometry.json`'s `unlinkedSolids` order (sorted by object name). A FreeCAD object name has no `:`, so the two kinds of name cannot collide with each other; a viewer must still tell them apart by the node's glTF `extras`, never by the name:
+
+```
+part node       { "name": "P-001",          "mesh": i, "extras": { "crafter": { "kind": "part",     "crafterId": "P-001" } } }
+unlinked node   { "name": "unlinked:Plank1", "mesh": j, "extras": { "crafter": { "kind": "unlinked", "objectName": "Plank1" } } }
+```
+
+The scene lists every node, parts first. Each mesh has the node's name and one primitive: `POSITION` (with min and max), `NORMAL`, and `indices` (16-bit, 32-bit above 65,535 vertices). An unlinked solid is meshed exactly as a part (same tessellation, same coordinate convention below), so it can be drawn in place, as the dashed outline of D24. A part or solid whose tessellation is empty gets no node. No materials: the viewer colours parts from the design system's `part` tokens. A model with no parts and no unlinked solids gives a valid GLB with an empty scene and no BIN chunk. `asset.extras` repeats the convention, the node naming and the deflection. The file is deterministic: two imports of the same model give byte-identical files, with or without unlinked solids (tested on both fixtures).
+
+`geometry.json` is unchanged by D24 (schema version 2): `mesh.nodeCount` still counts the part nodes only, and the unlinked solids that have nodes are those listed in `unlinkedSolids`. The job's own summary (`ImportSummary.glb`) carries `nodeCount` (parts) and `unlinkedNodeCount`.
 
 **Coordinate convention.** glTF 2.0 as the specification says: **metres, +Y up**, right-handed. A FreeCAD point (x, y, z) in millimetres is written as **(x / 1000, z / 1000, −y / 1000)**; normals map the same way without the scale. This is a rotation (no mirror), so triangle winding is kept. Vertices are in **world coordinates**; nodes have **no transform**. So a part's `axisAlignedBox` in `geometry.json`, min (x₀, y₀, z₀) and max (x₁, y₁, z₁) mm, is the mesh box min (x₀, z₀, −y₁) / 1000 and max (x₁, z₁, −y₀) / 1000 m. `geometry.json` stays in millimetres with Z up. To show a part in model axes, a viewer either reads positions as they are (Y up, metres) or puts every node under one group scaled by 1000 and turned +90° about X.
 
@@ -258,7 +267,7 @@ One node per part that has a solid, named by its `CrafterId`, in `geometry.json`
 | --- | --- | --- |
 | File size | 308,976 bytes (JSON chunk 143,540) | 183,572 bytes (JSON chunk 18,520) |
 | glTF primitives | 331, one per B-rep face | 28, one per part |
-| Nodes | 29: a root named after the document, 28 part nodes | 28 part nodes, no root |
+| Nodes | 29: a root named after the document, 28 part nodes | 28 part nodes, no root (and, since D24, one per unlinked solid; the hex pendant has none) |
 | Triangles | 4,992 | 4,992 |
 | Node names | Labels: correct only because every label was first neutralised, then set, then checked | `CrafterId`, no label touched |
 | Time, whole step | 32 to 37 ms (relabel 0.4, tessellate 25, export 6 to 11) | 67 to 75 ms |

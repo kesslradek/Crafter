@@ -60,6 +60,7 @@ import {
   type StagedImport,
 } from './model-import.ts';
 import { partGeometryValues, partIdsByCode, storePartGeometry } from './part-geometry.ts';
+import { handOverLeadership, partsView } from './part-records.ts';
 import { hintTargets, insertFoundPart, loadReconcileInput, settledInput } from './reconcile.ts';
 
 /** What the commands need from the bridge; tests pass a stand-in or wrap the real one. */
@@ -479,10 +480,14 @@ export function deletePartRecord(db: CrafterWriter, partId: string): void {
  * that points at a part blocks the delete without a change here. The codes of follower parts
  * (`same_as_part_id`) are named, the one reference V1 has; another reference gives no name.
  */
-function referencesBlocking(library: Library, partId: string): string[] | null {
+function referencesBlocking(
+  library: Library,
+  partId: string,
+  remove: (tx: CrafterWriter) => void,
+): string[] | null {
   try {
     library.db.transaction((tx) => {
-      deletePartRecord(tx, partId);
+      remove(tx);
       throw new DryRun();
     });
   } catch (error) {
@@ -524,7 +529,16 @@ export function deletePart(
     if (partId === undefined) {
       return failure('part-not-found', `${design.code} has no part ${input.code} in its draft.`);
     }
-    const blocking = referencesBlocking(library, partId);
+    // D22: a leader hands its identical group to the next member by code before it goes. The
+    // geometry is the import before the stamp: the stamp changes none, and after it the part is
+    // no longer in the model to carry its grain direction from.
+    const removeWithSuccession = (tx: CrafterWriter) => {
+      const view = partsView(tx, draft.revision.id, settled.input.geometry);
+      const row = view.byId.get(partId);
+      if (row !== undefined && row.part.sameAsPartId === null) handOverLeadership(tx, view, row);
+      deletePartRecord(tx, partId);
+    };
+    const blocking = referencesBlocking(library, partId, removeWithSuccession);
     if (blocking !== null) {
       return failure(
         'part-referenced',
@@ -540,7 +554,7 @@ export function deletePart(
     if (inModel === undefined) {
       // Missing from the model: nothing to clear, only the record goes.
       library.db.transaction((tx) => {
-        deletePartRecord(tx, partId);
+        removeWithSuccession(tx);
       });
       return { ...answer, clearedObjectName: null, modelSha256: null, modelBackupPath: null };
     }
@@ -564,7 +578,7 @@ export function deletePart(
         if (staged.geometry.parts.some((p) => p.crafterId === input.code)) {
           throw new Error(`${input.code} is still in the model after it was cleared`);
         }
-        deletePartRecord(tx, partId);
+        removeWithSuccession(tx);
         return {
           ...answer,
           clearedObjectName: inModel.objectName,

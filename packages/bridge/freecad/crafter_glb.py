@@ -1,5 +1,11 @@
 # Writes parts.glb for the import job (roadmap P0.6, guidelines 7.2): one node per part, named by
-# its CrafterId, each with one mesh of one primitive. Standard library only (struct, json, array).
+# its CrafterId, each with one mesh of one primitive; then, since roadmap V1 D24, one node per
+# unlinked solid (a solid with no CrafterId that looks like a part), named "unlinked:" and its
+# FreeCAD object name, so a viewer can draw it apart from the parts. Every node carries glTF
+# extras that say which it is:
+#   part:     {"crafter": {"kind": "part", "crafterId": "P-001"}}
+#   unlinked: {"crafter": {"kind": "unlinked", "objectName": "Box"}}
+# Standard library only (struct, json, array).
 #
 # Why our own writer and not FreeCAD's Import.export: the exporter names nodes by Label, which
 # FreeCAD silently makes unique (a second "P-002" becomes "P-003"), so node names would depend on
@@ -104,15 +110,23 @@ class _Buffer:
         return len(self.accessors) - 1
 
 
-def write_glb(path, parts, linear_deflection_mm):
-    """Write a GLB file at path. parts: list of (crafter_id, shape), in the order of the nodes.
+UNLINKED_PREFIX = "unlinked:"
 
-    Returns a summary for the job result: node, primitive, triangle and byte counts.
+
+def write_glb(path, parts, linear_deflection_mm, unlinked=()):
+    """Write a GLB file at path. parts: list of (crafter_id, shape); unlinked: list of
+    (object_name, shape). Nodes are the parts in that order, then the unlinked solids in theirs.
+
+    Returns a summary for the job result: node (parts only, as before D24), unlinked node,
+    primitive, triangle and byte counts.
     """
     buffer = _Buffer()
     nodes, meshes = [], []
     triangles = 0
-    for crafter_id, shape in parts:
+    counts = {"part": 0, "unlinked": 0}
+    entries = [(crafter_id, {"kind": "part", "crafterId": crafter_id}, shape) for crafter_id, shape in parts]
+    entries += [(UNLINKED_PREFIX + name, {"kind": "unlinked", "objectName": name}, shape) for name, shape in unlinked]
+    for name, extras, shape in entries:
         positions, normals, indices = part_mesh(shape, linear_deflection_mm)
         if not indices:
             continue
@@ -121,8 +135,9 @@ def write_glb(path, parts, linear_deflection_mm):
         pos = buffer.add(positions, "f", FLOAT, "VEC3", ARRAY_BUFFER, True)
         nor = buffer.add(normals, "f", FLOAT, "VEC3", ARRAY_BUFFER, False)
         idx = buffer.add(indices, "I" if big else "H", UNSIGNED_INT if big else UNSIGNED_SHORT, "SCALAR", ELEMENT_ARRAY_BUFFER, False)
-        meshes.append({"name": crafter_id, "primitives": [{"attributes": {"POSITION": pos, "NORMAL": nor}, "indices": idx, "mode": TRIANGLES}]})
-        nodes.append({"name": crafter_id, "mesh": len(meshes) - 1})
+        meshes.append({"name": name, "primitives": [{"attributes": {"POSITION": pos, "NORMAL": nor}, "indices": idx, "mode": TRIANGLES}]})
+        nodes.append({"name": name, "mesh": len(meshes) - 1, "extras": {"crafter": extras}})
+        counts[extras["kind"]] += 1
         triangles += len(indices) // 3
     gltf = {
         "asset": {
@@ -130,6 +145,7 @@ def write_glb(path, parts, linear_deflection_mm):
             "generator": "Crafter bridge, import job",
             "extras": {
                 "crafterConvention": "metres, Y up; FreeCAD mm (x, y, z) -> (x, z, -y) / 1000; world coordinates, no node transforms",
+                "crafterNodes": "parts named by CrafterId, then unlinked solids named unlinked:<object name>; node extras.crafter.kind says which",
                 "linearDeflectionMm": linear_deflection_mm,
             },
         },
@@ -155,7 +171,8 @@ def write_glb(path, parts, linear_deflection_mm):
     with open(path, "wb") as handle:
         handle.write(blob)
     return {
-        "nodeCount": len(nodes),
+        "nodeCount": counts["part"],
+        "unlinkedNodeCount": counts["unlinked"],
         "primitiveCount": len(meshes),
         "triangleCount": triangles,
         "byteCount": len(blob),

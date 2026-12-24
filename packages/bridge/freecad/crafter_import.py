@@ -203,12 +203,14 @@ def run(job):
         document_name = doc.Name
         object_count = len(doc.Objects)
         # Shapes for the mesh, in the order of geometry.json; a part without a solid gets no node.
+        # Then the unlinked solids, by object name as geometry.json lists them (D24).
         by_id = {str(o.CrafterId): o for o in doc.Objects if crafter_model.is_part(o)}
         mesh_parts = [(p["crafterId"], by_id[p["crafterId"]].Shape) for p in content["parts"] if p["measures"] is not None]
+        mesh_unlinked = [(u["objectName"], doc.getObject(u["objectName"]).Shape) for u in content["unlinkedSolids"]]
         read = time.monotonic()
         os.makedirs(output_dir, exist_ok=True)
         glb_tmp = os.path.join(output_dir, GLB_FILE + ".tmp")
-        mesh = crafter_glb.write_glb(glb_tmp, mesh_parts, deflection)
+        mesh = crafter_glb.write_glb(glb_tmp, mesh_parts, deflection, mesh_unlinked)
     finally:
         App.closeDocument(doc.Name)
     meshed = time.monotonic()

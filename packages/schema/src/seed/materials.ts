@@ -3,7 +3,8 @@
 // the data is copied; materials.test.ts reads the JSON and fails if they drift.
 import type { material } from '../tables.ts';
 
-export type MaterialSeed = Omit<typeof material.$inferInsert, 'id'>;
+/** A seed row: every seed is a wood (`isWood` is set by `seedLibrary`), never added by the owner. */
+export type MaterialSeed = Omit<typeof material.$inferInsert, 'id' | 'isWood' | 'addedAt'>;
 
 export const materialSeeds: readonly MaterialSeed[] = [
   {

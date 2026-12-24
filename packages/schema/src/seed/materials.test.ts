@@ -89,6 +89,9 @@ test('a new library holds exactly the seeded materials', () => {
     expect(id).toHaveLength(26);
     return rest;
   });
-  const expected = source.woods.map(expectedSeed).sort((a, b) => (a.code < b.code ? -1 : 1));
+  // Seeded rows are woods, never added by the owner (D12).
+  const expected = source.woods
+    .map((wood) => ({ ...expectedSeed(wood), isWood: true, addedAt: null }))
+    .sort((a, b) => (a.code < b.code ? -1 : 1));
   expect(withoutIds).toEqual(expected);
 });
