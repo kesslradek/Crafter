@@ -302,3 +302,63 @@ export const part = sqliteTable(
     ),
   ],
 );
+
+/**
+ * What a part looked like when it was last reconciled (roadmap V1.2): the input against which the
+ * next import is compared (guidelines 7.4). `geometry.json` is overwritten by every import, so
+ * this is kept here; it is a fact a person accepted, not a cache. One row per part, with the
+ * part's id; it goes with the part. Values are those of `geometry.json` at that time, in
+ * millimetres; null where the bridge had none (a part that was not one valid solid).
+ */
+export const partGeometry = sqliteTable(
+  'part_geometry',
+  {
+    id: text('id')
+      .primaryKey()
+      .references(() => part.id, { onDelete: 'cascade' }),
+    /** The FreeCAD object name and label at that time: shown to a person, never used to identify the part. */
+    objectName: text('object_name').notNull(),
+    label: text('label').notNull(),
+    shapeFingerprint: text('shape_fingerprint'),
+    placementFingerprint: text('placement_fingerprint'),
+    volumeMm3: real('volume_mm3'),
+    areaMm2: real('area_mm2'),
+    /** Centre of mass. */
+    centreXMm: real('centre_x_mm'),
+    centreYMm: real('centre_y_mm'),
+    centreZMm: real('centre_z_mm'),
+    /** The finished size along the part (guidelines 7.2), sorted ascending. None of them is called the length. */
+    finishedSizeMinMm: real('finished_size_min_mm'),
+    finishedSizeMidMm: real('finished_size_mid_mm'),
+    finishedSizeMaxMm: real('finished_size_max_mm'),
+    /**
+     * The direction of each of the three sizes, in model axes, as three unit vectors: a small
+     * value with no links in it (guidelines 5.3).
+     */
+    finishedSizeAxes: text('finished_size_axes', { mode: 'json' }).$type<
+      [[number, number, number], [number, number, number], [number, number, number]]
+    >(),
+    /** When this geometry was recorded. */
+    recordedAt: text('recorded_at').notNull(),
+  },
+  () => [
+    check('part_geometry_id_check', ulidCheck('id')),
+    check('part_geometry_recorded_at_check', utcTimestampCheck('recorded_at')),
+    check(
+      'part_geometry_measures_check',
+      sql`(volume_mm3 IS NULL) = (area_mm2 IS NULL) AND volume_mm3 >= 0 AND area_mm2 >= 0`,
+    ),
+    check(
+      'part_geometry_centre_check',
+      sql`(centre_x_mm IS NULL) = (centre_y_mm IS NULL) AND (centre_y_mm IS NULL) = (centre_z_mm IS NULL)`,
+    ),
+    check(
+      'part_geometry_finished_size_check',
+      sql`(finished_size_min_mm IS NULL) = (finished_size_mid_mm IS NULL) AND (finished_size_mid_mm IS NULL) = (finished_size_max_mm IS NULL) AND (finished_size_max_mm IS NULL) = (finished_size_axes IS NULL) AND 0 <= finished_size_min_mm AND finished_size_min_mm <= finished_size_mid_mm AND finished_size_mid_mm <= finished_size_max_mm`,
+    ),
+    check(
+      'part_geometry_finished_size_axes_check',
+      sql`json_valid(finished_size_axes) AND json_type(finished_size_axes) = 'array' AND json_array_length(finished_size_axes) = 3`,
+    ),
+  ],
+);

@@ -5,12 +5,13 @@
  */
 import type { Library } from '@crafter/schema';
 import { designCodeSchema } from '@crafter/schema/closed-sets';
-import { createDesignRequestSchema, type ApiFailure } from '@crafter/schema/api';
+import { createDesignRequestSchema, importModelRequestSchema, type ApiFailure } from '@crafter/schema/api';
 import type { Hono } from 'hono';
 import { bodyLimit } from 'hono/body-limit';
 import { z } from 'zod';
 import { attachModel, createDesign, listDesigns, readDesign } from './designs.ts';
 import { answerFailure, fail, validInput } from './http.ts';
+import type { ModelImports } from './model-import.ts';
 
 export interface DesignRouteOptions {
   readonly library: Library;
@@ -18,8 +19,8 @@ export interface DesignRouteOptions {
   readonly now: () => Date;
   /** The largest model upload accepted, in bytes. */
   readonly maxUploadBytes: number;
-  /** Whether an import of the design is running; `attachModel` refuses meanwhile. */
-  readonly isImporting: (designId: string) => boolean;
+  /** The import queue: `importModel` runs through it, and `attachModel` refuses while it runs. */
+  readonly modelImports: ModelImports;
 }
 
 /** 256 MiB: far above any model of a light fitting, low enough to stop a mistaken upload. */
@@ -51,6 +52,13 @@ export function registerDesignRoutes(app: Hono, options: DesignRouteOptions): vo
     return result.ok ? c.json(result) : answerFailure(c, result);
   });
 
+  app.post('/api/commands/importModel', validInput('json', importModelRequestSchema), async (c) => {
+    const result = await options.modelImports.run(c.req.valid('json').designCode);
+    if (result.ok) return c.json(result);
+    const { status, ...rest } = result;
+    return answerFailure(c, rest, status);
+  });
+
   app.post(
     '/api/commands/attachModel',
     bodyLimit({
@@ -65,7 +73,9 @@ export function registerDesignRoutes(app: Hono, options: DesignRouteOptions): vo
     async (c) => {
       const { designCode, file } = c.req.valid('form');
       const bytes = new Uint8Array(await file.arrayBuffer());
-      const result = attachModel(library, { designCode, bytes }, now(), options.isImporting);
+      const result = attachModel(library, { designCode, bytes }, now(), (designId) =>
+        options.modelImports.isImporting(designId),
+      );
       return result.ok ? c.json(result) : answerFailure(c, result);
     },
   );

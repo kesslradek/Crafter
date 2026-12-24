@@ -33,12 +33,48 @@ export const apiFailureReasons = [
   'not-a-freecad-model',
   /** An import of this design is running; the command must wait for it (409). */
   'import-running',
-  /** The bridge's `import` job failed (502). `bridgeReason` is the bridge's own reason. */
+  /** The design has no model file to import (409). */
+  'no-model',
+  /**
+   * The bridge's `import` job failed. `bridgeReason` is the bridge's own reason: 422 when the
+   * model is at fault (unreadable, one ID on several objects, changed while read), 502 otherwise.
+   */
   'import-failed',
+  /**
+   * `importModel`: a `Params` cell holds a value Crafter has no column for, a unit other than
+   * millimetres, degrees or none, or text (422). `parameterName` names it; nothing is imported.
+   */
+  'unsupported-parameter',
   /** A bug in the server (500). */
   'internal',
 ] as const;
 export type ApiFailureReason = (typeof apiFailureReasons)[number];
+
+/**
+ * Every way the bridge's `import` can fail (`ImportFailure` in `@crafter/bridge`, whose README
+ * says when each happens). A copy, because this package imports no other workspace; the server
+ * assigns the bridge's reason to this type, so a reason added there fails to compile until it is
+ * added here.
+ */
+export const bridgeImportFailureReasons = [
+  'freecad-not-found',
+  'timeout',
+  'no-result-file',
+  'invalid-result',
+  'version-mismatch',
+  'script-error',
+  'unexpected-exit',
+  'model-not-found',
+  'model-unreadable',
+  'duplicate-ids',
+  'model-changed',
+  'invalid-input',
+] as const;
+export type BridgeImportFailureReason = (typeof bridgeImportFailureReasons)[number];
+
+/** One `CrafterId` carried by several objects (guidelines 7.4): the import stops. */
+export const duplicateIdSchema = z.object({ crafterId: z.string(), objectNames: z.array(z.string()) });
+export type DuplicateId = z.infer<typeof duplicateIdSchema>;
 
 export const apiFailureSchema = z.object({
   ok: z.literal(false),
@@ -46,7 +82,12 @@ export const apiFailureSchema = z.object({
   /** For a person: what happened and what to do next. */
   message: z.string(),
   issues: z.array(z.string()).optional(),
-  bridgeReason: z.string().optional(),
+  /** With `import-failed`: the bridge's own reason. */
+  bridgeReason: z.enum(bridgeImportFailureReasons).optional(),
+  /** With `bridgeReason: 'duplicate-ids'`: every duplicated ID with every object that carries it. */
+  duplicates: z.array(duplicateIdSchema).optional(),
+  /** With `unsupported-parameter`: the alias of the cell. */
+  parameterName: z.string().optional(),
 });
 export type ApiFailure = z.infer<typeof apiFailureSchema>;
 
@@ -161,11 +202,25 @@ export const designListSchema = z.object({
 export type DesignList = z.infer<typeof designListSchema>;
 
 /** `GET /api/designs/:code`, and the answer to `createDesign`. */
+/** A value of the `Params` sheet with its unit, as `parameter` stores it: millimetres, degrees or none. */
+export const parameterValueSchema = z.object({
+  value: z.number(),
+  unit: z.enum(['mm', 'deg']).nullable(),
+});
+export type ParameterValue = z.infer<typeof parameterValueSchema>;
+
+export const parameterSchema = parameterValueSchema.extend({
+  name: z.string(),
+  comment: z.string().nullable(),
+});
+
 export const designDetailSchema = z.object({
   ok: z.literal(true),
   design: designSummarySchema.extend({ roomConditions: z.string().nullable() }),
   /** The draft revision, or null when the design has none. */
   draft: revisionSummarySchema.nullable(),
+  /** The draft's parameter cache, from its last import, by name. */
+  parameters: z.array(parameterSchema),
   model: z.object({
     state: modelStateSchema,
     /** SHA-256 of the model file as it is now; null when there is none. */
@@ -189,3 +244,33 @@ export const attachModelResponseSchema = z.object({
   replacedModelPath: z.string().nullable(),
 });
 export type AttachModelResponse = z.infer<typeof attachModelResponseSchema>;
+
+// ---------------------------------------------------------------------------
+// Import (roadmap V1.2, FR-61)
+// ---------------------------------------------------------------------------
+
+/** `POST /api/commands/importModel`: run the bridge's `import` on the design's model. */
+export const importModelRequestSchema = z.object({ designCode: designCodeSchema });
+export type ImportModelRequest = z.infer<typeof importModelRequestSchema>;
+
+/** A parameter that differs from the last import: added (no `before`), removed (no `after`) or changed. */
+export const parameterChangeSchema = z.object({
+  name: z.string(),
+  before: parameterValueSchema.nullable(),
+  after: parameterValueSchema.nullable(),
+});
+export type ParameterChange = z.infer<typeof parameterChangeSchema>;
+
+export const importModelResponseSchema = z.object({
+  ok: z.literal(true),
+  designCode: designCodeSchema,
+  modelSha256: z.string(),
+  /** `26.3.0`. */
+  freecadVersion: z.string(),
+  /** True when the model is byte for byte the one imported before: nothing in the plan changed. */
+  isModelUnchanged: z.boolean(),
+  partCount: z.number().int(),
+  unlinkedSolidCount: z.number().int(),
+  parameterChanges: z.array(parameterChangeSchema),
+});
+export type ImportModelResponse = z.infer<typeof importModelResponseSchema>;

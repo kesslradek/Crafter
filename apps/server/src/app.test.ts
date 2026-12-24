@@ -19,6 +19,7 @@ import {
   fixtureModelPaths,
   type ImportModel,
 } from './fixture-import.ts';
+import { createModelImports } from './model-import.ts';
 import { createTempLibrary, type TempLibrary } from './temp-library.ts';
 
 const skipFreecad = process.env['CRAFTER_SKIP_FREECAD'] === '1';
@@ -39,7 +40,11 @@ function appWith(importModel: ImportModel | null) {
     importModel === null
       ? null
       : createFixtureImports({ libraryFolder: temp.library.folderPath, importModel });
-  return { temp, app: createApp({ library: temp.library, freecadMajorMinor: '26.3', devFixtures }) };
+  const modelImports = createModelImports({ library: temp.library, importModel: neverCalled });
+  return {
+    temp,
+    app: createApp({ library: temp.library, freecadMajorMinor: '26.3', devFixtures, modelImports }),
+  };
 }
 
 const neverCalled: ImportModel = () => Promise.reject(new Error('import must not run in this test'));

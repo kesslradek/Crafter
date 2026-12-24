@@ -15,6 +15,7 @@ import { z } from 'zod';
 import { defaultMaxUploadBytes, registerDesignRoutes } from './design-routes.ts';
 import type { FixtureImports } from './fixture-import.ts';
 import { fail, validInput } from './http.ts';
+import type { ModelImports } from './model-import.ts';
 
 export interface AppOptions {
   readonly library: Library;
@@ -22,6 +23,8 @@ export interface AppOptions {
   readonly freecadMajorMinor: string;
   /** The development routes, or null to leave them out. They use their own temporary library. */
   readonly devFixtures: FixtureImports | null;
+  /** The import queue of this library (`createModelImports`). */
+  readonly modelImports: ModelImports;
   /** The server's clock. Default: the system clock. */
   readonly now?: () => Date;
   /** The largest model upload accepted, in bytes. */
@@ -81,7 +84,7 @@ export function createApp(options: AppOptions): Hono {
     library: options.library,
     now,
     maxUploadBytes: options.maxUploadBytes ?? defaultMaxUploadBytes,
-    isImporting: () => false,
+    modelImports: options.modelImports,
   });
 
   app.notFound((c) =>

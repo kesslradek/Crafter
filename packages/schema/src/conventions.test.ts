@@ -54,6 +54,21 @@ const conventionViolations = (sqlite: SqliteConnection): string[] => {
   const plan = new Set<string>(planTables);
   const unfrozen = new Set(unfrozenRevisionTables);
 
+  // A subtype of plan_object, at any depth: its id is a foreign key to plan_object, or to
+  // another such subtype (part_geometry's id is its part's id).
+  const subtypes = new Set<string>(['plan_object']);
+  for (let grew = true; grew;) {
+    grew = false;
+    for (const table of tableNames(sqlite)) {
+      if (subtypes.has(table)) continue;
+      const keys = sqlite.pragma(`foreign_key_list("${table}")`) as ForeignKeyInfo[];
+      if (keys.some((fk) => fk.from === 'id' && subtypes.has(fk.table))) {
+        subtypes.add(table);
+        grew = true;
+      }
+    }
+  }
+
   for (const table of tableNames(sqlite)) {
     const columns = sqlite.pragma(`table_info("${table}")`) as ColumnInfo[];
     const foreignKeys = sqlite.pragma(`foreign_key_list("${table}")`) as ForeignKeyInfo[];
@@ -101,7 +116,7 @@ const conventionViolations = (sqlite: SqliteConnection): string[] => {
 
     const pointsAtRevision =
       columns.some((column) => column.name === 'revision_id') ||
-      foreignKeys.some((fk) => fk.from === 'id' && fk.table === 'plan_object');
+      (table !== 'plan_object' && subtypes.has(table));
     if (pointsAtRevision && !plan.has(table) && !unfrozen.has(table)) {
       problems.push(
         `${table}: belongs to a revision but is in neither planTables nor unfrozenRevisionTables`,
@@ -136,6 +151,7 @@ describe('database conventions (guidelines section 5.3)', () => {
       'material',
       'parameter',
       'part',
+      'part_geometry',
       'plan_object',
       'revision',
       'trade',
@@ -205,6 +221,11 @@ describe('database conventions (guidelines section 5.3)', () => {
       'plan table without triggers',
       'CREATE TABLE joint (id text PRIMARY KEY REFERENCES plan_object (id))',
       'joint: belongs to a revision but is in neither planTables nor unfrozenRevisionTables',
+    ],
+    [
+      'subtype of a subtype without triggers',
+      'CREATE TABLE part_finish (id text PRIMARY KEY REFERENCES part (id))',
+      'part_finish: belongs to a revision but is in neither planTables nor unfrozenRevisionTables',
     ],
   ];
 

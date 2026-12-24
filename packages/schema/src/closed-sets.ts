@@ -46,7 +46,7 @@ export const codePrefixSchema = z.enum(codePrefixes);
  * triggers; the conventions test fails if one is missing or if a table that
  * points at a revision or a plan object is in neither list below.
  */
-export const planTables = ['plan_object', 'part', 'parameter'] as const;
+export const planTables = ['plan_object', 'part', 'parameter', 'part_geometry'] as const;
 export type PlanTable = (typeof planTables)[number];
 
 /**

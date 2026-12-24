@@ -21,6 +21,7 @@ import {
   type CrafterWriter,
   type Library,
 } from '@crafter/schema';
+import { parameterValueOf } from './parameter-values.ts';
 import type {
   ApiFailure,
   AttachModelResponse,
@@ -172,10 +173,21 @@ export function readDesign(library: Library, code: string): DesignDetail | Failu
     .where(and(eq(revision.designId, row.id), eq(revision.status, 'draft')))
     .get();
   const fileSha256 = sha256OfFile(designPaths(library.folderPath, row.folderPath).model);
+  const parameters =
+    draft === undefined
+      ? []
+      : library.db
+          .select()
+          .from(parameter)
+          .where(eq(parameter.revisionId, draft.id))
+          .orderBy(asc(parameter.name))
+          .all()
+          .map((cell) => ({ name: cell.name, comment: cell.comment, ...parameterValueOf(cell) }));
   return {
     ok: true,
     design: { ...designSummary(library, row), roomConditions: row.roomConditions },
     draft: draft === undefined ? null : revisionSummary(draft),
+    parameters,
     model: { state: modelStateOf(fileSha256, draft ?? latestRevision(library.db, row.id)), fileSha256 },
   };
 }

@@ -8,6 +8,7 @@ import path from 'node:path';
 import type { Library } from '@crafter/schema';
 import { createApp, type AppOptions } from './app.ts';
 import { fixtureModelPaths } from './fixture-import.ts';
+import { createModelImports, type ImportModel, type ModelImports } from './model-import.ts';
 import { startLibrary } from './start-library.ts';
 
 /** A new, empty temporary folder, removed by `removeTempFolders`. */
@@ -39,22 +40,37 @@ export function manualClock(start = '2026-12-24T15:00:00.000Z') {
 export interface RunningApp {
   readonly app: ReturnType<typeof createApp>;
   readonly library: Library;
+  readonly modelImports: ModelImports;
   /** Closes the database, as stopping the server does. The folder stays. */
   close(): void;
 }
 
+/** An `importModel` for tests that must not run FreeCAD. */
+export const importMustNotRun: ImportModel = () =>
+  Promise.reject(new Error('import must not run in this test'));
+
+export interface StartAppOptions extends Partial<Omit<AppOptions, 'library' | 'modelImports'>> {
+  readonly importModel?: ImportModel;
+}
+
 /** Starts the app on a library folder the way `main.ts` does: creating the library on first use. */
-export async function startApp(
-  libraryFolder: string,
-  options: Partial<Omit<AppOptions, 'library'>> = {},
-): Promise<RunningApp> {
+export async function startApp(libraryFolder: string, options: StartAppOptions = {}): Promise<RunningApp> {
   const started = await startLibrary(libraryFolder);
   if (!started.ok) throw new Error(started.message);
   const { library } = started;
-  const app = createApp({ freecadMajorMinor: '26.3', devFixtures: null, ...options, library });
+  const { importModel, ...appOptions } = options;
+  const modelImports = createModelImports({ library, importModel: importModel ?? importMustNotRun });
+  const app = createApp({
+    freecadMajorMinor: '26.3',
+    devFixtures: null,
+    ...appOptions,
+    library,
+    modelImports,
+  });
   return {
     app,
     library,
+    modelImports,
     close() {
       if (library.sqlite.open) library.close();
     },

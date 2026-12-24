@@ -11,6 +11,7 @@ import { serve } from '@hono/node-server';
 import { createApp } from './app.ts';
 import { readConfig } from './config.ts';
 import { createFixtureImports } from './fixture-import.ts';
+import { createModelImports } from './model-import.ts';
 import { resolveLibraryLocation } from './library-location.ts';
 import { startNightlyBackups, type NightlyBackups } from './nightly-backup.ts';
 import { readLibrarySettings, startLibrary } from './start-library.ts';
@@ -84,7 +85,8 @@ const devFixtures = config.devRoutes
 
 const backups: NightlyBackups | null = location.kind === 'folder' ? startNightlyBackups({ library }) : null;
 
-const app = createApp({ library, freecadMajorMinor: expectedMajorMinor, devFixtures });
+const modelImports = createModelImports({ library, importModel: (input) => bridge.importModel(input) });
+const app = createApp({ library, freecadMajorMinor: expectedMajorMinor, devFixtures, modelImports });
 
 const server = serve({ fetch: app.fetch, hostname: config.hostname, port: config.port }, (info) => {
   console.log(
@@ -111,6 +113,7 @@ async function stop(signal: NodeJS.Signals): Promise<void> {
   stopping = true;
   console.log(`${signal}: stopping; waiting for any FreeCAD job and backup to end`);
   server.close();
+  await modelImports.settle();
   await devFixtures?.settle();
   await backups?.stop();
   closeLibrary();

@@ -24,7 +24,9 @@ export const statusOfReason: Readonly<Record<ApiFailureReason, ContentfulStatusC
   'revision-not-draft': 409,
   'not-a-freecad-model': 422,
   'import-running': 409,
+  'no-model': 409,
   'import-failed': 502,
+  'unsupported-parameter': 422,
   internal: 500,
 };
 
