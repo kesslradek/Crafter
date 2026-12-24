@@ -1,0 +1,464 @@
+{
+ "file": "hex_pendant_test.FCStd",
+ "freecad": "1.1.3",
+ "units": "mm",
+ "note": "size_mm is the axis-aligned bounding box in the assembly, not the cutting size. Segment blank: 473.4 x 60 x 45.",
+ "parameters": {
+  "ring_af": "700.0 mm",
+  "sec_w": "60.0 mm",
+  "sec_h": "45.0 mm",
+  "drop": "600.0 mm",
+  "seg_len": "473.42722073549317 mm",
+  "led_len": "2068.06866423724 mm"
+ },
+ "parts": [
+  {
+   "id": "P-001",
+   "object": "Segment1",
+   "label": "Ring segment 1",
+   "layer": "wood",
+   "material": "Oak, European",
+   "kind": "part",
+   "note": "Finger joints at both ends, 5 fingers. LED groove on the inner face. Cable entry hole from the top.",
+   "size_mm": [
+    473.4,
+    60.0,
+    45.0
+   ],
+   "volume_mm3": 939360,
+   "faces": 31
+  },
+  {
+   "id": "P-002",
+   "object": "Segment2",
+   "label": "Ring segment 2",
+   "layer": "wood",
+   "material": "Oak, European",
+   "kind": "part",
+   "note": "Finger joints at both ends, 5 fingers. LED groove on the inner face.",
+   "size_mm": [
+    271.4,
+    410.0,
+    45.0
+   ],
+   "volume_mm3": 939753,
+   "faces": 30
+  },
+  {
+   "id": "P-003",
+   "object": "Segment3",
+   "label": "Ring segment 3",
+   "layer": "wood",
+   "material": "Oak, European",
+   "kind": "part",
+   "note": "Finger joints at both ends, 5 fingers. LED groove on the inner face.",
+   "size_mm": [
+    271.4,
+    410.0,
+    45.0
+   ],
+   "volume_mm3": 939753,
+   "faces": 30
+  },
+  {
+   "id": "P-004",
+   "object": "Segment4",
+   "label": "Ring segment 4",
+   "layer": "wood",
+   "material": "Oak, European",
+   "kind": "part",
+   "note": "Finger joints at both ends, 5 fingers. LED groove on the inner face.",
+   "size_mm": [
+    473.4,
+    60.0,
+    45.0
+   ],
+   "volume_mm3": 939753,
+   "faces": 30
+  },
+  {
+   "id": "P-005",
+   "object": "Segment5",
+   "label": "Ring segment 5",
+   "layer": "wood",
+   "material": "Oak, European",
+   "kind": "part",
+   "note": "Finger joints at both ends, 5 fingers. LED groove on the inner face.",
+   "size_mm": [
+    271.4,
+    410.0,
+    45.0
+   ],
+   "volume_mm3": 939753,
+   "faces": 30
+  },
+  {
+   "id": "P-006",
+   "object": "Segment6",
+   "label": "Ring segment 6",
+   "layer": "wood",
+   "material": "Oak, European",
+   "kind": "part",
+   "note": "Finger joints at both ends, 5 fingers. LED groove on the inner face.",
+   "size_mm": [
+    271.4,
+    410.0,
+    45.0
+   ],
+   "volume_mm3": 939753,
+   "faces": 30
+  },
+  {
+   "id": "P-007",
+   "object": "Canopy",
+   "label": "Canopy",
+   "layer": "wood",
+   "material": "Oak, European",
+   "kind": "part",
+   "note": "Pocket on the ceiling side holds the driver.",
+   "size_mm": [
+    230.9,
+    200.0,
+    30.0
+   ],
+   "volume_mm3": 870270,
+   "faces": 13
+  },
+  {
+   "id": "P-008",
+   "object": "Profile1",
+   "label": "LED profile 1",
+   "layer": "electrical",
+   "material": "Aluminium, anodised",
+   "kind": "part",
+   "note": "U-channel, mitred both ends, open towards the centre.",
+   "size_mm": [
+    346.4,
+    7.0,
+    16.0
+   ],
+   "volume_mm3": 13928,
+   "faces": 10
+  },
+  {
+   "id": "P-009",
+   "object": "Profile2",
+   "label": "LED profile 2",
+   "layer": "electrical",
+   "material": "Aluminium, anodised",
+   "kind": "part",
+   "note": "U-channel, mitred both ends, open towards the centre.",
+   "size_mm": [
+    177.2,
+    300.0,
+    16.0
+   ],
+   "volume_mm3": 13928,
+   "faces": 10
+  },
+  {
+   "id": "P-010",
+   "object": "Profile3",
+   "label": "LED profile 3",
+   "layer": "electrical",
+   "material": "Aluminium, anodised",
+   "kind": "part",
+   "note": "U-channel, mitred both ends, open towards the centre.",
+   "size_mm": [
+    177.2,
+    300.0,
+    16.0
+   ],
+   "volume_mm3": 13928,
+   "faces": 10
+  },
+  {
+   "id": "P-011",
+   "object": "Profile4",
+   "label": "LED profile 4",
+   "layer": "electrical",
+   "material": "Aluminium, anodised",
+   "kind": "part",
+   "note": "U-channel, mitred both ends, open towards the centre.",
+   "size_mm": [
+    346.4,
+    7.0,
+    16.0
+   ],
+   "volume_mm3": 13928,
+   "faces": 10
+  },
+  {
+   "id": "P-012",
+   "object": "Profile5",
+   "label": "LED profile 5",
+   "layer": "electrical",
+   "material": "Aluminium, anodised",
+   "kind": "part",
+   "note": "U-channel, mitred both ends, open towards the centre.",
+   "size_mm": [
+    177.2,
+    300.0,
+    16.0
+   ],
+   "volume_mm3": 13928,
+   "faces": 10
+  },
+  {
+   "id": "P-013",
+   "object": "Profile6",
+   "label": "LED profile 6",
+   "layer": "electrical",
+   "material": "Aluminium, anodised",
+   "kind": "part",
+   "note": "U-channel, mitred both ends, open towards the centre.",
+   "size_mm": [
+    177.2,
+    300.0,
+    16.0
+   ],
+   "volume_mm3": 13928,
+   "faces": 10
+  },
+  {
+   "id": "P-014",
+   "object": "Diffuser1",
+   "label": "Diffuser 1",
+   "layer": "electrical",
+   "material": "Opal polycarbonate",
+   "kind": "part",
+   "note": "Clips into the profile.",
+   "size_mm": [
+    340.1,
+    1.5,
+    13.0
+   ],
+   "volume_mm3": 6614,
+   "faces": 6
+  },
+  {
+   "id": "P-015",
+   "object": "Diffuser2",
+   "label": "Diffuser 2",
+   "layer": "electrical",
+   "material": "Opal polycarbonate",
+   "kind": "part",
+   "note": "Clips into the profile.",
+   "size_mm": [
+    170.9,
+    294.5,
+    13.0
+   ],
+   "volume_mm3": 6614,
+   "faces": 6
+  },
+  {
+   "id": "P-016",
+   "object": "Diffuser3",
+   "label": "Diffuser 3",
+   "layer": "electrical",
+   "material": "Opal polycarbonate",
+   "kind": "part",
+   "note": "Clips into the profile.",
+   "size_mm": [
+    170.9,
+    294.5,
+    13.0
+   ],
+   "volume_mm3": 6614,
+   "faces": 6
+  },
+  {
+   "id": "P-017",
+   "object": "Diffuser4",
+   "label": "Diffuser 4",
+   "layer": "electrical",
+   "material": "Opal polycarbonate",
+   "kind": "part",
+   "note": "Clips into the profile.",
+   "size_mm": [
+    340.1,
+    1.5,
+    13.0
+   ],
+   "volume_mm3": 6614,
+   "faces": 6
+  },
+  {
+   "id": "P-018",
+   "object": "Diffuser5",
+   "label": "Diffuser 5",
+   "layer": "electrical",
+   "material": "Opal polycarbonate",
+   "kind": "part",
+   "note": "Clips into the profile.",
+   "size_mm": [
+    170.9,
+    294.5,
+    13.0
+   ],
+   "volume_mm3": 6614,
+   "faces": 6
+  },
+  {
+   "id": "P-019",
+   "object": "Diffuser6",
+   "label": "Diffuser 6",
+   "layer": "electrical",
+   "material": "Opal polycarbonate",
+   "kind": "part",
+   "note": "Clips into the profile.",
+   "size_mm": [
+    170.9,
+    294.5,
+    13.0
+   ],
+   "volume_mm3": 6614,
+   "faces": 6
+  },
+  {
+   "id": "P-020",
+   "object": "LEDStrip",
+   "label": "LED strip",
+   "layer": "electrical",
+   "material": "24 V LED strip, 2700 K",
+   "kind": "part",
+   "note": "One continuous length around all six profiles. Length is in Parameters, led_len.",
+   "size_mm": [
+    689.4,
+    597.0,
+    10.0
+   ],
+   "volume_mm3": 30943,
+   "faces": 14
+  },
+  {
+   "id": "P-021",
+   "object": "Driver",
+   "label": "Driver (placeholder)",
+   "layer": "electrical",
+   "material": "24 V constant-voltage driver",
+   "kind": "placeholder",
+   "note": "Reserved space. Exact model open: to be chosen by the electrician.",
+   "size_mm": [
+    150.0,
+    40.0,
+    20.0
+   ],
+   "volume_mm3": 120000,
+   "faces": 6
+  },
+  {
+   "id": "P-025",
+   "object": "Gripper1",
+   "label": "Cable gripper 1",
+   "layer": "base",
+   "material": "Brass",
+   "kind": "part",
+   "note": "Screws into the top of segment 1.",
+   "size_mm": [
+    10.0,
+    10.0,
+    14.0
+   ],
+   "volume_mm3": 1100,
+   "faces": 3
+  },
+  {
+   "id": "P-022",
+   "object": "Cable1",
+   "label": "Suspension cable 1",
+   "layer": "base",
+   "material": "Stainless steel wire rope",
+   "kind": "part",
+   "note": "Cut over length and trim on site.",
+   "size_mm": [
+    1.5,
+    251.4,
+    585.1
+   ],
+   "volume_mm3": 1123,
+   "faces": 3
+  },
+  {
+   "id": "P-026",
+   "object": "Gripper2",
+   "label": "Cable gripper 2",
+   "layer": "base",
+   "material": "Brass",
+   "kind": "part",
+   "note": "Screws into the top of segment 3.",
+   "size_mm": [
+    10.0,
+    10.0,
+    14.0
+   ],
+   "volume_mm3": 1100,
+   "faces": 3
+  },
+  {
+   "id": "P-023",
+   "object": "Cable2",
+   "label": "Suspension cable 2",
+   "layer": "base",
+   "material": "Stainless steel wire rope",
+   "kind": "part",
+   "note": "Cut over length and trim on site.",
+   "size_mm": [
+    217.9,
+    126.5,
+    585.1
+   ],
+   "volume_mm3": 1123,
+   "faces": 3
+  },
+  {
+   "id": "P-027",
+   "object": "Gripper3",
+   "label": "Cable gripper 3",
+   "layer": "base",
+   "material": "Brass",
+   "kind": "part",
+   "note": "Screws into the top of segment 5.",
+   "size_mm": [
+    10.0,
+    10.0,
+    14.0
+   ],
+   "volume_mm3": 1100,
+   "faces": 3
+  },
+  {
+   "id": "P-024",
+   "object": "Cable3",
+   "label": "Suspension cable 3",
+   "layer": "base",
+   "material": "Stainless steel wire rope",
+   "kind": "part",
+   "note": "Cut over length and trim on site.",
+   "size_mm": [
+    217.9,
+    126.5,
+    585.1
+   ],
+   "volume_mm3": 1123,
+   "faces": 3
+  },
+  {
+   "id": "P-028",
+   "object": "FeedCable",
+   "label": "Feed cable",
+   "layer": "electrical",
+   "material": "2-core cable, 24 V side",
+   "kind": "part",
+   "note": "Runs from the driver to the entry hole in segment 1.",
+   "size_mm": [
+    4.0,
+    255.7,
+    597.6
+   ],
+   "volume_mm3": 8132,
+   "faces": 3
+  }
+ ]
+}

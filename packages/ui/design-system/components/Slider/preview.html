@@ -1,0 +1,21 @@
+<!-- @dsCard group="Inputs" height=112 subtitle="A value you judge by eye" -->
+<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><title>Slider — preview</title>
+</head>
+<body>
+<div class="cr-stage cr-stage-top">
+  <div class="cr-slider-field">
+    <div class="cr-slider-head"><label for="sl-explode">Explode distance</label><output data-slider-value="sl-explode">40 %</output></div>
+    <input class="cr-slider" id="sl-explode" type="range" min="0" max="100" value="40" data-unit=" %">
+  </div>
+  <div class="cr-slider-field">
+    <div class="cr-slider-head"><label for="sl-dim">Dimming of other layers</label><output data-slider-value="sl-dim">70 %</output></div>
+    <input class="cr-slider" id="sl-dim" type="range" min="0" max="100" step="10" value="70" data-unit=" %">
+  </div>
+</div>
+<script>
+  window.Crafter.mount();
+</script>
+</body>
+</html>

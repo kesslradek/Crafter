@@ -1,0 +1,20 @@
+node_modules/
+dist/
+build/
+coverage/
+playwright-report/
+test-results/
+.env
+.env.*
+.DS_Store
+*.log
+# FreeCAD backup and recovery files
+*.FCBak
+*.FCStd1
+# never commit a real library
+crafter-library/
+**/derived/
+
+# Python bytecode written when FreeCAD runs the fixture and bridge scripts
+__pycache__/
+*.pyc

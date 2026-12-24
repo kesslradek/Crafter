@@ -1,0 +1,37 @@
+# Development machine
+
+Last checked on 24 December 2026. One machine: the owner's Mac, Apple silicon, macOS 26.7.3.
+
+This is the home for what is installed and where. Which library versions the code uses is decided by the lockfile once it exists, and until then by `roadmap/V0.md` section 2.3.
+
+## Tools
+
+| Tool | Version | Where | Needed for |
+| --- | --- | --- | --- |
+| FreeCAD | 26.3.0 | `/Applications/FreeCAD.app` | The bridge and the fixture checks. This is the supported version (guidelines section 3) |
+| `freecadcmd` | 26.3.0 | `/Applications/FreeCAD.app/Contents/Resources/bin/freecadcmd` | Not on the PATH; always called by its full path |
+| FreeCAD's Python | 3.13.18 | Inside the app bundle | Bridge scripts must run on 3.13 |
+| Node.js | 26.15.1, Active LTS | Through `fnm`, in `bash` and `zsh` | Everything in TypeScript. `.nvmrc` says `26` |
+| pnpm | 12.30.1 | Homebrew | The workspace |
+| Git | 2.39.5 (Apple) | `/usr/bin/git` | Works as is. Homebrew has a newer one |
+| GitHub CLI | 2.103.3 | Homebrew | Optional |
+| Command Line Tools | clang 16.0.0 | `/Library/Developer/CommandLineTools` | Only if a native module ships no prebuilt binary. `better-sqlite3` 13.2.0 and `sharp` 0.35.6 both ship one for this machine |
+| Playwright Chromium | Not installed | | From roadmap task P0.8: `pnpm exec playwright install chromium` |
+| Docker Desktop | Installed | | Not used by Crafter (guidelines section 1) |
+
+## Things to know
+
+- **Two Node installations.** `fnm` provides Node 26. An older Node 22 sits in `/usr/local/bin` and is what a shell gets if `fnm` is not initialised in it. If `node -v` does not say 26, that is why.
+- **FreeCAD settings.** Running `freecadcmd` reads and may write the owner's FreeCAD settings. To keep a run from touching them, point `FREECAD_USER_HOME` at an empty folder, as the fixture command in `CLAUDE.md` does. Whether the bridge always does this is decided in roadmap task P0.2.
+- **Python bytecode.** FreeCAD writes `__pycache__/` beside any script it runs. The folder is ignored by git.
+- **No virtual display.** Scripts that need FreeCAD's interface open a real window on macOS; there is no `xvfb`.
+
+## Checking the machine
+
+```
+node -v          # v26.x
+pnpm -v          # 12.x
+/Applications/FreeCAD.app/Contents/Resources/bin/freecadcmd --version   # FreeCAD 26.3.x
+```
+
+Then the fixture check in `CLAUDE.md`.

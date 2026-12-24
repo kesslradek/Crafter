@@ -1,0 +1,22 @@
+<!-- @dsCard group="Inputs" height=88 subtitle="Switch between views of the same thing" -->
+<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><title>SegmentedControl — preview</title>
+</head>
+<body>
+<div class="cr-stage">
+  <div class="cr-seg" role="radiogroup" aria-label="Model view">
+    <label><input type="radio" name="view" checked><span>Assembled</span></label>
+    <label><input type="radio" name="view"><span>Exploded</span></label>
+    <label><input type="radio" name="view"><span>Section</span></label>
+  </div>
+  <div class="cr-seg" role="radiogroup" aria-label="Show">
+    <label><input type="radio" name="show" checked><span><i class="cr-icon" data-icon="part" aria-hidden="true"></i>Parts</span></label>
+    <label><input type="radio" name="show"><span><i class="cr-icon" data-icon="drawing" aria-hidden="true"></i>Drawings</span></label>
+  </div>
+</div>
+<script>
+  window.Crafter.mount();
+</script>
+</body>
+</html>

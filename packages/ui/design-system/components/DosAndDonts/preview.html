@@ -1,0 +1,51 @@
+<!-- @dsCard group="Guidelines" height=660 subtitle="Six rules, each shown right and wrong" -->
+<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><title>Dos and don'ts — preview</title>
+<style>
+  .dd-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(360px, 1fr)); gap: var(--space-5) var(--space-6); padding: var(--space-5); }
+  .dd-pair h3 { margin: 0 0 var(--space-2); font-size: 13px; line-height: 18px; font-weight: 600; }
+  .dd-cols { display: grid; grid-template-columns: 1fr 1fr; gap: var(--space-3); }
+  .dd { margin: 0; display: flex; flex-direction: column; border-radius: var(--radius-lg); background: var(--surface-raised); box-shadow: inset 0 0 0 1px var(--line); overflow: hidden; }
+  .dd-ex { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: var(--space-2); min-height: 76px; padding: var(--space-3); }
+  .dd figcaption { display: flex; gap: var(--space-2); align-items: flex-start; padding: var(--space-2) var(--space-3) var(--space-3); border-top: 1px solid var(--line); font-size: 12px; line-height: 16px; color: var(--ink); }
+  .dd figcaption .cr-icon { width: 16px; height: 16px; }
+  .dd.do figcaption .cr-icon { color: var(--good); }
+  .dd.dont figcaption .cr-icon { color: var(--danger); }
+  .x-copper { display: inline-flex; align-items: center; height: 28px; padding: 0 var(--space-3); border-radius: var(--radius-full); background: var(--accent); color: var(--ink-inverse); font-size: 13px; font-weight: 500; }
+  .x-dot { width: 12px; height: 12px; border-radius: 50%; display: inline-block; }
+  .x-dimok { font-family: var(--font-mono); font-weight: 500; font-size: 15px; }
+  .x-dimbad { font-size: 15px; }
+  .cr-input.x-weak { border-color: var(--line); }
+</style>
+</head>
+<body>
+<div class="dd-grid"><section class="dd-pair"><h3>Copper marks, ink speaks</h3><div class="dd-cols">
+  <figure class="dd do"><div class="dd-ex"><button class="cr-chip" aria-pressed="true"><i class="cr-icon" data-icon="check" aria-hidden="true"></i>Oak plank 1</button></div><figcaption><i class="cr-icon" data-icon="status-resolved" aria-hidden="true"></i><span><b>Do.</b> Selected is an accent-soft ground with ink text.</span></figcaption></figure>
+  <figure class="dd dont"><div class="dd-ex"><span class="x-copper">Oak plank 1</span></div><figcaption><i class="cr-icon" data-icon="status-fail" aria-hidden="true"></i><span><b>Don't.</b> Text on a copper fill is 3.3:1 and hard to read.</span></figcaption></figure>
+</div></section>
+<section class="dd-pair"><h3>A state is an icon and a word</h3><div class="dd-cols">
+  <figure class="dd do"><div class="dd-ex"><span class="cr-badge cr-badge-good"><i class="cr-icon" data-icon="status-resolved" aria-hidden="true"></i>Resolved</span> <span class="cr-badge cr-badge-danger"><i class="cr-icon" data-icon="status-fail" aria-hidden="true"></i>Failed</span></div><figcaption><i class="cr-icon" data-icon="status-resolved" aria-hidden="true"></i><span><b>Do.</b> Shape and word first; colour confirms.</span></figcaption></figure>
+  <figure class="dd dont"><div class="dd-ex"><span class="x-dot" style="background:var(--good)"></span> <span class="x-dot" style="background:var(--danger)"></span></div><figcaption><i class="cr-icon" data-icon="status-fail" aria-hidden="true"></i><span><b>Don't.</b> Olive and brick dots look alike to many people.</span></figcaption></figure>
+</div></section>
+<section class="dd-pair"><h3>Dimensions are exact</h3><div class="dd-cols">
+  <figure class="dd do"><div class="dd-ex"><span class="x-dimok">1400 × 140 × 22 mm</span></div><figcaption><i class="cr-icon" data-icon="status-resolved" aria-hidden="true"></i><span><b>Do.</b> Mono figures, the × sign, a space, the unit.</span></figcaption></figure>
+  <figure class="dd dont"><div class="dd-ex"><span class="x-dimbad">approx. 1400x140x22</span></div><figcaption><i class="cr-icon" data-icon="status-fail" aria-hidden="true"></i><span><b>Don't.</b> No unit, a letter x, and a vague word.</span></figcaption></figure>
+</div></section>
+<section class="dd-pair"><h3>One primary action</h3><div class="dd-cols">
+  <figure class="dd do"><div class="dd-ex"><button class="cr-btn cr-btn-primary">Release plan</button> <button class="cr-btn cr-btn-quiet">Cancel</button></div><figcaption><i class="cr-icon" data-icon="status-resolved" aria-hidden="true"></i><span><b>Do.</b> One espresso button says what the view is for.</span></figcaption></figure>
+  <figure class="dd dont"><div class="dd-ex"><button class="cr-btn cr-btn-primary">Release plan</button> <button class="cr-btn cr-btn-primary">Export pack</button></div><figcaption><i class="cr-icon" data-icon="status-fail" aria-hidden="true"></i><span><b>Don't.</b> Two primaries leave the eye nowhere to land.</span></figcaption></figure>
+</div></section>
+<section class="dd-pair"><h3>Controls have a real edge</h3><div class="dd-cols">
+  <figure class="dd do"><div class="dd-ex"><input class="cr-input" value="Oak, European" style="width:170px"></div><figcaption><i class="cr-icon" data-icon="status-resolved" aria-hidden="true"></i><span><b>Do.</b> line-strong borders are 3.6:1 on paper.</span></figcaption></figure>
+  <figure class="dd dont"><div class="dd-ex"><input class="cr-input x-weak" value="Oak, European" style="width:170px"></div><figcaption><i class="cr-icon" data-icon="status-fail" aria-hidden="true"></i><span><b>Don't.</b> A sand border is 1.4:1 and vanishes in workshop light.</span></figcaption></figure>
+</div></section>
+<section class="dd-pair"><h3>A layer is a swatch, an icon and a name</h3><div class="dd-cols">
+  <figure class="dd do"><div class="dd-ex"><span class="cr-chip" style="cursor:default"><span class="cr-swatch cr-swatch-electrical"></span><i class="cr-icon" data-icon="layer-electrical" aria-hidden="true"></i>Electrical</span></div><figcaption><i class="cr-icon" data-icon="status-resolved" aria-hidden="true"></i><span><b>Do.</b> Three cues, so the layer reads in print and in grey.</span></figcaption></figure>
+  <figure class="dd dont"><div class="dd-ex"><span class="cr-swatch cr-swatch-electrical" style="width:16px;height:16px"></span> <span class="cr-swatch cr-swatch-wood" style="width:16px;height:16px"></span> <span class="cr-swatch cr-swatch-finish" style="width:16px;height:16px"></span></div><figcaption><i class="cr-icon" data-icon="status-fail" aria-hidden="true"></i><span><b>Don't.</b> Colour alone means memorising a key.</span></figcaption></figure>
+</div></section></div>
+<script>
+  window.Crafter.mount();
+</script>
+</body>
+</html>

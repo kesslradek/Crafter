@@ -1,0 +1,79 @@
+/* Crafter — generated from tokens.json. Do not edit; regenerate. */
+:root {
+  /* color */
+  --paper: #F2EDE6;
+  --paper-raised: #FBF8F3;
+  --paper-sunken: #E9E1D6;
+  --sand: #D6C7B8;
+  --taupe: #A48F78;
+  --taupe-line: #8C7863;
+  --taupe-deep: #6B5947;
+  --espresso: #4A3626;
+  --copper: #B87333;
+  --copper-deep: #8A5220;
+  --copper-soft: #F0DEC9;
+  --olive: #6B6B45;
+  --olive-soft: #E2E1CB;
+  --brick: #A13D2B;
+  --brick-soft: #F1DAD1;
+  --walnut: #7D6048;
+  --slate: #3F6C85;
+  --stone: #85827D;
+  --surface: var(--paper);
+  --surface-raised: var(--paper-raised);
+  --surface-sunken: var(--paper-sunken);
+  --ink: var(--espresso);
+  --ink-muted: var(--taupe-deep);
+  --ink-inverse: var(--paper);
+  --line: var(--sand);
+  --line-strong: var(--taupe-line);
+  --accent: var(--copper);
+  --accent-text: var(--copper-deep);
+  --accent-soft: var(--copper-soft);
+  --good: var(--olive);
+  --good-soft: var(--olive-soft);
+  --danger: var(--brick);
+  --danger-soft: var(--brick-soft);
+  --on-danger: var(--paper);
+  --focus: var(--copper-deep);
+  --layer-base: var(--espresso);
+  --layer-wood: var(--walnut);
+  --layer-electrical: var(--slate);
+  --layer-stone: var(--stone);
+  --layer-finish: var(--olive);
+  --layer-safety: var(--brick);
+  --part: var(--taupe);
+  --part-dim: var(--sand);
+  --part-selected: var(--copper);
+  --part-edge: var(--espresso);
+  /* shadow */
+  --focus-ring: 0 0 0 2px #f2ede6, 0 0 0 4px #8a5220;
+  --shadow-float: 0 6px 20px rgba(74, 54, 38, 0.18);
+  /* spacing */
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 24px;
+  --space-6: 32px;
+  --space-7: 48px;
+  /* radius */
+  --radius-sm: 2px;
+  --radius-md: 4px;
+  --radius-lg: 8px;
+  --radius-full: 999px;
+  /* size */
+  --control-sm: 28px;
+  --control-md: 36px;
+  --control-touch: 44px;
+  --icon-md: 20px;
+  --icon-stroke: 1.5px;
+  /* type */
+  --font-sans: "IBM Plex Sans", system-ui, sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, monospace;
+}
+@font-face { font-family: "IBM Plex Sans"; src: url("fonts/IBMPlexSans-Regular.woff2") format("woff2"); font-weight: 400; font-style: normal; font-display: swap; }
+@font-face { font-family: "IBM Plex Sans"; src: url("fonts/IBMPlexSans-Medium.woff2") format("woff2"); font-weight: 500; font-style: normal; font-display: swap; }
+@font-face { font-family: "IBM Plex Sans"; src: url("fonts/IBMPlexSans-SemiBold.woff2") format("woff2"); font-weight: 600; font-style: normal; font-display: swap; }
+@font-face { font-family: "IBM Plex Mono"; src: url("fonts/IBMPlexMono-Regular.woff2") format("woff2"); font-weight: 400; font-style: normal; font-display: swap; }
+@font-face { font-family: "IBM Plex Mono"; src: url("fonts/IBMPlexMono-Medium.woff2") format("woff2"); font-weight: 500; font-style: normal; font-display: swap; }

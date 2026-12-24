@@ -1,0 +1,58 @@
+# Crafter
+
+A single-user local tool for designing wooden light fittings and turning each design into a plan complete enough to build from. FreeCAD owns the 3D geometry; Crafter owns everything else about the plan.
+
+## Read before doing anything
+
+1. `docs/guidelines.md` — binding. Stack, data ownership, schema conventions, bridge contract, coding rules, definition of done.
+2. `docs/handover.md` — where the project stands, what is proven, what is not, and the next tasks.
+3. `docs/requirements.md` — what the tool must do (FR-01 to FR-61).
+4. `packages/ui/design-system/README.md` — how everything must look.
+5. `roadmap/V0.md` — the current plan, task status and open decisions.
+
+`docs/README.md` indexes every document and says when each one changes.
+
+If a request conflicts with `docs/guidelines.md`, say so and ask before deviating. If a decision in it changes, update the file in the same change.
+
+## Current state
+
+Phase 0 (V0). No application code exists yet. The repository holds documents, a design-system snapshot and two FreeCAD test fixtures. The task list and its status are in `roadmap/V0.md` section 5.
+
+## Rules that are easy to break
+
+- Only the server writes the database. Only the bridge writes a `.FCStd`, and only to stamp IDs or set parameters. Never hand-edit the contents of a `.FCStd`.
+- A part is identified only by its `CrafterId`. Never by FreeCAD object name, label or visibility.
+- Every fact has one home. Sizes come from the model and are never typed in. Derived values are computed, not stored.
+- Never parse `freecadcmd` stdout. Jobs take a JSON job file (path in `CRAFTER_JOB`) and write a JSON result file.
+- Colours, type, spacing and radius come only from design-system tokens. No literal hex values or pixel sizes in components.
+- Units are in names: `length_mm` in the database, `lengthMm` in TypeScript.
+- A merged migration is never edited. Nothing under a `revisions/` folder is ever edited.
+- Work on a branch, against `fixtures/` and a temporary library. Never against a real library folder.
+
+## Commands
+
+These do not exist yet; creating them is the first task. Once they exist, all three must pass before any change is called done:
+
+```
+pnpm lint
+pnpm typecheck
+pnpm test
+```
+
+FreeCAD fixture check (works today, needs FreeCAD 26.3.x):
+
+```
+FREECAD_USER_HOME="$(mktemp -d)" CRAFTER_FIXTURE="$PWD/fixtures/hex-pendant/hex_pendant_test.FCStd" /Applications/FreeCAD.app/Contents/Resources/bin/freecadcmd fixtures/hex-pendant/generator/verify.py
+# then read fixtures/hex-pendant/verify.log: last line must be PASS
+```
+
+`freecadcmd` is inside the FreeCAD app bundle and not on the PATH. `FREECAD_USER_HOME` keeps the run away from the owner's FreeCAD settings. Tools and versions on the machine are in `docs/environment.md`.
+
+## Working style
+
+- The owner is a solution architect. Be direct and technically precise; state trade-offs with their parameters; do not soften findings.
+- Say plainly what was tested and what was not.
+- Name the requirement a change serves (for example `FR-55`) in the commit message.
+- Ask before adding a dependency that is not in `docs/guidelines.md` section 3.
+- Subagents run on Opus 5.5 at most, at high effort at most, never on Fable (`docs/handover.md` section 10.1).
+- A change is not done until every document it makes untrue is corrected. One topic per file; no catch-all documents (`docs/handover.md` section 10.2).

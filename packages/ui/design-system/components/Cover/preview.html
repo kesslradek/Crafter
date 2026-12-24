@@ -1,0 +1,52 @@
+<!-- @dsCard height=288 -->
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Crafter</title>
+<style>
+  html, body { margin: 0; height: 100%; }
+  body { background: var(--surface); color: var(--ink); font-family: var(--font-sans); overflow: hidden; }
+  .cover { position: relative; width: 960px; height: 288px; overflow: hidden; }
+  .art { position: absolute; top: 0; left: 480px; width: 480px; height: 288px; overflow: hidden; }
+  .art svg { display: block; }
+  .slab { fill: var(--ink); }
+  .mate { fill: var(--accent); }
+  .tint { fill: var(--sand); }
+  .settled { fill: var(--olive); }
+  .blk { rx: var(--radius-md); }
+  .plus { fill: none; stroke: var(--ink); stroke-width: 1.5; stroke-linecap: round; }
+  .plus-ground { stroke: var(--line-strong); }
+  .words { position: absolute; left: var(--space-6); bottom: var(--space-6); max-width: 440px; }
+  .name { margin: 0; font-size: 104px; line-height: .9; font-weight: 600; letter-spacing: -.03em; color: var(--ink); }
+  .tag { margin: var(--space-3) 0 0 4px; font-size: 14px; line-height: 20px; color: var(--ink-muted); }
+</style>
+</head>
+<body>
+<div class="cover">
+<div class="art" aria-hidden="true">
+<svg viewBox="0 0 480 288" width="480" height="288">
+<!--
+  blocks      ink (espresso) 144 × 272 bled off the top, the largest · accent (copper) 176 × 208 · sand 128 × 96 (the tint) · olive 128 × 96, the right pair bleeding off the edge — about a third of 960 × 288
+  arrangement two slabs meeting in a finger joint, the way two boards meet: three ink fingers one space-6 wide and tall, at twice that pitch, let into the copper; a column of two satellites a space-4 gutter away; all bottoms on one line space-6 above the edge
+  pattern     plus grid, from "Exact, never approximate" and the 4px spacing scale: drafting registration marks at a space-5 pitch, in ink over the sand block and in line-strong along the ground above the joint
+  scales      sides and offsets in space-4 and space-6 multiples; gutter space-4; plus arms space-1; pitch space-5; outer corners radius-md, joint corners square
+-->
+<rect class="mate blk" x="150" y="48" width="186" height="208" rx="4"/>
+<rect class="slab blk" x="16" y="-16" width="144" height="272" rx="4"/>
+<rect class="slab" x="152" y="64" width="40" height="32"/>
+<rect class="slab" x="152" y="128" width="40" height="32"/>
+<rect class="slab" x="152" y="192" width="40" height="32"/>
+<rect class="tint blk" x="352" y="48" width="144" height="96" rx="4"/>
+<rect class="settled blk" x="352" y="160" width="144" height="96" rx="4"/>
+<path class="plus" d="M372 72h8M376 68v8"/><path class="plus" d="M396 72h8M400 68v8"/><path class="plus" d="M420 72h8M424 68v8"/><path class="plus" d="M444 72h8M448 68v8"/><path class="plus" d="M468 72h8M472 68v8"/><path class="plus" d="M372 96h8M376 92v8"/><path class="plus" d="M396 96h8M400 92v8"/><path class="plus" d="M420 96h8M424 92v8"/><path class="plus" d="M444 96h8M448 92v8"/><path class="plus" d="M468 96h8M472 92v8"/><path class="plus" d="M372 120h8M376 116v8"/><path class="plus" d="M396 120h8M400 116v8"/><path class="plus" d="M420 120h8M424 116v8"/><path class="plus" d="M444 120h8M448 116v8"/><path class="plus" d="M468 120h8M472 116v8"/>
+<path class="plus plus-ground" d="M180 24h8M184 20v8"/><path class="plus plus-ground" d="M204 24h8M208 20v8"/><path class="plus plus-ground" d="M228 24h8M232 20v8"/><path class="plus plus-ground" d="M252 24h8M256 20v8"/><path class="plus plus-ground" d="M276 24h8M280 20v8"/><path class="plus plus-ground" d="M300 24h8M304 20v8"/><path class="plus plus-ground" d="M324 24h8M328 20v8"/>
+</svg>
+</div>
+<div class="words">
+<h1 class="name">Crafter</h1>
+<p class="tag">Plans complete enough to build from.</p>
+</div>
+</div>
+</body>
+</html>

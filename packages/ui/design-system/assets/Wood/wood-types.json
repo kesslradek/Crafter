@@ -1,0 +1,389 @@
+{
+ "units": {
+  "density": "kg/m3 at about 12 % moisture content, typical",
+  "hardness": "kN, Janka side hardness, typical",
+  "bending": "1 poor to 4 very good, steam bending",
+  "outdoors": "1 indoors only to 4 excellent",
+  "durability": "EN 350 class of the heartwood against fungi, 1 very durable to 5 not durable"
+ },
+ "woods": [
+  {
+   "key": "oak",
+   "name": "Oak, European",
+   "latin": "Quercus robur, Q. petraea",
+   "czech": "dub",
+   "group": "Common",
+   "density": 680,
+   "hardness": 5.0,
+   "bending": 4,
+   "outdoors": 3,
+   "durability": "2",
+   "outnote": "Heartwood lasts outdoors without treatment.",
+   "watch": "Tannin turns black against iron and steel. Use brass or stainless fixings.",
+   "uses": [
+    "Furniture and joinery",
+    "Flooring",
+    "Barrels",
+    "Boat frames",
+    "Outdoor structures"
+   ]
+  },
+  {
+   "key": "beech",
+   "name": "Beech, European",
+   "latin": "Fagus sylvatica",
+   "czech": "buk",
+   "group": "Common",
+   "density": 710,
+   "hardness": 6.5,
+   "bending": 4,
+   "outdoors": 1,
+   "durability": "5",
+   "outnote": "Rots quickly when damp.",
+   "watch": "Shrinks and swells a lot. Keep it dry and let it settle before final sizing.",
+   "uses": [
+    "Bentwood chairs",
+    "Workbenches",
+    "Tool handles",
+    "Toys and kitchenware",
+    "Plywood"
+   ]
+  },
+  {
+   "key": "ash",
+   "name": "Ash, European",
+   "latin": "Fraxinus excelsior",
+   "czech": "jasan",
+   "group": "Common",
+   "density": 680,
+   "hardness": 6.6,
+   "bending": 4,
+   "outdoors": 1,
+   "durability": "5",
+   "outnote": "Not for damp places unless treated.",
+   "watch": "Open pores need filling for a smooth finish.",
+   "uses": [
+    "Tool handles",
+    "Sports equipment",
+    "Bent parts and frames",
+    "Furniture",
+    "Ladder rungs"
+   ]
+  },
+  {
+   "key": "maple",
+   "name": "Maple, sycamore",
+   "latin": "Acer pseudoplatanus",
+   "czech": "javor klen",
+   "group": "Common",
+   "density": 620,
+   "hardness": 4.7,
+   "bending": 3,
+   "outdoors": 1,
+   "durability": "5",
+   "outnote": "",
+   "watch": "Burns easily under a dull router bit or blade.",
+   "uses": [
+    "Violin backs and necks",
+    "Kitchenware and worktops",
+    "Turnery",
+    "Furniture",
+    "Veneer"
+   ]
+  },
+  {
+   "key": "birch",
+   "name": "Birch, silver",
+   "latin": "Betula pendula",
+   "czech": "bříza",
+   "group": "Common",
+   "density": 640,
+   "hardness": 5.4,
+   "bending": 3,
+   "outdoors": 1,
+   "durability": "5",
+   "outnote": "Perishes outdoors.",
+   "watch": "Takes stain unevenly. Seal before staining.",
+   "uses": [
+    "Plywood",
+    "Veneer and thin shades",
+    "Turnery",
+    "Furniture",
+    "Dowels"
+   ]
+  },
+  {
+   "key": "walnut",
+   "name": "Walnut, European",
+   "latin": "Juglans regia",
+   "czech": "ořešák",
+   "group": "Common",
+   "density": 640,
+   "hardness": 5.4,
+   "bending": 4,
+   "outdoors": 2,
+   "durability": "3",
+   "outnote": "Sheltered outdoor use only.",
+   "watch": "Sapwood is much paler than heartwood. Expensive, so plan cuts carefully.",
+   "uses": [
+    "Fine furniture",
+    "Veneer",
+    "Gunstocks",
+    "Turnery and carving",
+    "Inlay"
+   ]
+  },
+  {
+   "key": "cherry",
+   "name": "Cherry, wild",
+   "latin": "Prunus avium",
+   "czech": "třešeň",
+   "group": "Common",
+   "density": 600,
+   "hardness": 5.1,
+   "bending": 3,
+   "outdoors": 2,
+   "durability": "3–4",
+   "outnote": "Sheltered outdoor use only.",
+   "watch": "Darkens strongly in light. Blotches under stain.",
+   "uses": [
+    "Furniture",
+    "Cabinet interiors",
+    "Musical instruments",
+    "Turnery",
+    "Veneer"
+   ]
+  },
+  {
+   "key": "lime",
+   "name": "Lime (linden)",
+   "latin": "Tilia cordata, T. platyphyllos",
+   "czech": "lípa",
+   "group": "Common",
+   "density": 540,
+   "hardness": 3.1,
+   "bending": 1,
+   "outdoors": 1,
+   "durability": "5",
+   "outnote": "",
+   "watch": "Soft: dents easily and holds screws poorly.",
+   "uses": [
+    "Carving",
+    "Turnery",
+    "Models and patterns",
+    "Piano keys",
+    "Picture frames"
+   ]
+  },
+  {
+   "key": "pine",
+   "name": "Pine, Scots",
+   "latin": "Pinus sylvestris",
+   "czech": "borovice",
+   "group": "Common",
+   "density": 550,
+   "hardness": 2.4,
+   "bending": 1,
+   "outdoors": 2,
+   "durability": "3–4",
+   "outnote": "Outdoors when pressure-treated or well finished.",
+   "watch": "Resin can bleed where it gets warm, such as beside a driver. Knots.",
+   "uses": [
+    "Construction",
+    "Windows and doors",
+    "Furniture",
+    "Panelling",
+    "Treated outdoor timber"
+   ]
+  },
+  {
+   "key": "spruce",
+   "name": "Spruce, Norway",
+   "latin": "Picea abies",
+   "czech": "smrk",
+   "group": "Common",
+   "density": 410,
+   "hardness": 1.7,
+   "bending": 1,
+   "outdoors": 2,
+   "durability": "4",
+   "outnote": "Outdoors only under cover or with a finish.",
+   "watch": "Small hard knots and resin pockets. Dents easily.",
+   "uses": [
+    "Roof and wall framing",
+    "Soundboards",
+    "Panels and laminated beams",
+    "Ladders",
+    "Packaging"
+   ]
+  },
+  {
+   "key": "larch",
+   "name": "Larch, European",
+   "latin": "Larix decidua",
+   "czech": "modřín",
+   "group": "Common",
+   "density": 580,
+   "hardness": 3.3,
+   "bending": 2,
+   "outdoors": 2,
+   "durability": "3–4",
+   "outnote": "A good untreated cladding wood, off the ground.",
+   "watch": "Resinous and splits when nailed. Pre-drill.",
+   "uses": [
+    "Cladding",
+    "Decking",
+    "Boat planking",
+    "Outdoor joinery",
+    "Posts above ground"
+   ]
+  },
+  {
+   "key": "olive",
+   "name": "Olive",
+   "latin": "Olea europaea",
+   "czech": "olivovník",
+   "group": "Specific use",
+   "density": 990,
+   "hardness": 12.0,
+   "bending": 1,
+   "outdoors": 1,
+   "durability": "not classified",
+   "outnote": "Treat as an indoor wood.",
+   "watch": "Small, irregular stock that cracks as it dries. Oily: wipe before gluing.",
+   "uses": [
+    "Bowls and kitchenware",
+    "Knife and tool handles",
+    "Turned objects",
+    "Small decorative parts",
+    "Inlay"
+   ]
+  },
+  {
+   "key": "teak",
+   "name": "Teak",
+   "latin": "Tectona grandis",
+   "czech": "teak",
+   "group": "Specific use",
+   "density": 660,
+   "hardness": 4.7,
+   "bending": 2,
+   "outdoors": 4,
+   "durability": "1",
+   "outnote": "The reference wood for wet places. Plantation teak can be less durable.",
+   "watch": "Oily: wipe with solvent before gluing. Silica blunts tools fast.",
+   "uses": [
+    "Boat decks and trim",
+    "Outdoor furniture",
+    "Bathrooms",
+    "Laboratory benches",
+    "Flooring"
+   ]
+  },
+  {
+   "key": "robinia",
+   "name": "Robinia (black locust)",
+   "latin": "Robinia pseudoacacia",
+   "czech": "akát",
+   "group": "Specific use",
+   "density": 770,
+   "hardness": 7.6,
+   "bending": 3,
+   "outdoors": 4,
+   "durability": "1–2",
+   "outnote": "The most durable European-grown wood. Good in ground contact.",
+   "watch": "Hard on tools and splits when nailed. Pre-drill.",
+   "uses": [
+    "Fence and vine posts",
+    "Outdoor furniture",
+    "Playgrounds",
+    "Decking",
+    "Tool handles"
+   ]
+  },
+  {
+   "key": "cedar",
+   "name": "Western red cedar",
+   "latin": "Thuja plicata",
+   "czech": "zerav obrovský",
+   "group": "Specific use",
+   "density": 370,
+   "hardness": 1.6,
+   "bending": 1,
+   "outdoors": 3,
+   "durability": "2",
+   "outnote": "European-grown stock is class 3.",
+   "watch": "Very soft. Its acids corrode iron: use stainless fixings. Dust irritates.",
+   "uses": [
+    "Cladding and shingles",
+    "Saunas",
+    "Greenhouses",
+    "Garden buildings",
+    "Canoe strips"
+   ]
+  },
+  {
+   "key": "alder",
+   "name": "Alder, common",
+   "latin": "Alnus glutinosa",
+   "czech": "olše",
+   "group": "Specific use",
+   "density": 500,
+   "hardness": 2.9,
+   "bending": 2,
+   "outdoors": 1,
+   "durability": "5",
+   "outnote": "Rots in damp air, but lasts for centuries fully under water.",
+   "watch": "Soft. Durable only when kept permanently wet.",
+   "uses": [
+    "Underwater piles",
+    "Carving and turnery",
+    "Guitar bodies",
+    "Smoking food",
+    "Clogs"
+   ]
+  },
+  {
+   "key": "elm",
+   "name": "Elm",
+   "latin": "Ulmus glabra, U. minor",
+   "czech": "jilm",
+   "group": "Specific use",
+   "density": 570,
+   "hardness": 3.6,
+   "bending": 4,
+   "outdoors": 2,
+   "durability": "4",
+   "outnote": "Lasts when kept permanently wet.",
+   "watch": "Interlocked grain: resists splitting but tears when planed. Scarce since Dutch elm disease.",
+   "uses": [
+    "Chair seats",
+    "Wheel hubs",
+    "Boat keels",
+    "Bent parts",
+    "Rustic furniture"
+   ]
+  },
+  {
+   "key": "hornbeam",
+   "name": "Hornbeam",
+   "latin": "Carpinus betulus",
+   "czech": "habr",
+   "group": "Specific use",
+   "density": 740,
+   "hardness": 7.3,
+   "bending": 3,
+   "outdoors": 1,
+   "durability": "5",
+   "outnote": "",
+   "watch": "Hard to work by hand. Shrinks and swells a lot.",
+   "uses": [
+    "Mallets and plane soles",
+    "Workbench screws",
+    "Piano actions",
+    "Chopping blocks",
+    "Wear parts and cogs"
+   ]
+  }
+ ]
+}

@@ -1,0 +1,22 @@
+# Crafter documentation index
+
+Last true on 24 December 2026.
+
+One line per document: what it is for and when it changes. The rules for keeping these current are in `handover.md` section 10.2. A new document is added here in the same change that creates it.
+
+| Document | What it is for | Update it when |
+| --- | --- | --- |
+| [`../CLAUDE.md`](../CLAUDE.md) | Entry point for Claude Code: reading order, rules that are easy to break, commands | A command, a path or the project's phase changes |
+| [`../README.md`](../README.md) | What the repository is and what a machine needs to run it | The contents table or the machine requirements change |
+| [`requirements.md`](requirements.md) | What the tool must do: FR-01 to FR-61, the release gate, the delivery order | Never by hand. It is a copy of the master kept in Claude and is replaced as a whole |
+| [`guidelines.md`](guidelines.md) | Binding rules and decisions: stack, data ownership, schema conventions, bridge contract, definition of done | A decision in it changes, in the same change |
+| [`handover.md`](handover.md) | State at the end of the planning phase, and the standing instructions for Claude Code (section 10) | Only section 10. The rest is a snapshot |
+| [`environment.md`](environment.md) | The development machine: tools, versions, paths | A tool is installed, updated or moved |
+| [`spikes/`](spikes/README.md) | One file per spike, S1 to S6: question, method, result, consequence | A spike is run |
+| [`../roadmap/V0.md`](../roadmap/V0.md) | Plan and task status for V0, the foundation | A task starts or finishes, or a decision in it is taken |
+| [`../packages/ui/design-system/README.md`](../packages/ui/design-system/README.md) | How everything must look | Never by hand. The folder is a snapshot; see its `SNAPSHOT.md` |
+| [`../fixtures/hex-pendant/README.md`](../fixtures/hex-pendant/README.md) | The reference model with 28 identified parts | The fixture changes |
+| [`../fixtures/pinwheel-lamp/README.md`](../fixtures/pinwheel-lamp/README.md) | The small model with no part IDs | The fixture changes |
+| [`../spikes/browser-fcstd-reader/README.md`](../spikes/browser-fcstd-reader/README.md) | Source of the planning-phase test that read a `.FCStd` in a browser. Reference only | Not expected to change |
+
+`docs/spikes/` holds written results. `spikes/` at the root holds the code of a spike that is kept for reference.

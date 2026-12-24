@@ -1,0 +1,22 @@
+<!-- @dsCard group="Status" height=136 subtitle="Filters and layers" -->
+<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><title>Chip — preview</title>
+</head>
+<body>
+<div class="cr-stage">
+  <button class="cr-chip" aria-pressed="true"><i class="cr-icon cr-chip-check" data-icon="check" aria-hidden="true"></i>Open placeholders</button>
+  <button class="cr-chip" aria-pressed="false"><i class="cr-icon cr-chip-check" data-icon="check" aria-hidden="true"></i>Cut to fit</button>
+  <button class="cr-chip" aria-pressed="false"><i class="cr-icon cr-chip-check" data-icon="check" aria-hidden="true"></i>Has notes</button>
+</div>
+<div class="cr-stage" style="padding-top:0">
+  <button class="cr-chip" aria-label="Wood layer, shown"><span class="cr-swatch cr-swatch-wood"></span><i class="cr-icon" data-icon="layer-wood" aria-hidden="true"></i>Wood<i class="cr-icon" data-icon="show" aria-hidden="true"></i></button>
+  <button class="cr-chip" aria-label="Electrical layer, shown"><span class="cr-swatch cr-swatch-electrical"></span><i class="cr-icon" data-icon="layer-electrical" aria-hidden="true"></i>Electrical<i class="cr-icon" data-icon="show" aria-hidden="true"></i></button>
+  <button class="cr-chip cr-chip-off" aria-label="Finish layer, hidden"><span class="cr-swatch cr-swatch-finish"></span><i class="cr-icon" data-icon="layer-finish" aria-hidden="true"></i>Finish<i class="cr-icon" data-icon="hide" aria-hidden="true"></i></button>
+  <button class="cr-chip" aria-label="Safety layer, always shown" disabled style="cursor:default"><span class="cr-swatch cr-swatch-safety"></span><i class="cr-icon" data-icon="warning" aria-hidden="true"></i>Safety<i class="cr-icon" data-icon="lock" aria-hidden="true"></i></button>
+</div>
+<script>
+  window.Crafter.mount();
+</script>
+</body>
+</html>

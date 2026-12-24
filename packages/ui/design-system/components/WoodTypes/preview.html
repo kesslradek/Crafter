@@ -1,0 +1,209 @@
+<!-- @dsCard group="Reference" height=1960 width=1180 subtitle="18 woods: pictogram, long-cut grain, properties, uses" -->
+<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><title>Wood types — preview</title>
+<style>
+  .wt-wrap { padding: var(--space-5); }
+  .wt { width: 100%; border-collapse: collapse; table-layout: fixed; font-size: 13px; line-height: 18px; }
+  .wt col.c1 { width: 318px; } .wt col.c2 { width: 74px; } .wt col.c3 { width: 84px; } .wt col.c4 { width: 104px; } .wt col.c5 { width: 190px; } .wt col.c6 { width: 196px; }
+  .wt thead th { padding: 0 var(--space-3) var(--space-2); text-align: left; vertical-align: bottom; font-size: 12px; line-height: 16px; font-weight: 500; color: var(--ink-muted); border-bottom: 1px solid var(--line-strong); }
+  .wt thead th small { display: block; font-family: var(--font-mono); font-size: 11px; font-weight: 500; }
+  .wt td, .wt tbody th { padding: var(--space-3); text-align: left; vertical-align: top; font-weight: 400; border-bottom: 1px solid var(--line); }
+  .wt tbody th:first-child, .wt thead th:first-child { padding-left: 0; }
+  .wt-group th { padding: var(--space-5) 0 var(--space-2) !important; font-size: 11px; line-height: 16px; font-weight: 600 !important; letter-spacing: .06em; text-transform: uppercase; color: var(--ink); border-bottom: 1px solid var(--line-strong) !important; }
+  .wt-wood { display: flex; align-items: center; gap: var(--space-3); }
+  .wt-pic { display: inline-flex; align-items: center; justify-content: center; width: 40px; height: 40px; flex: none; border-radius: var(--radius-md); background: var(--surface-raised); box-shadow: inset 0 0 0 1px var(--line); }
+  .wt-pic .cr-icon { width: 24px; height: 24px; }
+  .wt-grain { display: inline-flex; flex: none; }
+  .wt-grain svg { display: block; }
+  .wt-name { display: flex; flex-direction: column; min-width: 0; }
+  .wt-name b { font-size: 14px; line-height: 20px; font-weight: 600; }
+  .wt-name span { font-size: 12px; line-height: 16px; color: var(--ink-muted); }
+  .wt-num { font-family: var(--font-mono); font-weight: 500; font-variant-numeric: tabular-nums; font-size: 14px; }
+  .wt-pips { display: flex; gap: 3px; margin: 4px 0 6px; }
+  .wt-pips i { width: 12px; height: 6px; border-radius: var(--radius-sm); box-shadow: inset 0 0 0 1px var(--line-strong); }
+  .wt-pips i.on { background: var(--ink); box-shadow: none; }
+  .wt-rate { display: block; font-weight: 500; }
+  .wt-cls { font-family: var(--font-mono); font-size: 12px; font-weight: 500; color: var(--ink-muted); white-space: nowrap; }
+  .wt-note { display: block; margin-top: 2px; font-size: 12px; line-height: 16px; color: var(--ink-muted); }
+  .wt-text { color: var(--ink); }
+</style>
+</head>
+<body>
+<div class="wt-wrap">
+<table class="wt">
+<colgroup><col class="c1"><col class="c2"><col class="c3"><col class="c4"><col class="c5"><col class="c6"><col></colgroup>
+<thead><tr><th scope="col">Wood</th><th scope="col">Density<small>kg/m³</small></th><th scope="col">Hardness<small>kN (Janka)</small></th><th scope="col">Steam bending</th><th scope="col">Outdoors and water</th><th scope="col">Watch for</th><th scope="col">Common uses</th></tr></thead>
+<tbody>
+<tr class="wt-group"><th colspan="7" scope="colgroup">Common</th></tr>
+<tr>
+  <th scope="row"><span class="wt-wood"><span class="wt-pic"><i class="cr-icon" data-icon="wood-oak" aria-hidden="true"></i></span><span class="wt-grain" data-grain="oak" data-width="64"></span><span class="wt-name"><b>Oak, European</b><span><em>Quercus robur, Q. petraea</em> · dub</span></span></span></th>
+  <td class="wt-num">680</td>
+  <td class="wt-num">5.0</td>
+  <td><span class="wt-pips" aria-hidden="true"><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i></span><span class="wt-rate">Very good</span></td>
+  <td><span class="wt-pips" aria-hidden="true"><i class="on"></i><i class="on"></i><i class="on"></i><i class=""></i></span><span class="wt-rate">Good <span class="wt-cls">class 2</span></span><span class="wt-note">Heartwood lasts outdoors without treatment.</span></td>
+  <td class="wt-text">Tannin turns black against iron and steel. Use brass or stainless fixings.</td>
+  <td class="wt-text">Furniture and joinery, flooring, barrels, boat frames, outdoor structures</td>
+</tr>
+<tr>
+  <th scope="row"><span class="wt-wood"><span class="wt-pic"><i class="cr-icon" data-icon="wood-beech" aria-hidden="true"></i></span><span class="wt-grain" data-grain="beech" data-width="64"></span><span class="wt-name"><b>Beech, European</b><span><em>Fagus sylvatica</em> · buk</span></span></span></th>
+  <td class="wt-num">710</td>
+  <td class="wt-num">6.5</td>
+  <td><span class="wt-pips" aria-hidden="true"><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i></span><span class="wt-rate">Very good</span></td>
+  <td><span class="wt-pips" aria-hidden="true"><i class="on"></i><i class=""></i><i class=""></i><i class=""></i></span><span class="wt-rate">Indoors only <span class="wt-cls">class 5</span></span><span class="wt-note">Rots quickly when damp.</span></td>
+  <td class="wt-text">Shrinks and swells a lot. Keep it dry and let it settle before final sizing.</td>
+  <td class="wt-text">Bentwood chairs, workbenches, tool handles, toys and kitchenware, plywood</td>
+</tr>
+<tr>
+  <th scope="row"><span class="wt-wood"><span class="wt-pic"><i class="cr-icon" data-icon="wood-ash" aria-hidden="true"></i></span><span class="wt-grain" data-grain="ash" data-width="64"></span><span class="wt-name"><b>Ash, European</b><span><em>Fraxinus excelsior</em> · jasan</span></span></span></th>
+  <td class="wt-num">680</td>
+  <td class="wt-num">6.6</td>
+  <td><span class="wt-pips" aria-hidden="true"><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i></span><span class="wt-rate">Very good</span></td>
+  <td><span class="wt-pips" aria-hidden="true"><i class="on"></i><i class=""></i><i class=""></i><i class=""></i></span><span class="wt-rate">Indoors only <span class="wt-cls">class 5</span></span><span class="wt-note">Not for damp places unless treated.</span></td>
+  <td class="wt-text">Open pores need filling for a smooth finish.</td>
+  <td class="wt-text">Tool handles, sports equipment, bent parts and frames, furniture, ladder rungs</td>
+</tr>
+<tr>
+  <th scope="row"><span class="wt-wood"><span class="wt-pic"><i class="cr-icon" data-icon="wood-maple" aria-hidden="true"></i></span><span class="wt-grain" data-grain="maple" data-width="64"></span><span class="wt-name"><b>Maple, sycamore</b><span><em>Acer pseudoplatanus</em> · javor klen</span></span></span></th>
+  <td class="wt-num">620</td>
+  <td class="wt-num">4.7</td>
+  <td><span class="wt-pips" aria-hidden="true"><i class="on"></i><i class="on"></i><i class="on"></i><i class=""></i></span><span class="wt-rate">Good</span></td>
+  <td><span class="wt-pips" aria-hidden="true"><i class="on"></i><i class=""></i><i class=""></i><i class=""></i></span><span class="wt-rate">Indoors only <span class="wt-cls">class 5</span></span><span class="wt-note"></span></td>
+  <td class="wt-text">Burns easily under a dull router bit or blade.</td>
+  <td class="wt-text">Violin backs and necks, kitchenware and worktops, turnery, furniture, veneer</td>
+</tr>
+<tr>
+  <th scope="row"><span class="wt-wood"><span class="wt-pic"><i class="cr-icon" data-icon="wood-birch" aria-hidden="true"></i></span><span class="wt-grain" data-grain="birch" data-width="64"></span><span class="wt-name"><b>Birch, silver</b><span><em>Betula pendula</em> · bříza</span></span></span></th>
+  <td class="wt-num">640</td>
+  <td class="wt-num">5.4</td>
+  <td><span class="wt-pips" aria-hidden="true"><i class="on"></i><i class="on"></i><i class="on"></i><i class=""></i></span><span class="wt-rate">Good</span></td>
+  <td><span class="wt-pips" aria-hidden="true"><i class="on"></i><i class=""></i><i class=""></i><i class=""></i></span><span class="wt-rate">Indoors only <span class="wt-cls">class 5</span></span><span class="wt-note">Perishes outdoors.</span></td>
+  <td class="wt-text">Takes stain unevenly. Seal before staining.</td>
+  <td class="wt-text">Plywood, veneer and thin shades, turnery, furniture, dowels</td>
+</tr>
+<tr>
+  <th scope="row"><span class="wt-wood"><span class="wt-pic"><i class="cr-icon" data-icon="wood-walnut" aria-hidden="true"></i></span><span class="wt-grain" data-grain="walnut" data-width="64"></span><span class="wt-name"><b>Walnut, European</b><span><em>Juglans regia</em> · ořešák</span></span></span></th>
+  <td class="wt-num">640</td>
+  <td class="wt-num">5.4</td>
+  <td><span class="wt-pips" aria-hidden="true"><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i></span><span class="wt-rate">Very good</span></td>
+  <td><span class="wt-pips" aria-hidden="true"><i class="on"></i><i class="on"></i><i class=""></i><i class=""></i></span><span class="wt-rate">Limited <span class="wt-cls">class 3</span></span><span class="wt-note">Sheltered outdoor use only.</span></td>
+  <td class="wt-text">Sapwood is much paler than heartwood. Expensive, so plan cuts carefully.</td>
+  <td class="wt-text">Fine furniture, veneer, gunstocks, turnery and carving, inlay</td>
+</tr>
+<tr>
+  <th scope="row"><span class="wt-wood"><span class="wt-pic"><i class="cr-icon" data-icon="wood-cherry" aria-hidden="true"></i></span><span class="wt-grain" data-grain="cherry" data-width="64"></span><span class="wt-name"><b>Cherry, wild</b><span><em>Prunus avium</em> · třešeň</span></span></span></th>
+  <td class="wt-num">600</td>
+  <td class="wt-num">5.1</td>
+  <td><span class="wt-pips" aria-hidden="true"><i class="on"></i><i class="on"></i><i class="on"></i><i class=""></i></span><span class="wt-rate">Good</span></td>
+  <td><span class="wt-pips" aria-hidden="true"><i class="on"></i><i class="on"></i><i class=""></i><i class=""></i></span><span class="wt-rate">Limited <span class="wt-cls">class 3–4</span></span><span class="wt-note">Sheltered outdoor use only.</span></td>
+  <td class="wt-text">Darkens strongly in light. Blotches under stain.</td>
+  <td class="wt-text">Furniture, cabinet interiors, musical instruments, turnery, veneer</td>
+</tr>
+<tr>
+  <th scope="row"><span class="wt-wood"><span class="wt-pic"><i class="cr-icon" data-icon="wood-lime" aria-hidden="true"></i></span><span class="wt-grain" data-grain="lime" data-width="64"></span><span class="wt-name"><b>Lime (linden)</b><span><em>Tilia cordata, T. platyphyllos</em> · lípa</span></span></span></th>
+  <td class="wt-num">540</td>
+  <td class="wt-num">3.1</td>
+  <td><span class="wt-pips" aria-hidden="true"><i class="on"></i><i class=""></i><i class=""></i><i class=""></i></span><span class="wt-rate">Poor</span></td>
+  <td><span class="wt-pips" aria-hidden="true"><i class="on"></i><i class=""></i><i class=""></i><i class=""></i></span><span class="wt-rate">Indoors only <span class="wt-cls">class 5</span></span><span class="wt-note"></span></td>
+  <td class="wt-text">Soft: dents easily and holds screws poorly.</td>
+  <td class="wt-text">Carving, turnery, models and patterns, piano keys, picture frames</td>
+</tr>
+<tr>
+  <th scope="row"><span class="wt-wood"><span class="wt-pic"><i class="cr-icon" data-icon="wood-pine" aria-hidden="true"></i></span><span class="wt-grain" data-grain="pine" data-width="64"></span><span class="wt-name"><b>Pine, Scots</b><span><em>Pinus sylvestris</em> · borovice</span></span></span></th>
+  <td class="wt-num">550</td>
+  <td class="wt-num">2.4</td>
+  <td><span class="wt-pips" aria-hidden="true"><i class="on"></i><i class=""></i><i class=""></i><i class=""></i></span><span class="wt-rate">Poor</span></td>
+  <td><span class="wt-pips" aria-hidden="true"><i class="on"></i><i class="on"></i><i class=""></i><i class=""></i></span><span class="wt-rate">Limited <span class="wt-cls">class 3–4</span></span><span class="wt-note">Outdoors when pressure-treated or well finished.</span></td>
+  <td class="wt-text">Resin can bleed where it gets warm, such as beside a driver. Knots.</td>
+  <td class="wt-text">Construction, windows and doors, furniture, panelling, treated outdoor timber</td>
+</tr>
+<tr>
+  <th scope="row"><span class="wt-wood"><span class="wt-pic"><i class="cr-icon" data-icon="wood-spruce" aria-hidden="true"></i></span><span class="wt-grain" data-grain="spruce" data-width="64"></span><span class="wt-name"><b>Spruce, Norway</b><span><em>Picea abies</em> · smrk</span></span></span></th>
+  <td class="wt-num">410</td>
+  <td class="wt-num">1.7</td>
+  <td><span class="wt-pips" aria-hidden="true"><i class="on"></i><i class=""></i><i class=""></i><i class=""></i></span><span class="wt-rate">Poor</span></td>
+  <td><span class="wt-pips" aria-hidden="true"><i class="on"></i><i class="on"></i><i class=""></i><i class=""></i></span><span class="wt-rate">Limited <span class="wt-cls">class 4</span></span><span class="wt-note">Outdoors only under cover or with a finish.</span></td>
+  <td class="wt-text">Small hard knots and resin pockets. Dents easily.</td>
+  <td class="wt-text">Roof and wall framing, soundboards, panels and laminated beams, ladders, packaging</td>
+</tr>
+<tr>
+  <th scope="row"><span class="wt-wood"><span class="wt-pic"><i class="cr-icon" data-icon="wood-larch" aria-hidden="true"></i></span><span class="wt-grain" data-grain="larch" data-width="64"></span><span class="wt-name"><b>Larch, European</b><span><em>Larix decidua</em> · modřín</span></span></span></th>
+  <td class="wt-num">580</td>
+  <td class="wt-num">3.3</td>
+  <td><span class="wt-pips" aria-hidden="true"><i class="on"></i><i class="on"></i><i class=""></i><i class=""></i></span><span class="wt-rate">Moderate</span></td>
+  <td><span class="wt-pips" aria-hidden="true"><i class="on"></i><i class="on"></i><i class=""></i><i class=""></i></span><span class="wt-rate">Limited <span class="wt-cls">class 3–4</span></span><span class="wt-note">A good untreated cladding wood, off the ground.</span></td>
+  <td class="wt-text">Resinous and splits when nailed. Pre-drill.</td>
+  <td class="wt-text">Cladding, decking, boat planking, outdoor joinery, posts above ground</td>
+</tr>
+<tr class="wt-group"><th colspan="7" scope="colgroup">Specific use</th></tr>
+<tr>
+  <th scope="row"><span class="wt-wood"><span class="wt-pic"><i class="cr-icon" data-icon="wood-olive" aria-hidden="true"></i></span><span class="wt-grain" data-grain="olive" data-width="64"></span><span class="wt-name"><b>Olive</b><span><em>Olea europaea</em> · olivovník</span></span></span></th>
+  <td class="wt-num">990</td>
+  <td class="wt-num">12.0</td>
+  <td><span class="wt-pips" aria-hidden="true"><i class="on"></i><i class=""></i><i class=""></i><i class=""></i></span><span class="wt-rate">Poor</span></td>
+  <td><span class="wt-pips" aria-hidden="true"><i class="on"></i><i class=""></i><i class=""></i><i class=""></i></span><span class="wt-rate">Indoors only <span class="wt-cls">class not classified</span></span><span class="wt-note">Treat as an indoor wood.</span></td>
+  <td class="wt-text">Small, irregular stock that cracks as it dries. Oily: wipe before gluing.</td>
+  <td class="wt-text">Bowls and kitchenware, knife and tool handles, turned objects, small decorative parts, inlay</td>
+</tr>
+<tr>
+  <th scope="row"><span class="wt-wood"><span class="wt-pic"><i class="cr-icon" data-icon="wood-teak" aria-hidden="true"></i></span><span class="wt-grain" data-grain="teak" data-width="64"></span><span class="wt-name"><b>Teak</b><span><em>Tectona grandis</em> · teak</span></span></span></th>
+  <td class="wt-num">660</td>
+  <td class="wt-num">4.7</td>
+  <td><span class="wt-pips" aria-hidden="true"><i class="on"></i><i class="on"></i><i class=""></i><i class=""></i></span><span class="wt-rate">Moderate</span></td>
+  <td><span class="wt-pips" aria-hidden="true"><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i></span><span class="wt-rate">Excellent <span class="wt-cls">class 1</span></span><span class="wt-note">The reference wood for wet places. Plantation teak can be less durable.</span></td>
+  <td class="wt-text">Oily: wipe with solvent before gluing. Silica blunts tools fast.</td>
+  <td class="wt-text">Boat decks and trim, outdoor furniture, bathrooms, laboratory benches, flooring</td>
+</tr>
+<tr>
+  <th scope="row"><span class="wt-wood"><span class="wt-pic"><i class="cr-icon" data-icon="wood-robinia" aria-hidden="true"></i></span><span class="wt-grain" data-grain="robinia" data-width="64"></span><span class="wt-name"><b>Robinia (black locust)</b><span><em>Robinia pseudoacacia</em> · akát</span></span></span></th>
+  <td class="wt-num">770</td>
+  <td class="wt-num">7.6</td>
+  <td><span class="wt-pips" aria-hidden="true"><i class="on"></i><i class="on"></i><i class="on"></i><i class=""></i></span><span class="wt-rate">Good</span></td>
+  <td><span class="wt-pips" aria-hidden="true"><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i></span><span class="wt-rate">Excellent <span class="wt-cls">class 1–2</span></span><span class="wt-note">The most durable European-grown wood. Good in ground contact.</span></td>
+  <td class="wt-text">Hard on tools and splits when nailed. Pre-drill.</td>
+  <td class="wt-text">Fence and vine posts, outdoor furniture, playgrounds, decking, tool handles</td>
+</tr>
+<tr>
+  <th scope="row"><span class="wt-wood"><span class="wt-pic"><i class="cr-icon" data-icon="wood-cedar" aria-hidden="true"></i></span><span class="wt-grain" data-grain="cedar" data-width="64"></span><span class="wt-name"><b>Western red cedar</b><span><em>Thuja plicata</em> · zerav obrovský</span></span></span></th>
+  <td class="wt-num">370</td>
+  <td class="wt-num">1.6</td>
+  <td><span class="wt-pips" aria-hidden="true"><i class="on"></i><i class=""></i><i class=""></i><i class=""></i></span><span class="wt-rate">Poor</span></td>
+  <td><span class="wt-pips" aria-hidden="true"><i class="on"></i><i class="on"></i><i class="on"></i><i class=""></i></span><span class="wt-rate">Good <span class="wt-cls">class 2</span></span><span class="wt-note">European-grown stock is class 3.</span></td>
+  <td class="wt-text">Very soft. Its acids corrode iron: use stainless fixings. Dust irritates.</td>
+  <td class="wt-text">Cladding and shingles, saunas, greenhouses, garden buildings, canoe strips</td>
+</tr>
+<tr>
+  <th scope="row"><span class="wt-wood"><span class="wt-pic"><i class="cr-icon" data-icon="wood-alder" aria-hidden="true"></i></span><span class="wt-grain" data-grain="alder" data-width="64"></span><span class="wt-name"><b>Alder, common</b><span><em>Alnus glutinosa</em> · olše</span></span></span></th>
+  <td class="wt-num">500</td>
+  <td class="wt-num">2.9</td>
+  <td><span class="wt-pips" aria-hidden="true"><i class="on"></i><i class="on"></i><i class=""></i><i class=""></i></span><span class="wt-rate">Moderate</span></td>
+  <td><span class="wt-pips" aria-hidden="true"><i class="on"></i><i class=""></i><i class=""></i><i class=""></i></span><span class="wt-rate">Indoors only <span class="wt-cls">class 5</span></span><span class="wt-note">Rots in damp air, but lasts for centuries fully under water.</span></td>
+  <td class="wt-text">Soft. Durable only when kept permanently wet.</td>
+  <td class="wt-text">Underwater piles, carving and turnery, guitar bodies, smoking food, clogs</td>
+</tr>
+<tr>
+  <th scope="row"><span class="wt-wood"><span class="wt-pic"><i class="cr-icon" data-icon="wood-elm" aria-hidden="true"></i></span><span class="wt-grain" data-grain="elm" data-width="64"></span><span class="wt-name"><b>Elm</b><span><em>Ulmus glabra, U. minor</em> · jilm</span></span></span></th>
+  <td class="wt-num">570</td>
+  <td class="wt-num">3.6</td>
+  <td><span class="wt-pips" aria-hidden="true"><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i></span><span class="wt-rate">Very good</span></td>
+  <td><span class="wt-pips" aria-hidden="true"><i class="on"></i><i class="on"></i><i class=""></i><i class=""></i></span><span class="wt-rate">Limited <span class="wt-cls">class 4</span></span><span class="wt-note">Lasts when kept permanently wet.</span></td>
+  <td class="wt-text">Interlocked grain: resists splitting but tears when planed. Scarce since Dutch elm disease.</td>
+  <td class="wt-text">Chair seats, wheel hubs, boat keels, bent parts, rustic furniture</td>
+</tr>
+<tr>
+  <th scope="row"><span class="wt-wood"><span class="wt-pic"><i class="cr-icon" data-icon="wood-hornbeam" aria-hidden="true"></i></span><span class="wt-grain" data-grain="hornbeam" data-width="64"></span><span class="wt-name"><b>Hornbeam</b><span><em>Carpinus betulus</em> · habr</span></span></span></th>
+  <td class="wt-num">740</td>
+  <td class="wt-num">7.3</td>
+  <td><span class="wt-pips" aria-hidden="true"><i class="on"></i><i class="on"></i><i class="on"></i><i class=""></i></span><span class="wt-rate">Good</span></td>
+  <td><span class="wt-pips" aria-hidden="true"><i class="on"></i><i class=""></i><i class=""></i><i class=""></i></span><span class="wt-rate">Indoors only <span class="wt-cls">class 5</span></span><span class="wt-note"></span></td>
+  <td class="wt-text">Hard to work by hand. Shrinks and swells a lot.</td>
+  <td class="wt-text">Mallets and plane soles, workbench screws, piano actions, chopping blocks, wear parts and cogs</td>
+</tr>
+</tbody>
+</table>
+</div>
+<script>
+  window.Crafter.mount();
+</script>
+</body>
+</html>
