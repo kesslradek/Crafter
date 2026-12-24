@@ -6,6 +6,7 @@ import { importModel, type ImportInput, type ImportOutcome } from './import.ts';
 import { createJobRunner, type BridgeOptions, type JobRunner } from './runner.ts';
 
 export * from './geometry.ts';
+export * from './glb.ts';
 export * from './import.ts';
 export * from './outcome.ts';
 export * from './result-file.ts';

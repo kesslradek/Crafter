@@ -1,6 +1,7 @@
 /**
  * The `import` job (guidelines 7.2): reads a `.FCStd`, never changing it, and writes
- * `geometry.json` into an output folder (in a real library, the design's `derived/` folder).
+ * `geometry.json` and `parts.glb` into an output folder (in a real library, the design's
+ * `derived/` folder).
  */
 import { createHash } from 'node:crypto';
 import { readFile } from 'node:fs/promises';
@@ -12,17 +13,30 @@ import type { JobDiagnostics, JobRunner } from './runner.ts';
 
 export const importScript = 'crafter_import.py';
 export const geometryFileName = 'geometry.json';
+export const glbFileName = 'parts.glb';
+/** Default tessellation for `parts.glb`, as S1 measured it: 0.1 mm linear deflection. */
+export const defaultLinearDeflectionMm = 0.1;
 
 export interface ImportInput {
   /** Absolute path of the model. Opened, never saved. */
   readonly modelPath: string;
-  /** Absolute path of the folder `geometry.json` is written to; created when missing. */
+  /** Absolute path of the folder `geometry.json` and `parts.glb` go to; created when missing. */
   readonly outputDir: string;
+  /** Tessellation of `parts.glb`. Default {@link defaultLinearDeflectionMm}. */
+  readonly linearDeflectionMm?: number;
   readonly timeoutMs?: number;
 }
 
 const importValueSchema = z.object({
   geometryFile: z.literal(geometryFileName),
+  glbFile: z.literal(glbFileName),
+  glb: z.object({
+    nodeCount: z.number().int(),
+    primitiveCount: z.number().int(),
+    triangleCount: z.number().int(),
+    byteCount: z.number().int(),
+    jsonChunkByteCount: z.number().int(),
+  }),
   modelSha256: z.string(),
   partCount: z.number().int(),
   unlinkedCount: z.number().int(),
@@ -42,6 +56,7 @@ const importFailureDetails = z.discriminatedUnion('code', [
     code: z.literal('duplicate-ids'),
     details: z.object({ duplicates: z.array(duplicateSchema).min(1) }),
   }),
+  z.object({ code: z.literal('invalid-input'), details: z.object({ field: z.string() }) }),
   z.object({
     code: z.literal('model-changed'),
     details: z.object({ sha256Before: z.string(), sha256After: z.string() }),
@@ -58,13 +73,15 @@ export type ImportFailure =
       readonly message: string;
       readonly duplicates: readonly DuplicateId[];
     }
-  | { readonly reason: 'model-changed'; readonly message: string };
+  | { readonly reason: 'model-changed'; readonly message: string }
+  | { readonly reason: 'invalid-input'; readonly message: string; readonly field: string };
 
 export type ImportOutcome = (
   | {
       readonly ok: true;
       readonly geometry: Geometry;
       readonly geometryPath: string;
+      readonly glbPath: string;
       readonly summary: ImportSummary;
     }
   | ({ readonly ok: false } & ImportFailure)
@@ -99,6 +116,8 @@ function importFailure(code: string, details: unknown, message: string): ImportF
       return { reason: 'duplicate-ids', duplicates: failure.details.duplicates, message };
     case 'model-changed':
       return { reason: 'model-changed', message };
+    case 'invalid-input':
+      return { reason: 'invalid-input', field: failure.details.field, message };
   }
 }
 
@@ -107,7 +126,11 @@ export async function importModel(runner: JobRunner, input: ImportInput): Promis
   const shaBefore = await sha256OfFile(input.modelPath);
   const outcome = await runner.run({
     script: importScript,
-    input: { modelPath: input.modelPath, outputDir: input.outputDir },
+    input: {
+      modelPath: input.modelPath,
+      outputDir: input.outputDir,
+      tessellation: { linearDeflectionMm: input.linearDeflectionMm ?? defaultLinearDeflectionMm },
+    },
     valueSchema: importValueSchema,
     ...(input.timeoutMs !== undefined ? { timeoutMs: input.timeoutMs } : {}),
   });
@@ -153,5 +176,12 @@ export async function importModel(runner: JobRunner, input: ImportInput): Promis
       diagnostics,
     };
   }
-  return { ok: true, geometry: parsed.data, geometryPath, summary: outcome.value, diagnostics };
+  return {
+    ok: true,
+    geometry: parsed.data,
+    geometryPath,
+    glbPath: path.join(input.outputDir, glbFileName),
+    summary: outcome.value,
+    diagnostics,
+  };
 }

@@ -12,7 +12,7 @@ import { readFile, rm } from 'node:fs/promises';
 import path from 'node:path';
 import { afterAll, beforeAll, describe, expect, test } from 'vitest';
 import { z } from 'zod';
-import { createBridge, type Bridge, type Geometry, type Part } from './index.ts';
+import { createBridge, readGlbJson, type Bridge, type Geometry, type Gltf, type Part } from './index.ts';
 import { freecadFolder, processGroupAlive, resolveFreecadcmdPath } from './runner.ts';
 import {
   committedFixtureSha256,
@@ -92,6 +92,58 @@ function byId(geometry: Geometry): Map<string, Part> {
 const ids = (from: number, to: number): string[] =>
   Array.from({ length: to - from + 1 }, (_, i) => `P-${String(from + i).padStart(3, '0')}`);
 
+async function readGlb(file: string) {
+  const read = readGlbJson(new Uint8Array(await readFile(file)));
+  if (!read.ok) throw new Error(`${file}: ${read.reason}: ${read.message}`);
+  return read;
+}
+
+/** POSITION accessor bounds of the mesh of the node with this name. */
+function positionBounds(gltf: Gltf, name: string): { min: number[]; max: number[] } {
+  const node = gltf.nodes?.find((n) => n.name === name);
+  const mesh = node?.mesh === undefined ? undefined : gltf.meshes?.[node.mesh];
+  const index = mesh?.primitives[0]?.attributes['POSITION'];
+  const accessor = index === undefined ? undefined : gltf.accessors?.[index];
+  if (accessor?.min === undefined || accessor.max === undefined) {
+    throw new Error(`${name}: no POSITION bounds`);
+  }
+  return { min: accessor.min, max: accessor.max };
+}
+
+/** Signed volume, in m^3, of the closed triangle mesh of one node: positive when it faces out. */
+function meshVolume(read: Awaited<ReturnType<typeof readGlb>>, name: string): number {
+  const { gltf, bin } = read;
+  if (bin === null) throw new Error('no BIN chunk');
+  const view = (accessorIndex: number) => {
+    const accessor = gltf.accessors?.[accessorIndex];
+    const bufferView =
+      accessor?.bufferView === undefined ? undefined : gltf.bufferViews?.[accessor.bufferView];
+    if (accessor === undefined || bufferView === undefined) throw new Error(`${name}: bad accessor`);
+    const start = bin.byteOffset + (bufferView.byteOffset ?? 0);
+    return { accessor, data: new DataView(bin.buffer, start, bufferView.byteLength) };
+  };
+  const node = gltf.nodes?.find((n) => n.name === name);
+  const primitive = node?.mesh === undefined ? undefined : gltf.meshes?.[node.mesh]?.primitives[0];
+  const positionIndex = primitive?.attributes['POSITION'];
+  if (primitive?.indices === undefined || positionIndex === undefined) throw new Error(`${name}: no mesh`);
+  const positions = view(positionIndex).data;
+  const indices = view(primitive.indices);
+  const wide = indices.accessor.componentType === 5125;
+  const vertex = (i: number) => [0, 1, 2].map((k) => positions.getFloat32((i * 3 + k) * 4, true));
+  let volume = 0;
+  for (let t = 0; t < indices.accessor.count; t += 3) {
+    const [a, b, c] = [0, 1, 2].map((k) =>
+      vertex(wide ? indices.data.getUint32((t + k) * 4, true) : indices.data.getUint16((t + k) * 2, true)),
+    );
+    if (a === undefined || b === undefined || c === undefined) throw new Error('bad triangle');
+    const [ax = 0, ay = 0, az = 0] = a;
+    const [bx = 0, by = 0, bz = 0] = b;
+    const [cx = 0, cy = 0, cz = 0] = c;
+    volume += (ax * (by * cz - bz * cy) - ay * (bx * cz - bz * cx) + az * (bx * cy - by * cx)) / 6;
+  }
+  return volume;
+}
+
 describe.skipIf(skipFreecad)('FreeCAD bridge', { timeout: freecadTimeoutMs }, () => {
   test('freecadcmd is installed where the bridge looks for it', () => {
     expect(existsSync(freecadcmdPath), `no freecadcmd at ${freecadcmdPath}`).toBe(true);
@@ -100,9 +152,11 @@ describe.skipIf(skipFreecad)('FreeCAD bridge', { timeout: freecadTimeoutMs }, ()
   describe('import of the hex pendant', () => {
     let geometry: Geometry;
     let modelPath: string;
+    let out: string;
     beforeAll(async () => {
       modelPath = await copyOf(hexPendantPath);
-      geometry = await importOk(modelPath);
+      out = await outputDir();
+      geometry = await importOk(modelPath, out);
     }, freecadTimeoutMs);
 
     test('finds 28 parts, P-001 to P-028, and nothing unlinked', () => {
@@ -186,14 +240,70 @@ describe.skipIf(skipFreecad)('FreeCAD bridge', { timeout: freecadTimeoutMs }, ()
       });
     });
 
-    test('two runs on the same file write byte-identical geometry.json', async () => {
+    test('two runs on the same file write byte-identical geometry.json and parts.glb', async () => {
       const first = await outputDir();
       const second = await outputDir();
       await importOk(modelPath, first);
       await importOk(modelPath, second);
-      const a = await readFile(path.join(first, 'geometry.json'));
-      const b = await readFile(path.join(second, 'geometry.json'));
-      expect(a.equals(b)).toBe(true);
+      for (const file of ['geometry.json', 'parts.glb']) {
+        const a = await readFile(path.join(first, file));
+        const b = await readFile(path.join(second, file));
+        expect(a.equals(b), file).toBe(true);
+      }
+    });
+
+    test('parts.glb: exactly 28 nodes named P-001 to P-028, each with one mesh', async () => {
+      const read = await readGlb(path.join(out, 'parts.glb'));
+      const nodes = read.gltf.nodes ?? [];
+      expect(nodes.map((n) => n.name)).toEqual(ids(1, 28));
+      expect(read.gltf.scenes?.[0]?.nodes).toEqual(nodes.map((_, i) => i));
+      for (const node of nodes) {
+        const mesh = node.mesh === undefined ? undefined : read.gltf.meshes?.[node.mesh];
+        expect(mesh?.primitives, node.name).toHaveLength(1);
+        const position = mesh?.primitives[0]?.attributes['POSITION'];
+        const count = position === undefined ? 0 : (read.gltf.accessors?.[position]?.count ?? 0);
+        expect(count, node.name).toBeGreaterThan(0);
+      }
+      expect(geometry.mesh).toEqual({ file: 'parts.glb', linearDeflectionMm: 0.1, nodeCount: 28 });
+    });
+
+    test('parts.glb: metres, Y up; P-001 bounds are its box, (x, y, z) mm -> (x, z, -y) / 1000', async () => {
+      const read = await readGlb(path.join(out, 'parts.glb'));
+      // P-001 lies along X: 473.4 mm long, 60 mm deep from y = 290 to 350, 45 mm high.
+      const p001 = positionBounds(read.gltf, 'P-001');
+      const expected = { min: [-0.236714, 0, -0.35], max: [0.236714, 0.045, -0.29] };
+      for (const axis of [0, 1, 2]) {
+        expect(p001.min[axis]).toBeCloseTo(expected.min[axis] ?? Number.NaN, 5);
+        expect(p001.max[axis]).toBeCloseTo(expected.max[axis] ?? Number.NaN, 5);
+      }
+      // Every part: the mesh bounds are the exact box mapped by the convention, within the
+      // 0.1 mm tessellation deflection (the triangulation never lies outside the surface).
+      for (const part of geometry.parts) {
+        const box = part.measures?.axisAlignedBox;
+        if (box === undefined) throw new Error(`${part.crafterId} has no box`);
+        const b = positionBounds(read.gltf, part.crafterId);
+        const mapped = {
+          min: [box.minMm[0] / 1000, box.minMm[2] / 1000, -box.maxMm[1] / 1000],
+          max: [box.maxMm[0] / 1000, box.maxMm[2] / 1000, -box.minMm[1] / 1000],
+        };
+        for (const axis of [0, 1, 2]) {
+          expect(Math.abs((b.min[axis] ?? 0) - (mapped.min[axis] ?? 0)), part.crafterId).toBeLessThan(1e-4);
+          expect(Math.abs((b.max[axis] ?? 0) - (mapped.max[axis] ?? 0)), part.crafterId).toBeLessThan(1e-4);
+        }
+      }
+    });
+
+    test('parts.glb: triangles face outwards (mesh volume equals solid volume)', async () => {
+      const read = await readGlb(path.join(out, 'parts.glb'));
+      for (const part of geometry.parts) {
+        const volumeM3 = meshVolume(read, part.crafterId);
+        const solidM3 = (part.measures?.volumeMm3 ?? Number.NaN) / 1e9;
+        expect(Math.abs(volumeM3 / solidM3 - 1), part.crafterId).toBeLessThan(0.002);
+      }
+    });
+
+    test('import leaves the model byte-identical', async () => {
+      expect(await sha256OfFile(modelPath)).toBe(committedFixtureSha256[hexPendantPath]);
     });
 
     test('after a parameter change the affected parts change fingerprints and the rest do not', async () => {
@@ -237,8 +347,13 @@ describe.skipIf(skipFreecad)('FreeCAD bridge', { timeout: freecadTimeoutMs }, ()
     });
   });
 
-  test('pinwheel lamp: no parts, six unlinked solids', async () => {
-    const geometry = await importOk(await copyOf(pinwheelLampPath));
+  test('pinwheel lamp: no parts, six unlinked solids, a GLB with no part nodes', async () => {
+    const out = await outputDir();
+    const geometry = await importOk(await copyOf(pinwheelLampPath), out);
+    const read = await readGlb(path.join(out, 'parts.glb'));
+    expect(read.gltf.nodes ?? []).toEqual([]);
+    expect(read.bin).toBeNull();
+    expect(geometry.mesh.nodeCount).toBe(0);
     expect(geometry.parts).toEqual([]);
     expect(geometry.unlinkedSolids.map((u) => u.objectName)).toEqual([
       'Globe',

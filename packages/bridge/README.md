@@ -1,6 +1,6 @@
 # @crafter/bridge
 
-The Node wrapper around FreeCAD's headless `freecadcmd`, and the Python job scripts it runs (guidelines section 7). Last true on 24 December 2026, roadmap tasks P0.4 and P0.5.
+The Node wrapper around FreeCAD's headless `freecadcmd`, and the Python job scripts it runs (guidelines section 7). Last true on 24 December 2026, roadmap tasks P0.4, P0.5 and P0.6.
 
 Built and tested against FreeCAD 26.3.0 on macOS (spike S1, `docs/spikes/S1-bridge-on-macos.md`). Jobs today: `import`. Not built yet: `stamp`, `set-parameters`, `clash`, `export`.
 
@@ -17,6 +17,7 @@ Built and tested against FreeCAD 26.3.0 on macOS (spike S1, `docs/spikes/S1-brid
 | `createJobRunner(options)` | The queue on its own: `run({ script, input, valueSchema, timeoutMs })` |
 | `resolveFreecadcmdPath(settingsCommandPath?, env?)` | Which `freecadcmd` to use (below) |
 | `interpretRun(evidence)` | The pure decision table from process end and result file to outcome |
+| `readGlbJson(bytes)` | Reads a GLB's header, JSON chunk and BIN chunk, no dependency |
 | `geometrySchema`, `Geometry`, `Part`, … | Zod schema and types of `geometry.json` |
 | `resultFileSchema`, `JobFile` | The job file and result file contract |
 | `BridgeFailure`, `ImportFailure` | The closed sets of failure reasons |
@@ -53,6 +54,7 @@ packages/bridge/freecad/
   crafter_common.py         JobFailure, hashing, rounding
   crafter_model.py          parts, helpers, unlinked solids, measures, fingerprints, Params
   crafter_size.py           finished size along the part (spike S2)
+  crafter_glb.py            the parts.glb writer
   crafter_import.py         the import job
   testing/                  test-only jobs (echo, sleep, raise, no result, make a variant)
 ```
@@ -82,7 +84,7 @@ The result file: `{ resultSchemaVersion: 1, freecad: { version, majorMinor }, ou
 
 ## The `import` job
 
-Input: `modelPath` (opened, never saved; its SHA-256 is checked before and after), `outputDir` (created when missing). It writes `geometry.json` into `outputDir`, atomically. It reads the shapes as saved, without a recompute: that is what the owner sees in FreeCAD. On a typed failure nothing is written.
+Input: `modelPath` (opened, never saved; its SHA-256 is checked before and after), `outputDir` (created when missing), `tessellation.linearDeflectionMm` (from `ImportInput.linearDeflectionMm`, default 0.1). It writes `parts.glb` and `geometry.json` into `outputDir` under temporary names and renames them at the end, `parts.glb` first. It reads the shapes as saved, without a recompute: that is what the owner sees in FreeCAD. On a typed failure nothing is written.
 
 ### `geometry.json`, schema version 1
 
@@ -92,6 +94,7 @@ Millimetres, FreeCAD axes, Z up. Floats are rounded to 6 decimals (directions to
 schemaVersion        1
 model                { sha256, fileName, documentName, objectCount }
 freecad              { version: App.Version(), majorMinor }
+mesh                 { file: "parts.glb", linearDeflectionMm, nodeCount }
 parts[]              sorted by CrafterId
   crafterId, objectName, label, typeId
   problems[]         empty, or any of no-shape, no-solid, several-solids, invalid-shape
@@ -150,6 +153,28 @@ Two values with two jobs. Both are `v1:` followed by the first 16 hex digits of 
 Rounding steps are about a million times the numeric noise measured on 24 December 2026: the shapes stored by FreeCAD 1.1.3 and the same shapes recomputed by 26.3 differ by at most 1.2 × 10⁻⁹ in volume, area, centre and box. A value lying within that noise of a rounding boundary (a half step, 0.0005 mm) could flip after a recompute; designed dimensions do not sit there.
 
 Known limits: a mirror image has the same `shapeFingerprint` as the original (left and right pieces group together; the owner confirms groups, guidelines 6.4). Two different shapes with equal rounded volume, area and counts would collide.
+
+## `parts.glb`
+
+One node per part that has a solid, named by its `CrafterId`, in `geometry.json` order (sorted by ID). Each node has one mesh with one primitive: `POSITION` (with min and max), `NORMAL`, and `indices` (16-bit, 32-bit above 65,535 vertices). No materials: the viewer colours parts from the design system's `part` tokens. A model with no parts gives a valid GLB with an empty scene and no BIN chunk. `asset.extras` repeats the convention and the deflection.
+
+**Coordinate convention.** glTF 2.0 as the specification says: **metres, +Y up**, right-handed. A FreeCAD point (x, y, z) in millimetres is written as **(x / 1000, z / 1000, −y / 1000)**; normals map the same way without the scale. This is a rotation (no mirror), so triangle winding is kept. Vertices are in **world coordinates**; nodes have **no transform**. So a part's `axisAlignedBox` in `geometry.json`, min (x₀, y₀, z₀) and max (x₁, y₁, z₁) mm, is the mesh box min (x₀, z₀, −y₁) / 1000 and max (x₁, z₁, −y₀) / 1000 m. `geometry.json` stays in millimetres with Z up. To show a part in model axes, a viewer either reads positions as they are (Y up, metres) or puts every node under one group scaled by 1000 and turned +90° about X.
+
+**Tessellation.** Linear deflection from the job, default 0.1 mm, never from a FreeCAD preference. Each part's shape is copied without any triangulation stored in the file, then tessellated; FreeCAD's per-face triangles are joined into one primitive. Angular deflection is whatever `Part.Shape.tessellate` uses internally; Python cannot set it, and with an empty `FREECAD_USER_HOME` no preference can change it. Normals are averaged over the triangles of each B-rep face only, so edges between faces stay sharp. The triangles face outwards: the test checks that every part's mesh volume equals its solid volume within 0.2 %.
+
+**Why the bridge writes the GLB itself, not FreeCAD's `Import.export`.** Measured on the hex pendant, 0.1 mm, three runs each (`spikes/glb-writer-choice/`):
+
+| | `Import.export` after relabelling | Own writer (`crafter_glb.py`) |
+| --- | --- | --- |
+| File size | 308,976 bytes (JSON chunk 143,540) | 183,572 bytes (JSON chunk 18,520) |
+| glTF primitives | 331, one per B-rep face | 28, one per part |
+| Nodes | 29: a root named after the document, 28 part nodes | 28 part nodes, no root |
+| Triangles | 4,992 | 4,992 |
+| Node names | Labels: correct only because every label was first neutralised, then set, then checked | `CrafterId`, no label touched |
+| Time, whole step | 32 to 37 ms (relabel 0.4, tessellate 25, export 6 to 11) | 67 to 75 ms |
+| Byte-identical on a second run | not checked | yes (tested) |
+
+The relabelling route worked here (no label was renamed). The own writer was chosen anyway: node names do not depend on FreeCAD's undocumented label rules, which silently rename duplicates; three.js makes one `Mesh` per primitive, so the viewer gets 28 meshes instead of 331 and picking, highlighting and dimming work per part with no walking up the tree; the file is 41 % smaller; units, axes and transforms are fixed by this code, not by whatever a future FreeCAD exporter does. The cost: about 35 ms more per import, about 160 lines of Python to own, and normals that are averaged rather than exact. This departs from spike S1's recommendation 8 ("the fallback writer is not needed"), on the numbers above.
 
 ## Tests
 

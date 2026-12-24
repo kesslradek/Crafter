@@ -1,0 +1,64 @@
+# Roadmap P0.6: FreeCAD's GLB exporter against the bridge's own writer, on the same model.
+#
+# Env: CMP_MODEL  a temporary copy of a fixture (never the fixture itself); opened, never saved
+#      CMP_OUT    a folder for exporter.glb, own.glb and compare.json
+#      CMP_BRIDGE packages/bridge/freecad (absolute)
+#      CMP_TOL    linear deflection in mm (default 0.1)
+# Exporter route, as roadmap P0.6 describes it: every object gets a neutral unique label, then
+# each part's label is set to its CrafterId and checked, every part shape is tessellated, then
+# Import.export. Own route: crafter_glb.write_glb, as the import job calls it.
+import sys
+
+sys.dont_write_bytecode = True
+import json, os, struct, time  # noqa: E402
+
+sys.path.insert(0, os.environ["CMP_BRIDGE"])
+import FreeCAD as App  # noqa: E402
+import Import  # noqa: E402
+import crafter_glb  # noqa: E402
+
+TOL = float(os.environ.get("CMP_TOL", "0.1"))
+OUT = os.environ["CMP_OUT"]
+
+
+def glb_json(path):
+    """The JSON chunk of a GLB, and the file size."""
+    b = open(path, "rb").read()
+    n = struct.unpack_from("<I", b, 12)[0]
+    return json.loads(b[20:20 + n]), len(b), n
+
+
+doc = App.openDocument(os.environ["CMP_MODEL"])
+parts = sorted((o for o in doc.Objects if hasattr(o, "CrafterId")), key=lambda o: o.CrafterId)
+result = {"tolMm": TOL, "parts": len(parts)}
+
+t0 = time.perf_counter()
+own = crafter_glb.write_glb(os.path.join(OUT, "own.glb"), [(o.CrafterId, o.Shape) for o in parts], TOL)
+result["own"] = dict(own, seconds=time.perf_counter() - t0)
+
+t0 = time.perf_counter()
+for i, o in enumerate(doc.Objects):
+    o.Label = f"crafter-neutral-{i:05d}"
+for o in parts:
+    o.Label = o.CrafterId
+mislabelled = [o.Name for o in parts if o.Label != o.CrafterId]
+t1 = time.perf_counter()
+for o in parts:
+    o.Shape.tessellate(TOL)
+t2 = time.perf_counter()
+Import.export(parts, os.path.join(OUT, "exporter.glb"))
+t3 = time.perf_counter()
+g, size, jsize = glb_json(os.path.join(OUT, "exporter.glb"))
+result["exporter"] = {
+    "mislabelled": mislabelled,
+    "byteCount": size, "jsonChunkByteCount": jsize,
+    "nodeCount": len(g.get("nodes", [])), "meshNodeCount": sum(1 for n in g.get("nodes", []) if "mesh" in n),
+    "primitiveCount": sum(len(m["primitives"]) for m in g.get("meshes", [])),
+    "triangleCount": sum(g["accessors"][p["indices"]]["count"] // 3 for m in g.get("meshes", []) for p in m["primitives"]),
+    "partNodeNames": [n.get("name") for n in g.get("nodes", []) if "mesh" in n],
+    "seconds": t3 - t0, "relabelSeconds": t1 - t0, "tessellateSeconds": t2 - t1, "exportSeconds": t3 - t2,
+}
+App.closeDocument(doc.Name)
+g2, _, _ = glb_json(os.path.join(OUT, "own.glb"))
+result["own"]["partNodeNames"] = [n["name"] for n in g2.get("nodes", [])]
+json.dump(result, open(os.path.join(OUT, "compare.json"), "w"), indent=1)

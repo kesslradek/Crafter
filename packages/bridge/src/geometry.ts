@@ -108,6 +108,12 @@ export const geometrySchema = z.object({
     objectCount: z.number().int(),
   }),
   freecad: z.object({ version: z.array(z.string()), majorMinor: z.string() }),
+  /** The `parts.glb` written beside this file: one node per part that has a solid. */
+  mesh: z.object({
+    file: z.literal('parts.glb'),
+    linearDeflectionMm: z.number().positive(),
+    nodeCount: z.number().int(),
+  }),
   parts: z.array(partSchema),
   unlinkedSolids: z.array(unlinkedSolidSchema),
   /** Shape objects with no `CrafterId` that are not listed as unlinked. */

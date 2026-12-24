@@ -1,9 +1,13 @@
 # The import job (guidelines 7.2): reads a .FCStd without changing it and writes geometry.json
-# into the output folder the job names (in a real library, the design's derived/ folder).
+# and parts.glb into the output folder the job names (in a real library, the design's derived/
+# folder). Both are written under temporary names and renamed at the end, parts.glb first, so a
+# failed job leaves the previous pair in place.
 #
 # Job input (job["input"]):
-#   modelPath   absolute path of the .FCStd; opened, never saved
-#   outputDir   absolute path of the folder to write into; created when missing
+#   modelPath     absolute path of the .FCStd; opened, never saved
+#   outputDir     absolute path of the folder to write into; created when missing
+#   tessellation  {"linearDeflectionMm": number > 0}, for parts.glb; set by the caller, never
+#                 taken from a FreeCAD preference
 #
 # Fails with a crafter_common.JobFailure (typed for the wrapper) when the model is missing or
 # cannot be opened, when two objects carry the same CrafterId (guidelines 7.4), or when the
@@ -19,20 +23,33 @@ import time
 import FreeCAD as App
 
 import crafter_common
+import crafter_glb
 import crafter_model
 import crafter_size
 
 GEOMETRY_SCHEMA_VERSION = 1
 GEOMETRY_FILE = "geometry.json"
+GLB_FILE = "parts.glb"
 
 
-def _write_json_atomically(path, data):
-    """Write JSON under a temporary name, then rename it into place."""
-    tmp = path + ".tmp"
-    with open(tmp, "w", encoding="utf-8") as handle:
+def _write_json(path, data):
+    """Write JSON, one item per line, with a final newline."""
+    with open(path, "w", encoding="utf-8") as handle:
         json.dump(data, handle, indent=1, ensure_ascii=False)
         handle.write("\n")
-    os.replace(tmp, path)
+
+
+def _deflection(spec):
+    """The tessellation deflection from the job input, which must be a positive number of mm."""
+    try:
+        value = float(spec["tessellation"]["linearDeflectionMm"])
+    except (KeyError, TypeError, ValueError):
+        value = 0.0
+    if not value > 0:
+        raise crafter_common.JobFailure(
+            "invalid-input", "tessellation.linearDeflectionMm must be a positive number.", {"field": "tessellation.linearDeflectionMm"}
+        )
+    return value
 
 
 def _id_sort_key(crafter_id):
@@ -137,6 +154,7 @@ def run(job):
     spec = job["input"]
     model_path = spec["modelPath"]
     output_dir = spec["outputDir"]
+    deflection = _deflection(spec)
     if not os.path.isfile(model_path):
         raise crafter_common.JobFailure("model-not-found", f"No model file at {model_path}.", {"modelPath": model_path})
     sha_before = crafter_common.sha256_of_file(model_path)
@@ -146,11 +164,19 @@ def run(job):
         content = read_document(doc)
         document_name = doc.Name
         object_count = len(doc.Objects)
+        # Shapes for the mesh, in the order of geometry.json; a part without a solid gets no node.
+        by_id = {str(o.CrafterId): o for o in doc.Objects if hasattr(o, "CrafterId")}
+        mesh_parts = [(p["crafterId"], by_id[p["crafterId"]].Shape) for p in content["parts"] if p["measures"] is not None]
+        read = time.monotonic()
+        os.makedirs(output_dir, exist_ok=True)
+        glb_tmp = os.path.join(output_dir, GLB_FILE + ".tmp")
+        mesh = crafter_glb.write_glb(glb_tmp, mesh_parts, deflection)
     finally:
         App.closeDocument(doc.Name)
-    read = time.monotonic()
+    meshed = time.monotonic()
     sha_after = crafter_common.sha256_of_file(model_path)
     if sha_after != sha_before:
+        os.remove(glb_tmp)
         raise crafter_common.JobFailure(
             "model-changed",
             "The model file changed while it was being read. Save it in FreeCAD and import again.",
@@ -166,19 +192,25 @@ def run(job):
             "objectCount": object_count,
         },
         "freecad": {"version": version, "majorMinor": f"{version[0]}.{version[1]}"},
+        "mesh": {"file": GLB_FILE, "linearDeflectionMm": deflection, "nodeCount": mesh["nodeCount"]},
     }
     geometry.update(content)
-    os.makedirs(output_dir, exist_ok=True)
-    _write_json_atomically(os.path.join(output_dir, GEOMETRY_FILE), geometry)
+    geometry_tmp = os.path.join(output_dir, GEOMETRY_FILE + ".tmp")
+    _write_json(geometry_tmp, geometry)
+    os.replace(glb_tmp, os.path.join(output_dir, GLB_FILE))
+    os.replace(geometry_tmp, os.path.join(output_dir, GEOMETRY_FILE))
     written = time.monotonic()
     return {
         "geometryFile": GEOMETRY_FILE,
+        "glbFile": GLB_FILE,
+        "glb": mesh,
         "modelSha256": sha_before,
         "partCount": len(content["parts"]),
         "unlinkedCount": len(content["unlinkedSolids"]),
         "timingsMs": {
             "open": round((opened - started) * 1000, 1),
             "read": round((read - opened) * 1000, 1),
-            "write": round((written - read) * 1000, 1),
+            "mesh": round((meshed - read) * 1000, 1),
+            "write": round((written - meshed) * 1000, 1),
         },
     }
