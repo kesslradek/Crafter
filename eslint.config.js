@@ -2,6 +2,7 @@
 // docs/guidelines.md asks for: sections 8, 9 and 10.2.
 import js from '@eslint/js';
 import { defineConfig, globalIgnores } from 'eslint/config';
+import reactHooks from 'eslint-plugin-react-hooks';
 import tseslint from 'typescript-eslint';
 
 const appImports = {
@@ -41,6 +42,16 @@ export default defineConfig(
       ],
       // Numbers in messages are normal here: "28 parts", "473.4 mm".
       '@typescript-eslint/restrict-template-expressions': ['error', { allowNumber: true }],
+    },
+  },
+
+  // React: the rules of hooks, and the mistakes the React compiler would reject.
+  {
+    files: ['packages/ui/**/*.{ts,tsx}', 'apps/web/**/*.{ts,tsx}'],
+    extends: [reactHooks.configs.flat.recommended],
+    rules: {
+      // A missing dependency is a stale value on screen, so it fails the build like any other error.
+      'react-hooks/exhaustive-deps': 'error',
     },
   },
 

@@ -2,7 +2,7 @@
 
 Version 1, 24 December 2026. Owner: Radek.
 
-Amended 24 December 2026 after the first session on the owner's Mac: FreeCAD version, library versions and install policy (section 3), repository layout (section 9), erasable syntax (section 10.2), definition of done and subagents (sections 10.6, 10.7), status of S1 (section 13). Amended again the same day after spike S1 (`docs/spikes/S1-bridge-on-macos.md`): FreeCAD path resolution, settings isolation and the stdout rule (section 7.2), behaviour observed on macOS with FreeCAD 26.3.0 (section 12), S1 closed (section 13).
+Amended 24 December 2026 after the first session on the owner's Mac: FreeCAD version, library versions and install policy (section 3), repository layout (section 9), erasable syntax (section 10.2), definition of done and subagents (sections 10.6, 10.7), status of S1 (section 13). `eslint-plugin-react-hooks` added to the stack (section 3). Amended again the same day after spike S1 (`docs/spikes/S1-bridge-on-macos.md`): FreeCAD path resolution, settings isolation and the stdout rule (section 7.2), behaviour observed on macOS with FreeCAD 26.3.0 (section 12), S1 closed (section 13).
 
 This document fixes how Crafter is built: the stack, where each piece of data lives, who may change it, and the rules every change to the code must follow. It implements "Crafter: functional requirements" (FR-01 to FR-61) and uses the Crafter design system for everything visual.
 
@@ -60,7 +60,7 @@ Three rules hold the design together:
 | PDF | Print routes rendered to PDF by Playwright's Chromium | One layout engine for screen and paper; title block on every sheet (FR-01) | PDF libraries that need a second layout |
 | Images | `sharp` for thumbnails | Fast, no external service | Storing only originals |
 | Tests | Vitest for unit and integration; Playwright for end-to-end | One runner for TypeScript; real browser for the viewer | Jest |
-| Lint and format | ESLint with `typescript-eslint`, Prettier | Widest tool support | None |
+| Lint and format | ESLint with `typescript-eslint` and `eslint-plugin-react-hooks`, Prettier | Widest tool support; the hooks rules catch stale values and misordered hooks, and fail the build | None |
 | Bridge | Python scripts run by `freecadcmd`, FreeCAD's own interpreter | FreeCAD is the only tool that reads its files with full fidelity | Re-implementing FreeCAD's document model in JavaScript |
 
 Versions: use the latest stable release of each library when the repository is created, then let the lockfile pin them. Upgrade deliberately, one library at a time, with the test suite green before and after.
