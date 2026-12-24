@@ -1,9 +1,20 @@
 // The model view (artboards C to H5; roadmap V1.8, V1.9; FR-54, FR-55, FR-56): the parts grouped
 // by layer beside the 3D viewer, and the part panel once a part is selected. The selection is the
-// one Zustand store's, so the list, the viewer and later the cut list share it. Before there is
-// anything to draw, the view says what is missing and offers the one action that fixes it.
-import { EmptyState, ErrorLine, Notice, PropertyList, ViewerFrame } from '@crafter/ui';
-import { useEffect, useMemo, useRef, useState } from 'react';
+// one Zustand store's, so the list, the viewer and later the cut list share it. Parts and layers
+// can be hidden from the drawing (FR-38), the safety layer never (FR-43), and while anything is
+// hidden the viewer's foot says so. Before there is anything to draw, the view says what is
+// missing and offers the one action that fixes it.
+import {
+  Button,
+  EmptyState,
+  ErrorLine,
+  IconSlot,
+  Notice,
+  PropertyList,
+  Text,
+  ViewerFrame,
+} from '@crafter/ui';
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { useAttachModel, useReconciliation } from '../../api/designs.ts';
 import { useDesignParts, usePartsGlb } from '../../api/parts.ts';
 import type { DesignView } from '../../app/DesignShell.tsx';
@@ -14,13 +25,21 @@ import { ReadFailure } from '../../app/notices.tsx';
 import { settleSummary } from '../../app/settle.ts';
 import { reconcilePath } from '../../pages.ts';
 import { useSelection } from '../../state/selection.ts';
+import {
+  hasVisibilityControl,
+  hiddenParts,
+  hiddenSummary,
+  type HiddenSummary,
+} from '../../state/visibility.ts';
 import { readPageViewerColours } from '../../viewer/colours.ts';
 import type { ViewerModel } from '../../viewer/model.ts';
+import { pointsOfShown } from '../../viewer/framing.ts';
 import { ModelViewer, pointsOf, type ViewRequest } from '../../viewer/ModelViewer.tsx';
 import { ChangedSinceImportNotice, SettleNotice } from './ModelNotices.tsx';
 import { groupByLayer, type ListedPart } from './part-list.ts';
 import { PartList } from './PartList.tsx';
 import { PartPanel } from './PartPanel.tsx';
+import { hiddenSentence } from './visibility-wording.ts';
 
 /** The gestures of the orbit controls, every one named (roadmap V1.8). */
 export const viewerHint =
@@ -103,16 +122,40 @@ function BeforeImport({ design }: { design: DesignView }) {
   );
 }
 
+/**
+ * The viewer foot's line while anything is hidden (FR-43's "nobody misses what is hidden", on the
+ * screen): how many parts from which layers, and "Show all parts".
+ */
+function HiddenLine({ summary, onShowAll }: { summary: HiddenSummary; onShowAll: () => void }) {
+  return (
+    <div className="app-viewer-hidden">
+      <span className="app-viewer-hidden-words">
+        <IconSlot name="hide" />
+        <Text style="body" as="p">
+          {hiddenSentence(summary)}
+        </Text>
+      </span>
+      <Button variant="quiet" icon="show" label="Show all parts" onClick={onShowAll} />
+    </div>
+  );
+}
+
 function ViewerPane({
   model,
   parts,
   name,
   missingSelected,
+  hiddenIds,
+  status,
 }: {
   model: ViewerModel;
   parts: readonly ListedPart[];
   name: string;
   missingSelected: ListedPart | undefined;
+  /** The parts not drawn. */
+  hiddenIds: ReadonlySet<string>;
+  /** The foot's line about them, while there are any. */
+  status: ReactNode;
 }) {
   const selectedId = useSelection((state) => state.selectedId);
   const matchIds = useSelection((state) => state.matchIds);
@@ -128,26 +171,33 @@ function ViewerPane({
         {colours.message}
       </Notice>
     );
-  const selectedMesh = model.parts.find((p) => p.id === selectedId);
+  const selectedMesh = model.parts.find((p) => p.id === selectedId && !hiddenIds.has(p.id));
+  const drawnCount = model.parts.filter((p) => !hiddenIds.has(p.id)).length;
+  const hiddenWords =
+    drawnCount === model.parts.length
+      ? ''
+      : `, ${count(model.parts.length - drawnCount, 'part', 'parts')} hidden`;
   const label =
     selected === undefined
-      ? `${name}, ${count(model.parts.length, 'part', 'parts')}, no part selected`
+      ? `${name}, ${count(model.parts.length, 'part', 'parts')}${hiddenWords}, no part selected`
       : selectedMesh === undefined
         ? `${name}; the selected part, ${selected.code}, is not in the model`
-        : `${name}, ${selected.code} ${selected.label ?? ''} selected, other parts dimmed`;
+        : `${name}, ${selected.code} ${selected.label ?? ''} selected, other parts dimmed${hiddenWords}`;
   return (
     <ViewerFrame
       onReset={() => {
         setView({ kind: 'reset', points: pointsOf(model), seq: view.seq + 1 });
       }}
       onFit={() => {
+        // The selection if there is one, else what is drawn; with every part hidden, the whole model.
         const points =
           selectedMesh === undefined
-            ? pointsOf(model)
+            ? pointsOfShown(model, hiddenIds)
             : [selectedMesh.geometry.getAttribute('position').array];
         setView({ kind: 'fit', points, seq: view.seq + 1 });
       }}
       hint={viewerHint}
+      status={status}
       {...(selected === undefined
         ? {}
         : {
@@ -172,6 +222,7 @@ function ViewerPane({
         selectedId={selected === undefined ? null : selected.code}
         matchIds={matches}
         selectableIds={selectable}
+        hiddenIds={hiddenIds}
         onSelect={select}
         label={label}
         view={view}
@@ -192,16 +243,33 @@ function ImportedModel({ design }: { design: DesignView }) {
   const matchIds = useSelection((state) => state.matchIds);
   const select = useSelection((state) => state.select);
   const showMatches = useSelection((state) => state.showMatches);
+  const hiddenCodes = useSelection((state) => state.hiddenByDesign[code]);
+  const hide = useSelection((state) => state.hide);
+  const show = useSelection((state) => state.show);
+  const showAll = useSelection((state) => state.showAll);
+  const keepHidden = useSelection((state) => state.keepHidden);
   const [find, setFind] = useState('');
   const list = useRef<HTMLDivElement>(null);
+  const viewSection = useRef<HTMLElement>(null);
   const [colours] = useState(() => readPageViewerColours(document.documentElement));
   const importedAt = detail.draft?.importedAt ?? null;
-  useSelectionInAddress();
+  useSelectionInAddress(code);
 
   // A selection made in the viewer brings its row into view in the list.
   useEffect(() => {
     list.current?.querySelector('.cr-row-selected')?.scrollIntoView({ block: 'nearest' });
   }, [selectedId]);
+
+  // After an import, a part no longer drawn leaves the hidden set, so it is not hidden when it
+  // comes back; a part new to the drawing was never in it, so it is shown.
+  const plannedParts = partsValue?.parts;
+  useEffect(() => {
+    if (plannedParts === undefined) return;
+    keepHidden(
+      code,
+      plannedParts.filter(hasVisibilityControl).map((part) => part.code),
+    );
+  }, [code, plannedParts, keepHidden]);
 
   const openReconcile = () => {
     navigate(reconcilePath(code));
@@ -279,6 +347,13 @@ function ImportedModel({ design }: { design: DesignView }) {
   }
   const parts = partsRead.data.value.parts;
   const groups = groupByLayer(parts, find);
+  // What is hidden now: the store's set, less anything no longer drawn (before the effect above runs).
+  const hidden = new Set(hiddenParts(parts, new Set(hiddenCodes)).map((part) => part.code));
+  const summary = hiddenSummary(
+    parts,
+    hidden,
+    groupByLayer(parts, '').map((group) => group.layerCode),
+  );
   const selected = parts.find((p) => p.code === selectedId);
   const model = glb.data?.ok === true ? glb.data.value : undefined;
   const labelOf = (partCode: string) => parts.find((p) => p.code === partCode)?.label ?? partCode;
@@ -295,11 +370,18 @@ function ImportedModel({ design }: { design: DesignView }) {
         <div ref={list} className="app-model-list-col">
           <PartList
             groups={groups}
-            total={parts.length}
+            parts={parts}
             find={find}
             onFind={setFind}
             selectedId={selected?.code ?? null}
             onSelect={select}
+            hidden={hidden}
+            onHide={(targets) => {
+              hide(code, targets);
+            }}
+            onShow={(codes) => {
+              show(code, codes);
+            }}
             empty={
               toAdopt > 0
                 ? `No parts in the plan yet. The model has ${count(toAdopt, 'part', 'parts')} with IDs to adopt on the reconcile screen.`
@@ -307,7 +389,7 @@ function ImportedModel({ design }: { design: DesignView }) {
             }
           />
         </div>
-        <section className="app-model-view" aria-label="Model">
+        <section ref={viewSection} className="app-model-view" aria-label="Model">
           {glb.data === undefined ? (
             <div className="cr-viewer">
               <p className="cr-t-body cr-muted" role="status">
@@ -324,6 +406,22 @@ function ImportedModel({ design }: { design: DesignView }) {
               name={detail.design.name}
               missingSelected={
                 selected !== undefined && selected.modelState === 'missing' ? selected : undefined
+              }
+              hiddenIds={hidden}
+              status={
+                summary === null ? undefined : (
+                  <HiddenLine
+                    summary={summary}
+                    onShowAll={() => {
+                      // The line goes with what it reports; focus moves to "Fit model" beside it,
+                      // in the same frame, rather than to the page.
+                      viewSection.current
+                        ?.querySelector<HTMLButtonElement>('button[aria-label="Fit model"]')
+                        ?.focus();
+                      showAll(code);
+                    }}
+                  />
+                )
               }
             />
           )}

@@ -71,6 +71,8 @@ const designBar = (page: Page) => page.getByRole('banner');
 const destination = (page: Page, name: 'Model' | 'Reconcile' | 'Cut list') =>
   designBar(page).getByRole('link', { name: name === 'Reconcile' ? /^Reconcile/ : name });
 const panel = (page: Page) => page.getByRole('complementary');
+/** Every button in the part list but the show and hide controls of its rows and layer heads. */
+const notAToggle = /^(?!(Hide|Show) )/;
 const listButton = (page: Page, name: string) =>
   page.getByRole('region', { name: /^Parts, / }).getByRole('button', { name, exact: true });
 const partNames = (page: Page) =>
@@ -192,7 +194,9 @@ test('the pinwheel lamp, from an empty library to a printed cut list, through th
   await destination(page, 'Model').click();
   await expect(page).toHaveURL('/designs/PW-001');
   await waitForViewer(page);
-  await expect(page.getByRole('region', { name: 'Parts, 6' }).getByRole('button')).toHaveCount(6);
+  await expect(
+    page.getByRole('region', { name: 'Parts, 6' }).getByRole('button', { name: notAToggle }),
+  ).toHaveCount(6);
   expect(await partNames(page)).toEqual(['P-001', 'P-002', 'P-003', 'P-004', 'P-005', 'P-006']);
   await shot(page, testInfo, '08-model-six-parts');
   const point = await visiblePointOf(page, 'P-002');
@@ -430,7 +434,9 @@ test('the hex pendant: IDs already in the model adopted on the reconcile screen,
   // The group of five ring segments, confirmed from the panel.
   await destination(page, 'Model').click();
   await waitForViewer(page);
-  await expect(page.getByRole('region', { name: 'Parts, 28' }).getByRole('button')).toHaveCount(28);
+  await expect(
+    page.getByRole('region', { name: 'Parts, 28' }).getByRole('button', { name: notAToggle }),
+  ).toHaveCount(28);
   await listButton(page, 'Ring segment 2').click();
   await panel(page).getByRole('button', { name: 'Review the group…' }).click();
   await panel(page).getByRole('button', { name: 'Confirm group of 5' }).click();

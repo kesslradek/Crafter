@@ -12,6 +12,8 @@
 //   drawn over.
 // - A solid with no ID (D24): a dashed `accent-text` outline of its edges, never filled, never
 //   selectable.
+// - A hidden part (FR-38): not drawn at all, so it cannot be picked; everything above applies to
+//   the parts that are drawn. Solids with no ID are never hidden.
 //
 // Takes data and callbacks; fetches nothing. Picking goes through three-mesh-bvh. The canvas is
 // not in the tab order: the part list beside it is the keyboard path to everything a click does.
@@ -50,6 +52,8 @@ const dashShare = 1 / 120;
 
 const noRaycast = () => undefined;
 
+const noneHidden: ReadonlySet<string> = new Set();
+
 /** Bring the camera back: `fit` frames `points` from where it looks now, `reset` from the first view. */
 export interface ViewRequest {
   readonly kind: 'fit' | 'reset';
@@ -67,6 +71,8 @@ export interface ModelViewerProps {
   readonly matchIds: ReadonlySet<string>;
   /** Parts a click may select: those the plan holds. A part still to adopt is drawn, not selected. */
   readonly selectableIds: ReadonlySet<string>;
+  /** Parts not drawn, so not pickable (FR-38). */
+  readonly hiddenIds?: ReadonlySet<string>;
   /** A part was clicked (its CrafterId), or empty space was (null). */
   readonly onSelect: (id: string | null) => void;
   /** Accessible name of the drawing. */
@@ -232,6 +238,7 @@ export function ModelViewer({
   selectedId,
   matchIds,
   selectableIds,
+  hiddenIds = noneHidden,
   onSelect,
   label,
   view,
@@ -240,7 +247,12 @@ export function ModelViewer({
   const dashSize = useMemo(() => model.box.getSize(new Vector3()).length() * dashShare, [model.box]);
   const materials = useMaterials(colours, dashSize);
   const lineMaterials = useMemo(() => [materials.through, materials.unlinked], [materials]);
-  const selected = model.parts.find((part) => part.id === selectedId);
+  const drawn = useMemo(
+    () => model.parts.filter((part) => !hiddenIds.has(part.id)),
+    [model.parts, hiddenIds],
+  );
+  // The store never leaves the selection hidden; if it were, there would be nothing to highlight.
+  const selected = drawn.find((part) => part.id === selectedId);
   // A selected part with no geometry has nothing to highlight: everything stays at rest.
   const shownSelection = selected === undefined ? null : selected.id;
 
@@ -265,7 +277,7 @@ export function ModelViewer({
         }}
       >
         <group onClick={onClick}>
-          {model.parts.map((part) => {
+          {drawn.map((part) => {
             const paint = paintOf(part.id, shownSelection, matchIds);
             return (
               <mesh

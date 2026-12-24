@@ -1,6 +1,14 @@
-import { Box3, PerspectiveCamera, Vector3 } from 'three';
+import {
+  Box3,
+  BufferGeometry,
+  EdgesGeometry,
+  Float32BufferAttribute,
+  PerspectiveCamera,
+  Vector3,
+} from 'three';
 import { describe, expect, test } from 'vitest';
-import { framePoints } from './framing.ts';
+import { framePoints, pointsOfShown } from './framing.ts';
+import type { ViewerModel } from './model.ts';
 
 const cornersOf = (box: Box3): number[] => {
   const out: number[] = [];
@@ -56,5 +64,28 @@ describe('framePoints', () => {
     const framing = framePoints([ring], new Vector3(0, 1, 0), 35, 1);
     expect(framing?.position.y).toBeGreaterThan(0.06);
     expect(framePoints([[]], view, 35, 1)).toBeNull();
+  });
+});
+
+describe('what "Fit model" frames while parts are hidden', () => {
+  const item = (x: number) => {
+    const geometry = new BufferGeometry();
+    geometry.setAttribute('position', new Float32BufferAttribute([x, 0, 0, x + 0.1, 0, 0, x, 0.1, 0], 3));
+    return { geometry, edges: new EdgesGeometry(geometry) };
+  };
+  const model: ViewerModel = {
+    parts: [
+      { id: 'P-001', ...item(0) },
+      { id: 'P-002', ...item(1) },
+    ],
+    unlinked: [{ objectName: 'Body', ...item(2) }],
+    box: new Box3(),
+  };
+  const xs = (points: ArrayLike<number>[]) => points.map((p) => p[0]);
+
+  test('the parts shown and the solids with no ID; with every part hidden, the whole model', () => {
+    expect(xs(pointsOfShown(model, new Set()))).toEqual([0, 1, 2]);
+    expect(xs(pointsOfShown(model, new Set(['P-001'])))).toEqual([1, 2]);
+    expect(xs(pointsOfShown(model, new Set(['P-001', 'P-002'])))).toEqual([0, 1, 2]);
   });
 });

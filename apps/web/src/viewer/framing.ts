@@ -4,6 +4,7 @@
 // it sees, not at the middle of the box: a box's corners stand far outside a hexagon seen from
 // above at an angle.
 import { Vector3 } from 'three';
+import type { ViewerModel } from './model.ts';
 
 /**
  * Room left round the framed drawing, as a share of the distance: enough that the frame's
@@ -79,4 +80,16 @@ export function framePoints(
     .add(up.clone().multiplyScalar(cy))
     .add(back.clone().multiplyScalar(cz));
   return { position: back.multiplyScalar(distance).add(target), target };
+}
+
+/**
+ * The vertices "Fit model" frames while `hiddenIds` are hidden (FR-38): the parts drawn and the
+ * solids with no ID, which are never hidden. With every part hidden, the whole model's, so the
+ * view stays on where the model is.
+ */
+export function pointsOfShown(model: ViewerModel, hiddenIds: ReadonlySet<string>): ArrayLike<number>[] {
+  const shown = model.parts.filter((part) => !hiddenIds.has(part.id));
+  return [...(shown.length === 0 ? model.parts : shown), ...model.unlinked].map(
+    (item) => item.geometry.getAttribute('position').array,
+  );
 }

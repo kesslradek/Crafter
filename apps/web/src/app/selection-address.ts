@@ -9,18 +9,21 @@ import { paramOf, replaceParam, useAppLocation } from './navigation.ts';
 
 /**
  * On arrival, and whenever the address changes, the address names the selection: a link from
- * another screen, or one without the parameter, selects that part or none. After that, every
+ * another screen, or one without the parameter, selects that part or none, in `designCode`, the
+ * design whose page this is (so a hidden part named there is shown again). After that, every
  * change of the selection is written back into the address in place, adding no history entry.
  */
-export function useSelectionInAddress(): void {
+export function useSelectionInAddress(designCode: string): void {
   const inAddress = paramOf(useAppLocation(), partParam);
   const selectedId = useSelection((state) => state.selectedId);
   const select = useSelection((state) => state.select);
+  const enterDesign = useSelection((state) => state.enterDesign);
   const arrived = useRef(false);
 
   useEffect(() => {
+    enterDesign(designCode);
     select(inAddress);
-  }, [inAddress, select]);
+  }, [designCode, inAddress, enterDesign, select]);
 
   useEffect(() => {
     // The first run is the arrival, where the address wins. Later runs read the store itself, not

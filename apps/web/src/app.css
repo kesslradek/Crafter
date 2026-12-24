@@ -184,3 +184,30 @@
   min-height: var(--height-preview);
   justify-content: flex-start;
 }
+
+/* Parts hidden from the drawing (FR-38). A hidden part's row is muted (`cr-muted` on the row,
+   which its cells inherit); its name is a row button, which sets its own ink, so it is muted here
+   too. The row also says "Hidden" and its control shows the hide icon: colour only confirms. */
+.app-model-list tr.cr-muted .cr-rowbtn {
+  color: var(--ink-muted);
+}
+/* A part's code never breaks at its hyphen, now that the row has a third column for its control. */
+.app-model-list .cr-table td.cr-t-code {
+  white-space: nowrap;
+}
+/* The viewer foot's line about hidden parts takes a row of its own above the hint: the icon and
+   the sentence, which wraps beside the icon, then "Show all parts". */
+.app-viewer-hidden {
+  flex: 1 0 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: var(--space-2) var(--space-4);
+}
+.app-viewer-hidden-words {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-2);
+  min-width: 0;
+}
