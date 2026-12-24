@@ -15,6 +15,29 @@ const axisAlignedBoxSchema = z.object({
   sizeMm: vectorMm,
 });
 
+/** A unit vector in the model's axes. */
+const direction = z.tuple([z.number(), z.number(), z.number()]);
+
+/** How the frame of the finished size was found (spike S2). */
+export const finishedSizeMethodSchema = z.enum([
+  'planar-faces',
+  'planar-face-and-principal-axis',
+  'principal-axes',
+  'global-axes',
+]);
+
+/**
+ * The smallest box around the part in its own orientation: the blank (guidelines 7.2, FR-05).
+ * Sorted ascending, each size with its direction. None of them is called the length: which one
+ * runs with the grain is Crafter's fact, not the model's (roadmap G6).
+ */
+export const finishedSizeSchema = z.object({
+  sizesMm: vectorMm,
+  /** Direction of each size. Signs fixed; the third is the cross product of the first two. */
+  axes: z.tuple([direction, direction, direction]),
+  method: finishedSizeMethodSchema,
+});
+
 /** What a shape measures. Present whenever the shape has at least one solid. */
 export const measuresSchema = z.object({
   volumeMm3: z.number(),
@@ -25,6 +48,8 @@ export const measuresSchema = z.object({
   /** Centre of mass, or null when the solids have no volume. */
   centreMm: vectorMm.nullable(),
   axisAlignedBox: axisAlignedBoxSchema,
+  /** Null only for a shape with no vertices. */
+  finishedSize: finishedSizeSchema.nullable(),
 });
 
 /** Why a part is not exactly one valid solid (guidelines 7.1). */
@@ -98,3 +123,6 @@ export type PartProblem = z.infer<typeof partProblemSchema>;
 export type Measures = z.infer<typeof measuresSchema>;
 export type UnlinkedSolid = z.infer<typeof unlinkedSolidSchema>;
 export type Parameter = z.infer<typeof parameterSchema>;
+export type FinishedSize = z.infer<typeof finishedSizeSchema>;
+export type FinishedSizeMethod = z.infer<typeof finishedSizeMethodSchema>;
+export type Direction = z.infer<typeof direction>;

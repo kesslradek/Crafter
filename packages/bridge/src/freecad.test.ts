@@ -162,6 +162,30 @@ describe.skipIf(skipFreecad)('FreeCAD bridge', { timeout: freecadTimeoutMs }, ()
       expect(new Set(ids(1, 6).map(placement)).size).toBe(6);
     });
 
+    test('S2: all six ring segments report a 45 x 60 x 473.4 mm blank, within 0.1 mm', () => {
+      const parts = byId(geometry);
+      const segLen = geometry.parameters.find((p) => p.alias === 'seg_len')?.value;
+      expect(segLen).toBeCloseTo(473.427, 3);
+      ids(1, 6).forEach((id, index) => {
+        const size = parts.get(id)?.measures?.finishedSize;
+        if (size == null) throw new Error(`${id} has no finished size`);
+        const [thickness, width, long] = size.sizesMm;
+        expect(Math.abs(thickness - 45), id).toBeLessThanOrEqual(0.1);
+        expect(Math.abs(width - 60), id).toBeLessThanOrEqual(0.1);
+        expect(Math.abs(long - 473.4), id).toBeLessThanOrEqual(0.1);
+        // Stronger than the acceptance: equal to the model's own seg_len to 1 micrometre.
+        expect(Math.abs(long - (segLen ?? Number.NaN)), id).toBeLessThanOrEqual(0.001);
+        // The 45 mm size is vertical; the long size runs along the segment, which is turned
+        // by -60 degrees per segment about Z.
+        const [, , vertical] = size.axes[0];
+        expect(Math.abs(vertical), id).toBeGreaterThan(1 - 1e-9);
+        const turn = (-60 * index * Math.PI) / 180;
+        const [x, y, z] = size.axes[2];
+        expect(Math.abs(x * Math.cos(turn) + y * Math.sin(turn)), id).toBeGreaterThan(1 - 1e-9);
+        expect(Math.abs(z), id).toBeLessThan(1e-9);
+      });
+    });
+
     test('two runs on the same file write byte-identical geometry.json', async () => {
       const first = await outputDir();
       const second = await outputDir();
@@ -225,6 +249,20 @@ describe.skipIf(skipFreecad)('FreeCAD bridge', { timeout: freecadTimeoutMs }, ()
       'StoneBase',
     ]);
     expect(geometry.helperCount).toBe(0);
+    const sizes = new Map(
+      geometry.unlinkedSolids.map((u) => [u.objectName, u.measures.finishedSize?.sizesMm]),
+    );
+    const near = (actual: readonly number[] | undefined, expected: readonly number[]) => {
+      expect(actual).toHaveLength(3);
+      expected.forEach((v, i) => {
+        expect(Math.abs((actual?.[i] ?? Number.NaN) - v)).toBeLessThanOrEqual(0.1);
+      });
+    };
+    for (const plank of ['Plank1', 'Plank2', 'Plank3', 'Plank4']) {
+      near(sizes.get(plank), [22, 140, 1400]);
+    }
+    near(sizes.get('StoneBase'), [60, 320, 320]);
+    near(sizes.get('Globe'), [220, 220, 220]);
     expect(geometry.parameters.find((p) => p.alias === 'plank_length')).toMatchObject({
       value: 1400,
       unit: 'mm',

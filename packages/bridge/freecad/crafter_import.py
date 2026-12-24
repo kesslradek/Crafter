@@ -20,6 +20,7 @@ import FreeCAD as App
 
 import crafter_common
 import crafter_model
+import crafter_size
 
 GEOMETRY_SCHEMA_VERSION = 1
 GEOMETRY_FILE = "geometry.json"
@@ -68,10 +69,10 @@ def _shape_of(obj):
     return obj.Shape if crafter_model.is_shape_object(obj) else None
 
 
-def describe_part(obj, size_function):
+def describe_part(obj):
     """Everything geometry.json says about one part."""
     shape = _shape_of(obj)
-    m = crafter_model.measures(shape, size_function)
+    m = crafter_model.measures(shape, crafter_size.finished_size)
     return {
         "crafterId": str(obj.CrafterId),
         "objectName": obj.Name,
@@ -85,9 +86,9 @@ def describe_part(obj, size_function):
     }
 
 
-def describe_unlinked(obj, size_function):
+def describe_unlinked(obj):
     """What geometry.json says about a solid that looks like a part but has no CrafterId."""
-    m = crafter_model.measures(obj.Shape, size_function)
+    m = crafter_model.measures(obj.Shape, crafter_size.finished_size)
     return {
         "objectName": obj.Name,
         "label": obj.Label,
@@ -97,7 +98,7 @@ def describe_unlinked(obj, size_function):
     }
 
 
-def read_document(doc, size_function=None):
+def read_document(doc):
     """Parts, unlinked solids, helper count, stale objects and parameters of an open document."""
     part_objects = [o for o in doc.Objects if hasattr(o, "CrafterId")]
     duplicates = _duplicates(part_objects)
@@ -118,19 +119,19 @@ def read_document(doc, size_function=None):
         else:
             helpers += 1
     parts = sorted(
-        (describe_part(o, size_function) for o in part_objects),
+        (describe_part(o) for o in part_objects),
         key=lambda p: _id_sort_key(p["crafterId"]),
     )
     return {
         "parts": parts,
-        "unlinkedSolids": sorted((describe_unlinked(o, size_function) for o in unlinked), key=lambda u: u["objectName"]),
+        "unlinkedSolids": sorted((describe_unlinked(o) for o in unlinked), key=lambda u: u["objectName"]),
         "helperCount": helpers,
         "staleObjectNames": sorted(o.Name for o in doc.Objects if any(s in o.State for s in ("Touched", "Invalid", "Error"))),
         "parameters": crafter_model.parameters(doc),
     }
 
 
-def run(job, size_function=None):
+def run(job):
     """Run the import job. Returns the small summary that goes into the result file."""
     started = time.monotonic()
     spec = job["input"]
@@ -142,7 +143,7 @@ def run(job, size_function=None):
     doc = _open(model_path)
     opened = time.monotonic()
     try:
-        content = read_document(doc, size_function)
+        content = read_document(doc)
         document_name = doc.Name
         object_count = len(doc.Objects)
     finally:

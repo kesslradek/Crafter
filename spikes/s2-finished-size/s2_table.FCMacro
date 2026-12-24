@@ -1,0 +1,60 @@
+# Spike S2: finished size along the part. Runs the bridge's own crafter_size module (the code the
+# import job uses) over every solid of a model and writes the evidence for docs/spikes/S2.
+#
+# Env: S2_MODEL  a temporary copy of a fixture (never the fixture itself); opened, never saved
+#      S2_OUT    a JSON file to write
+#      S2_BRIDGE packages/bridge/freecad (absolute)
+# Per solid: axis-aligned box, finished size and its axes, the winning method, the size from the
+# principal axes of inertia alone, and the time taken. Then a robustness check: each ring segment,
+# the canopy and a cable turned by 20 seeded random rotations must give the same finished size.
+import sys
+
+sys.dont_write_bytecode = True
+import json, math, os, random, time  # noqa: E402
+
+sys.path.insert(0, os.environ["S2_BRIDGE"])
+import FreeCAD as App  # noqa: E402
+import crafter_size  # noqa: E402
+
+doc = App.openDocument(os.environ["S2_MODEL"])
+rows = []
+started = time.perf_counter()
+for obj in doc.Objects:
+    if not obj.isDerivedFrom("Part::Feature") or len(obj.Shape.Solids) != 1:
+        continue
+    if not hasattr(obj, "CrafterId") and obj.InList and any(o.isDerivedFrom("Part::Feature") for o in obj.InList):
+        continue  # a helper consumed by another shape
+    shape = obj.Shape
+    t0 = time.perf_counter()
+    size = crafter_size.finished_size(shape)
+    dt = time.perf_counter() - t0
+    box = shape.optimalBoundingBox(False, False)
+    rows.append({
+        "id": getattr(obj, "CrafterId", None), "object": obj.Name, "label": obj.Label,
+        "aabbMm": [box.XLength, box.YLength, box.ZLength],
+        "sizesMm": size["sizesMm"], "axes": [[a.x, a.y, a.z] for a in size["axes"]],
+        "method": size["method"], "candidates": size["candidateCount"],
+        "principalOnlyMm": crafter_size.principal_only_size(shape),
+        "planarNormals": len(crafter_size.planar_normals(shape)), "ms": dt * 1000,
+    })
+total_ms = (time.perf_counter() - started) * 1000
+
+rng = random.Random(20261224)
+def random_rotation():
+    axis = App.Vector(rng.uniform(-1, 1), rng.uniform(-1, 1), rng.uniform(-1, 1))
+    return App.Rotation(axis, rng.uniform(0, 360))
+robust = []
+for name in ("Segment1", "Segment2", "Canopy", "Cable1", "Profile1"):
+    obj = doc.getObject(name)
+    if obj is None:
+        continue
+    base = crafter_size.finished_size(obj.Shape)["sizesMm"]
+    worst = 0.0
+    for _ in range(20):
+        turned = obj.Shape.copy()
+        turned.rotate(App.Vector(rng.uniform(-500, 500), rng.uniform(-500, 500), 0), random_rotation().Axis, rng.uniform(0, 360))
+        s = crafter_size.finished_size(turned)["sizesMm"]
+        worst = max(worst, max(abs(a - b) for a, b in zip(s, base)))
+    robust.append({"object": name, "sizesMm": base, "worstDeviationMm": worst, "turns": 20})
+App.closeDocument(doc.Name)
+json.dump({"rows": rows, "totalMs": total_ms, "robustness": robust}, open(os.environ["S2_OUT"], "w"), indent=1)

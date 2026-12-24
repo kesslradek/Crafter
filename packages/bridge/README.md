@@ -1,6 +1,6 @@
 # @crafter/bridge
 
-The Node wrapper around FreeCAD's headless `freecadcmd`, and the Python job scripts it runs (guidelines section 7). Last true on 24 December 2026, roadmap task P0.4.
+The Node wrapper around FreeCAD's headless `freecadcmd`, and the Python job scripts it runs (guidelines section 7). Last true on 24 December 2026, roadmap tasks P0.4 and P0.5.
 
 Built and tested against FreeCAD 26.3.0 on macOS (spike S1, `docs/spikes/S1-bridge-on-macos.md`). Jobs today: `import`. Not built yet: `stamp`, `set-parameters`, `clash`, `export`.
 
@@ -52,6 +52,7 @@ packages/bridge/freecad/
   crafter_bridge.FCMacro    the entry: every job starts here
   crafter_common.py         JobFailure, hashing, rounding
   crafter_model.py          parts, helpers, unlinked solids, measures, fingerprints, Params
+  crafter_size.py           finished size along the part (spike S2)
   crafter_import.py         the import job
   testing/                  test-only jobs (echo, sleep, raise, no result, make a variant)
 ```
@@ -99,6 +100,7 @@ parts[]              sorted by CrafterId
     volumeMm3, areaMm2, solidCount, faceCount, edgeCount
     centreMm         centre of mass [x, y, z]
     axisAlignedBox   { minMm, maxMm, sizeMm }: OCCT's optimal box from the exact geometry
+    finishedSize     { sizesMm, axes, method }: the blank, in the part's own orientation (below)
   shapeFingerprint, placementFingerprint
 unlinkedSolids[]     sorted by object name: objectName, label, typeId, measures, shapeFingerprint
 helperCount          shape objects without CrafterId that are not unlinked solids
@@ -111,6 +113,12 @@ No mass: the bridge does not know the material (roadmap G1). Mass is computed in
 A part is any object with a `CrafterId`, never decided by name, label or visibility. A part that is not exactly one valid solid is reported with its `problems`, not dropped.
 
 `parameters`: `value` is in `unit`. Units are FreeCAD's internal ones: `mm`, `mm^2`, `mm^3`, `deg`, `kg`, `s`; `null` for a plain number. A text cell, a cell in error, or any other quantity type has `value: null`. `comment` is column C of the same row, or null.
+
+### Finished size (spike S2, FR-05, roadmap G6)
+
+The smallest box that holds the part in its own orientation: the blank. A ring segment of the hex pendant is 271.4 × 410.0 × 45 mm along the model's axes and 45 × 60 × 473.427 mm along its own. `sizesMm` is sorted ascending; `axes[i]` is the direction of `sizesMm[i]` in the model's axes, sign fixed so the largest component is positive, the third the cross product of the first two. None of the three is called the length: which one runs with the grain is Crafter's fact (G6).
+
+How (`crafter_size.py`): candidate frames from every ordered pair of planar-face normals, from each planar normal with the most perpendicular principal axis of inertia (cylinders), from the principal axes, and the global axes; each ranked by the box around the vertices and points along curved edges; those within 1 % of the best measured exactly with OCCT's optimal box on the rotated shape. `method` names the rule of the winning frame: `planar-faces`, `planar-face-and-principal-axis`, `principal-axes` or `global-axes`. Evidence, the full table and the cases where it is wrong (a flexible LED strip modelled as a closed band): `docs/spikes/S2-finished-size.md`.
 
 ### Unlinked solids (roadmap G3)
 
@@ -136,7 +144,7 @@ The list is a proposal; the owner confirms each one before Crafter stamps it (gu
 
 Two values with two jobs. Both are `v1:` followed by the first 16 hex digits of the SHA-256 of a canonical text; the prefix changes if the definition does.
 
-- **`shapeFingerprint`**: the same for congruent parts wherever they sit; changes when the shape changes. Built from volume rounded to 0.01 mm³, area to 0.01 mm², face count and edge count. Ring segments 2 to 6 of the hex pendant share one; segment 1, with its cable hole, differs.
+- **`shapeFingerprint`**: the same for congruent parts wherever they sit; changes when the shape changes. Built from volume rounded to 0.01 mm³, area to 0.01 mm², face count, edge count, and the three finished sizes sorted ascending, rounded to 0.001 mm. The sizes make it separate parts with equal volume, area and counts but different proportions; they are independent of position and orientation (S2: within 10⁻¹³ mm under random rotations). Ring segments 2 to 6 of the hex pendant share one; segment 1, with its cable hole, differs.
 - **`placementFingerprint`**: changes when the part moves or turns. Built from the centre of mass and the axis-aligned box corners, each rounded to 0.001 mm. A turn that leaves both unchanged (a cylinder about its own axis, a symmetric part by 180°) leaves the part occupying the same space and is not reported.
 
 Rounding steps are about a million times the numeric noise measured on 24 December 2026: the shapes stored by FreeCAD 1.1.3 and the same shapes recomputed by 26.3 differ by at most 1.2 × 10⁻⁹ in volume, area, centre and box. A value lying within that noise of a rounding boundary (a half step, 0.0005 mm) could flip after a recompute; designed dimensions do not sit there.
