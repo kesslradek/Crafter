@@ -48,6 +48,12 @@ CRAFTER_TEMP_LIBRARY=1 CRAFTER_DEV_ROUTES=1 node apps/server/src/main.ts   # htt
 pnpm --filter @crafter/web dev                                             # http://127.0.0.1:5173/
 ```
 
+To open a throwaway library that already holds designs, start the server with `CRAFTER_DEMO_DESIGNS=1` as well: it adds the hex pendant, the twist floor lamp, the arc floor lamp and the wave shelf from `fixtures/`, each imported and adopted (`apps/server/README.md`, "The demo designs"). They appear in the designs list within a few seconds of the start.
+
+```
+CRAFTER_TEMP_LIBRARY=1 CRAFTER_DEMO_DESIGNS=1 node apps/server/src/main.ts
+```
+
 With a real library the server does not stamp model files yet (`stamping-disabled`, roadmap V1.4); everything on these screens works without stamping.
 
 | Variable | Default | Read by | What it does |

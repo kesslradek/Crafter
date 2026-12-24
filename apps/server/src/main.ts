@@ -15,6 +15,7 @@ import type { Library } from '@crafter/schema';
 import { serve } from '@hono/node-server';
 import { createApp } from './app.ts';
 import { readConfig } from './config.ts';
+import { addDemoDesigns, describeDemoOutcome } from './demo-designs.ts';
 import { createFixtureImports } from './fixture-import.ts';
 import { createModelImports } from './model-import.ts';
 import { resolveLibraryLocation } from './library-location.ts';
@@ -103,10 +104,31 @@ const app = createApp({
   stampModel,
 });
 
+/** The demo designs being added, if any; the stop waits for it. Never rejects. */
+let addingDemoDesigns: Promise<void> = Promise.resolve();
+
 const server = serve({ fetch: app.fetch, hostname: config.hostname, port: config.port }, (info) => {
   console.log(
     `Crafter server on http://${info.address}:${info.port}; ${libraryNote}; development routes ${config.devRoutes ? 'on' : 'off'}`,
   );
+  // The reference fixtures as designs, through the product's own commands. `readConfig` allows
+  // this only with CRAFTER_TEMP_LIBRARY=1; the second check keeps it out of a real library
+  // whatever the configuration says.
+  if (config.demoDesigns && location.kind === 'temporary') {
+    console.log('Adding the demo designs from fixtures/; each runs FreeCAD once.');
+    addingDemoDesigns = addDemoDesigns(app, {
+      onOutcome: (outcome) => {
+        console.log(describeDemoOutcome(outcome));
+      },
+    }).then(
+      () => {
+        console.log('Demo designs done.');
+      },
+      (error: unknown) => {
+        console.error('Adding the demo designs failed. This is a bug.', error);
+      },
+    );
+  }
 });
 
 server.on('error', (error: NodeJS.ErrnoException) => {
@@ -128,6 +150,7 @@ async function stop(signal: NodeJS.Signals): Promise<void> {
   stopping = true;
   console.log(`${signal}: stopping; waiting for any FreeCAD job and backup to end`);
   server.close();
+  await addingDemoDesigns;
   await modelImports.settle();
   await devFixtures?.settle();
   await backups?.stop();
