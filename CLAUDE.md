@@ -8,7 +8,7 @@ A single-user local tool for designing wooden light fittings and turning each de
 2. `docs/handover.md` — where the project stands, what is proven, what is not, and the next tasks.
 3. `docs/requirements.md` — what the tool must do (FR-01 to FR-61).
 4. `packages/ui/design-system/README.md` — how everything must look.
-5. `roadmap/V0.md` — the current plan, task status and open decisions.
+5. `roadmap/V1.md` — the current plan, task status and open decisions. `roadmap/V0.md` records what the first version built and found.
 
 `docs/README.md` indexes every document and says when each one changes.
 
@@ -16,7 +16,7 @@ If a request conflicts with `docs/guidelines.md`, say so and ask before deviatin
 
 ## Current state
 
-Phase 0 (V0), built; close-out in progress. The pnpm workspace exists with six workspaces. `packages/schema` has the first nine tables, two migrations, seeds and the released-revision triggers. `packages/ui` has tokens, `Icon`, `Button` and `Badge`; `apps/web` has a component test page at `/dev/ui`. `packages/bridge` runs `freecadcmd` jobs and has the `import` job, which writes `geometry.json` and `parts.glb`. `apps/server` has a health route and development routes (`CRAFTER_DEV_ROUTES=1`); `/dev/viewer` draws the hex pendant from a FreeCAD import. Nothing edits a plan yet. V0 is being closed; V1 is planned in `roadmap/V1.md`. The task list and its status are in `roadmap/V0.md` section 5.
+Phase 0 (V0) is built. V1 is planned and not started. The pnpm workspace exists with six workspaces. `packages/schema` has the first nine tables, two migrations, seeds and the released-revision triggers. `packages/ui` has tokens, `Icon`, `Button` and `Badge`; `apps/web` has a component test page at `/dev/ui`. `packages/bridge` runs `freecadcmd` jobs and has the `import` job, which writes `geometry.json` and `parts.glb`. `apps/server` has a health route and development routes (`CRAFTER_DEV_ROUTES=1`); `/dev/viewer` draws the hex pendant from a FreeCAD import. Nothing edits a plan yet. The task list and its status are in `roadmap/V1.md` section 4.
 
 ## Rules that are easy to break
 

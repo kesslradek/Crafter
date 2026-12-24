@@ -17,7 +17,8 @@ One line per document: what it is for and when it changes. The rules for keeping
 | [`../spikes/s1-bridge-on-macos/README.md`](../spikes/s1-bridge-on-macos/README.md) | Scripts that repeat spike S1 | FreeCAD is updated and the spike is run again |
 | [`../spikes/s2-finished-size/README.md`](../spikes/s2-finished-size/README.md) | Scripts that repeat spike S2 and print its table | The finished-size method changes |
 | [`../spikes/glb-writer-choice/README.md`](../spikes/glb-writer-choice/README.md) | The measurement behind writing `parts.glb` ourselves | Not expected to change |
-| [`../roadmap/V0.md`](../roadmap/V0.md) | Plan and task status for V0, the foundation | A task starts or finishes, or a decision in it is taken |
+| [`../roadmap/V0.md`](../roadmap/V0.md) | Plan and record of V0, the foundation. Built | One of its open points for the owner closes |
+| [`../roadmap/V1.md`](../roadmap/V1.md) | Plan and task status for V1, the usable slice | A task starts or finishes, or a decision in it is taken |
 | `packages/<name>/README.md`, `apps/<name>/README.md` | What each of the six workspaces is for and what it may import | The workspace gains a public surface or a command |
 | [`../packages/ui/design-system/README.md`](../packages/ui/design-system/README.md) | How everything must look | Never by hand. The folder is a snapshot; see its `SNAPSHOT.md` |
 | [`../fixtures/hex-pendant/README.md`](../fixtures/hex-pendant/README.md) | The reference model with 28 identified parts | The fixture changes |

@@ -4,7 +4,7 @@ Plans complete enough to build from.
 
 Crafter is a single-user local tool for designing wooden light fittings. FreeCAD holds the 3D model; Crafter holds materials, joints, steps, checks, layers, placeholders and notes, and refuses to release a plan while anything is missing.
 
-The first version, V0, is the foundation: the workspace, the database schema, the bridge to FreeCAD with its `import` job, and the first interface components. Nothing in it edits a plan yet. What is done and what is next is in `roadmap/V0.md`.
+The first version, V0, is the foundation: the workspace, the database schema, the bridge to FreeCAD with its `import` job, and the first interface components. Nothing in it edits a plan yet. What it built is in `roadmap/V0.md`; what comes next is in `roadmap/V1.md`.
 
 ## Contents
 
@@ -16,7 +16,7 @@ The first version, V0, is the foundation: the workspace, the database schema, th
 | `docs/handover.md` | State at the end of planning: decisions, what is proven, and the standing instructions for Claude Code |
 | `docs/README.md` | Index of every document |
 | `docs/environment.md` | Tools, versions and paths on the development machine |
-| `roadmap/V0.md` | Plan and task status for the first version |
+| `roadmap/V0.md`, `roadmap/V1.md` | Plan and task status, one file per version |
 | `apps/server/` | The Hono API. The only writer of the database |
 | `apps/web/` | The React client |
 | `packages/schema/` | Database tables, migrations and seeds for one library |
@@ -34,7 +34,7 @@ The first version, V0, is the foundation: the workspace, the database schema, th
 1. `pnpm install`, on Node 26.
 2. `pnpm lint`, `pnpm typecheck` and `pnpm test` must all pass. The tests start FreeCAD.
 3. Open the folder in VS Code and start Claude Code. It reads `CLAUDE.md` first.
-4. Work from `roadmap/V0.md`: section 3 lists the decisions, section 5 the tasks and their status.
+4. Work from `roadmap/V1.md`: section 3 lists the decisions, section 4 the tasks and their status.
 
 ## Requirements on the machine
 
