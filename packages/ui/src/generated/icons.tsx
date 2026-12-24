@@ -2,8 +2,8 @@
 // Do not edit; run `pnpm --filter @crafter/ui generate`.
 import type { ReactElement } from 'react';
 
-/** The 49 icon names, in the order of assets/Icons/order.json. */
-export const iconNames = ["add", "close", "check", "search", "edit", "delete", "export", "print", "more", "chevron-right", "chevron-down", "undo", "photo", "show", "hide", "lock", "unlock", "isolate", "rotate", "zoom-fit", "section", "explode", "design", "part", "joint", "material", "steps", "check-sheet", "build", "issue", "note", "placeholder", "layers", "dimension", "drawing", "revision", "layer-base", "layer-wood", "layer-electrical", "layer-stone", "layer-finish", "warning", "instruction", "question", "decision", "status-open", "status-reserved", "status-resolved", "status-fail"] as const;
+/** The 50 icon names, in the master's display order. */
+export const iconNames = ["add", "close", "check", "search", "edit", "delete", "export", "print", "more", "chevron-right", "chevron-down", "undo", "photo", "show", "hide", "lock", "unlock", "isolate", "rotate", "zoom-fit", "section", "explode", "design", "part", "joint", "material", "steps", "check-sheet", "build", "issue", "note", "placeholder", "layers", "dimension", "drawing", "revision", "model", "layer-base", "layer-wood", "layer-electrical", "layer-stone", "layer-finish", "warning", "instruction", "question", "decision", "status-open", "status-reserved", "status-resolved", "status-fail"] as const;
 
 export type IconName = (typeof iconNames)[number];
 
@@ -45,6 +45,7 @@ export const iconDrawings: { readonly [Name in IconName]: ReactElement } = {
   "dimension": <><path d={"M4 6.5v11M20 6.5v11M4 12h16M7 9.5 4.5 12 7 14.5M17 9.5l2.5 2.5-2.5 2.5"} /></>,
   "drawing": <><rect x={"4.5"} y={"3.5"} width={"15"} height={"17"} rx={"1"} /><path d={"M12 15.5h7.5M12 15.5v5M7.5 8h5M7.5 11h3"} /></>,
   "revision": <><circle cx={"6.5"} cy={"6"} r={"2"} /><circle cx={"6.5"} cy={"18"} r={"2"} /><circle cx={"17"} cy={"8.5"} r={"2"} /><path d={"M6.5 8v8M17 10.5c0 3.5-3 4.5-6 4.5H6.5"} /></>,
+  "model": <><path d={"M14 3.5H6.5a1 1 0 0 0-1 1v15a1 1 0 0 0 1 1h11a1 1 0 0 0 1-1V8z"} /><path d={"M14 3.5V8h4.5"} /><path d={"M12 9.5l3.5 2v4L12 17.5l-3.5-2v-4z"} /><path d={"M8.5 11.5l3.5 2 3.5-2M12 13.5v4"} /></>,
   "layer-base": <><circle cx={"12"} cy={"12"} r={"4.5"} /><path d={"M12 3v18M3 12h18"} /></>,
   "layer-wood": <><rect x={"3"} y={"7"} width={"18"} height={"10"} rx={"1"} /><path d={"M6 12c2-1.6 4-1.6 6 0s4 1.6 6 0"} /></>,
   "layer-electrical": <><path d={"M13 3 5.5 13.5H11L10.5 21l8-11H13z"} /></>,

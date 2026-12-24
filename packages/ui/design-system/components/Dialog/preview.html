@@ -1,0 +1,47 @@
+<!-- @dsCard group="Layout" height=460 subtitle="Over the page on a scrim: a write, and a deletion" -->
+<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><title>Dialog — preview</title>
+</head>
+<body>
+<div class="cr-stage cr-stage-top">
+  <div style="position:relative;flex:1 1 var(--width-side);height:400px;overflow:hidden;border-radius:var(--radius-lg)">
+    <div class="cr-scrim cr-scrim-contained" style="padding:var(--space-5)">
+      <div class="cr-dialog" role="dialog" aria-modal="true" aria-labelledby="dw-title" aria-describedby="dw-desc">
+        <div class="cr-dialog-head">
+          <h3 class="cr-t-title" id="dw-title">Write 2 IDs into model.FCStd?</h3>
+          <button class="cr-iconbtn" type="button" aria-label="Close without writing"><i class="cr-icon" data-icon="close" aria-hidden="true"></i></button>
+        </div>
+        <div class="cr-dialog-body">
+          <p class="cr-t-body" id="dw-desc">Crafter gives <span class="cr-t-code">Box001</span> the code P-029 and <span class="cr-t-code">Box002</span> the code P-030, keeps the previous file in model/backup/, and imports the model again.</p>
+        </div>
+        <div class="cr-dialog-foot">
+          <button class="cr-btn cr-btn-quiet" type="button">Cancel</button>
+          <button class="cr-btn cr-btn-primary" type="button">Write 2 IDs</button>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div style="position:relative;flex:1 1 var(--width-side);height:400px;overflow:hidden;border-radius:var(--radius-lg)">
+    <div class="cr-scrim cr-scrim-contained" style="padding:var(--space-5)">
+      <div class="cr-dialog" role="dialog" aria-modal="true" aria-labelledby="dd-title" aria-describedby="dd-desc">
+        <div class="cr-dialog-head">
+          <h3 class="cr-t-title" id="dd-title">Delete the record of P-027, Cable gripper 3?</h3>
+          <button class="cr-iconbtn" type="button" aria-label="Close without deleting"><i class="cr-icon" data-icon="close" aria-hidden="true"></i></button>
+        </div>
+        <div class="cr-dialog-body">
+          <p class="cr-t-body" id="dd-desc">This deletes the record and its note from draft R01. The code P-027 is never given out again. The model file is not touched.</p>
+        </div>
+        <div class="cr-dialog-foot">
+          <button class="cr-btn cr-btn-quiet" type="button">Cancel</button>
+          <button class="cr-btn cr-btn-danger" type="button"><i class="cr-icon" data-icon="delete" aria-hidden="true"></i>Delete P-027</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+<script>
+  window.Crafter.mount();
+</script>
+</body>
+</html>

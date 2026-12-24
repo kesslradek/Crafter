@@ -9,7 +9,7 @@ import { IconSlot } from './Icon.tsx';
  * - `reserved`: reserved.
  * - `good`: resolved, passed, released.
  * - `danger`: failed, clash, safety warning. The only solid badge.
- * - `neutral`: draft, remark, not started, and labels such as "Cut to fit".
+ * - `neutral`: draft, remark, not started, geometry changed, and labels such as "Cut to fit".
  */
 export type BadgeStatus = 'open' | 'reserved' | 'good' | 'danger' | 'neutral';
 
@@ -19,7 +19,8 @@ type BadgeIcons = {
   reserved: 'status-reserved';
   good: 'status-resolved' | 'check' | 'lock';
   danger: 'status-fail' | 'warning';
-  neutral: 'unlock';
+  /** `revision` only for "Geometry changed", the one accepted exception (README, "Statuses"). */
+  neutral: 'unlock' | 'revision';
 };
 
 export type BadgeProps = {

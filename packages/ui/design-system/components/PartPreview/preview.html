@@ -1,0 +1,26 @@
+<!-- @dsCard group="Viewer" height=300 subtitle="The selected part alone, and a part with no geometry" -->
+<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><title>PartPreview — preview</title>
+</head>
+<body>
+<div class="cr-stage cr-stage-top">
+  <figure class="cr-preview" style="flex:0 1 var(--width-panel)" aria-label="Ring segment 2 on its own">
+    <svg class="cr-vw" viewBox="0 0 320 140" style="max-width:320px" aria-hidden="true">
+      <g transform="translate(40 6) scale(6)"><path class="cr-vw-face" d="M4 8L20 3L36 8L20 13Z"/><path class="cr-vw-face" d="M4 8L20 13L20 21L4 16Z"/><path class="cr-vw-face" d="M20 13L36 8L36 16L20 21Z"/><path class="cr-vw-edge" d="M4 8L20 3L36 8L20 13Z M4 8L4 16L20 21L36 16L36 8 M20 13L20 21"/></g>
+    </svg>
+    <div class="cr-preview-tools"><div class="cr-toolbar" role="toolbar" aria-label="Preview">
+      <button class="cr-iconbtn" type="button" aria-label="Reset preview"><i class="cr-icon" data-icon="rotate" aria-hidden="true"></i></button>
+      <button class="cr-iconbtn" type="button" aria-label="Fit part"><i class="cr-icon" data-icon="zoom-fit" aria-hidden="true"></i></button>
+    </div></div>
+    <figcaption class="cr-preview-foot cr-t-caption cr-muted">Turns on its own, not with the model</figcaption>
+  </figure>
+  <div class="cr-preview" style="flex:0 1 var(--width-panel);justify-content:flex-start">
+    <div class="cr-val"><span class="cr-t-body-strong">No geometry in the last import</span><span class="cr-t-caption cr-muted">No object in model.FCStd carries P-027.</span></div>
+  </div>
+</div>
+<script>
+  window.Crafter.mount();
+</script>
+</body>
+</html>

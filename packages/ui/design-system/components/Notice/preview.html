@@ -1,0 +1,50 @@
+<!-- @dsCard group="Status" height=520 subtitle="Quiet, raised, good, open and danger" -->
+<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><title>Notice — preview</title>
+</head>
+<body>
+<div class="cr-stage cr-stage-top" style="display:grid;grid-template-columns:repeat(auto-fit, minmax(min(var(--width-side), 100%), 1fr))">
+  <div class="cr-notice cr-notice-quiet" role="note">
+    <div class="cr-notice-body">
+      <p class="cr-t-body-strong">1 object was not up to date when the model was read</p>
+      <p class="cr-t-body">FreeCAD marked <span class="cr-t-code">Box</span> as touched. Crafter read its shape as last saved. To be sure of it, recompute in FreeCAD, save, and import again.</p>
+    </div>
+  </div>
+  <div class="cr-notice" role="note">
+    <div class="cr-notice-body">
+      <p class="cr-t-body-strong">If model.FCStd is open in FreeCAD</p>
+      <p class="cr-t-body">Reload it there afterwards with File › Revert, before you save in FreeCAD again.</p>
+    </div>
+  </div>
+  <div class="cr-notice cr-notice-good" role="status">
+    <i class="cr-icon" data-icon="check" aria-hidden="true"></i>
+    <div class="cr-notice-body">
+      <p class="cr-t-body-strong">P-029 and P-030 are written into model.FCStd</p>
+      <p class="cr-t-body">Crafter kept the previous file in model/backup/ and imported the model again.</p>
+    </div>
+  </div>
+  <div class="cr-notice cr-notice-open" role="status">
+    <i class="cr-icon" data-icon="status-open" aria-hidden="true"></i>
+    <div class="cr-notice-body">
+      <p class="cr-t-body-strong">model.FCStd was saved in FreeCAD at 17:12, after this import</p>
+      <p class="cr-t-body">This list may be out of date, and Crafter writes nothing to the file until you import again.</p>
+      <div class="cr-notice-actions"><button class="cr-btn cr-btn-secondary" type="button">Import again</button></div>
+    </div>
+  </div>
+  <div class="cr-notice cr-notice-danger" role="alert">
+    <div class="cr-notice-body">
+      <div class="cr-notice-head">
+        <span class="cr-badge cr-badge-danger"><i class="cr-icon" data-icon="status-fail" aria-hidden="true"></i>Import failed</span>
+        <p class="cr-t-body-strong">FreeCAD was not found</p>
+      </div>
+      <p class="cr-t-body">Install FreeCAD 26.3, or choose where its freecadcmd is in Settings. Nothing in the plan changed.</p>
+      <div class="cr-notice-actions"><button class="cr-btn cr-btn-secondary" type="button">Open settings</button></div>
+    </div>
+  </div>
+</div>
+<script>
+  window.Crafter.mount();
+</script>
+</body>
+</html>

@@ -1,0 +1,77 @@
+<!-- @dsCard group="Data" height=360 subtitle="Rows of records: rest, hover, selected, focus, a value and the value it had" -->
+<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><title>Table — preview</title>
+</head>
+<body>
+<div class="cr-stage" style="display:block">
+  <div class="cr-table-wrap">
+    <table class="cr-table">
+      <thead>
+        <tr>
+          <th scope="col" style="width:7%"><label class="cr-check"><input type="checkbox"><span class="cr-sr-only">Select all</span></label></th>
+          <th scope="col" style="width:12%">ID</th>
+          <th scope="col" style="width:30%">Part</th>
+          <th scope="col" style="width:30%">Finished size</th>
+          <th scope="col" class="cr-num" style="width:21%">Volume</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><label class="cr-check"><input type="checkbox"><span class="cr-sr-only">Select P-008</span></label></td>
+          <td class="cr-t-code">P-008</td>
+          <th scope="row"><div class="cr-cell"><button class="cr-rowbtn" type="button" aria-pressed="false">LED profile 1</button><span class="cr-t-code cr-muted">Profile1</span></div></th>
+          <td class="cr-t-dimension">7 × 16 × 346.4 mm</td>
+          <td class="cr-num cr-t-dimension">18,650 mm³</td>
+        </tr>
+        <tr class="cr-row-hover">
+          <td><label class="cr-check"><input type="checkbox" checked><span class="cr-sr-only">Select P-014</span></label></td>
+          <td class="cr-t-code">P-014</td>
+          <th scope="row"><div class="cr-cell"><button class="cr-rowbtn" type="button" aria-pressed="false">Diffuser 1</button><span class="cr-t-code cr-muted">Diffuser1</span></div></th>
+          <td class="cr-t-dimension">1.5 × 13 × 340.1 mm</td>
+          <td class="cr-num cr-t-dimension">6,632 mm³</td>
+        </tr>
+        <tr class="cr-row-selected">
+          <td><label class="cr-check"><input type="checkbox" checked><span class="cr-sr-only">Select P-001</span></label></td>
+          <td class="cr-t-code">P-001</td>
+          <th scope="row"><div class="cr-cell"><button class="cr-rowbtn" type="button" aria-pressed="true">Ring segment 1</button><span class="cr-t-code cr-muted">Segment1</span></div></th>
+          <td><div class="cr-cell"><span class="cr-t-dimension">50 × 60 × 473.4 mm</span><span class="cr-was"><span class="cr-t-caption">was</span><span class="cr-t-dimension">45 × 60 × 473.4 mm</span></span></div></td>
+          <td class="cr-num cr-t-dimension">1,044,170 mm³</td>
+        </tr>
+        <tr>
+          <td><label class="cr-check"><input type="checkbox"><span class="cr-sr-only">Select P-020</span></label></td>
+          <td class="cr-t-code">P-020</td>
+          <th scope="row"><div class="cr-cell"><button class="cr-rowbtn" type="button" aria-pressed="false" style="box-shadow:var(--focus-ring)">LED strip</button><span class="cr-t-code cr-muted">LEDStrip</span></div></th>
+          <td class="cr-t-dimension">10 × 597 × 689.4 mm</td>
+          <td class="cr-num cr-t-dimension">20,681 mm³</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+</div>
+<div class="cr-stage cr-stage-top" style="padding-top:0">
+  <div class="cr-table-scroll" style="width:var(--width-list-max);height:calc(var(--space-7) * 5)" role="region" aria-label="Parts, 9" tabindex="0">
+    <div class="cr-table-group"><span class="cr-layer"><span class="cr-swatch cr-swatch-wood"></span><i class="cr-icon" data-icon="layer-wood" aria-hidden="true"></i>Wood</span><span class="cr-t-code cr-muted">2</span></div>
+    <table class="cr-table cr-table-compact">
+      <thead class="cr-sr-only"><tr><th scope="col">ID</th><th scope="col">Part</th></tr></thead>
+      <tbody>
+        <tr><td class="cr-t-code">P-001</td><th scope="row"><button class="cr-rowbtn" type="button" aria-pressed="false">Ring segment 1</button></th></tr>
+        <tr class="cr-row-selected"><td class="cr-t-code">P-002</td><th scope="row"><button class="cr-rowbtn" type="button" aria-pressed="true">Ring segment 2</button></th></tr>
+      </tbody>
+    </table>
+    <div class="cr-table-group"><span class="cr-layer"><span class="cr-swatch cr-swatch-base"></span><i class="cr-icon" data-icon="layer-base" aria-hidden="true"></i>Shared base</span><span class="cr-t-code cr-muted">3</span></div>
+    <table class="cr-table cr-table-compact">
+      <thead class="cr-sr-only"><tr><th scope="col">ID</th><th scope="col">Part</th></tr></thead>
+      <tbody>
+        <tr><td class="cr-t-code">P-025</td><th scope="row"><button class="cr-rowbtn" type="button" aria-pressed="false">Cable gripper 1</button></th></tr>
+        <tr><td class="cr-t-code">P-026</td><th scope="row"><button class="cr-rowbtn" type="button" aria-pressed="false">Cable gripper 2</button></th></tr>
+        <tr><td class="cr-t-code">P-027</td><th scope="row"><div class="cr-cell"><button class="cr-rowbtn" type="button" aria-pressed="false">Cable gripper 3</button><span><span class="cr-badge cr-badge-reserved"><i class="cr-icon" data-icon="status-reserved" aria-hidden="true"></i>Geometry missing</span></span></div></th></tr>
+      </tbody>
+    </table>
+  </div>
+</div>
+<script>
+  window.Crafter.mount();
+</script>
+</body>
+</html>

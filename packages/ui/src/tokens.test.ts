@@ -1,7 +1,15 @@
 import { join } from 'node:path';
 import { describe, expect, test } from 'vitest';
-import { expectedFiles, readText, snapshotDir, snapshotTokens } from '../scripts/generate.ts';
-import { readTokens, tokensCss } from '../scripts/tokens.ts';
+import {
+  expectedFiles,
+  manifestIconOrder,
+  readIconOrder,
+  readText,
+  snapshotDir,
+  snapshotProblems,
+  snapshotTokens,
+} from '../scripts/generate.ts';
+import { bundleTypeBlock, readTokens, tokensCss, typeBlock } from '../scripts/tokens.ts';
 
 describe('tokens', () => {
   test("the generator reproduces the snapshot's tokens.css byte for byte", () => {
@@ -35,10 +43,44 @@ describe('tokens', () => {
     for (const file of expectedFiles()) expect(readText(file.path), file.path).toBe(file.content);
   });
 
-  test('every type style in tokens.json has a custom property', () => {
-    const typeCss = readText(join(snapshotDir, '..', 'src', 'generated', 'type.css'));
+  test("bundle.css's type styles are tokens.json's, byte for byte", () => {
+    const block = bundleTypeBlock(readText(join(snapshotDir, 'components', 'bundle.css')));
+    expect(block).toBe(typeBlock(snapshotTokens()));
     for (const group of snapshotTokens().typeGroups) {
-      for (const style of group.styles) expect(typeCss).toContain(`--type-${style.name}: `);
+      for (const style of group.styles) expect(block).toContain(`  --type-${style.name}: `);
     }
+  });
+
+  test('bundle.css has a cr-t- class for every type style', () => {
+    const css = readText(join(snapshotDir, 'components', 'bundle.css'));
+    for (const group of snapshotTokens().typeGroups) {
+      for (const { name } of group.styles) {
+        expect(css).toContain(
+          `.cr-t-${name} { font: var(--type-${name}); letter-spacing: var(--type-${name}-tracking);`,
+        );
+      }
+    }
+  });
+
+  test('a changed type style in tokens.json is caught', () => {
+    const changed = readTokens({
+      ...JSON.parse(readText(join(snapshotDir, 'tokens.json'))),
+    });
+    const first = changed.typeGroups[0]?.styles[0];
+    if (first === undefined) throw new Error('tokens.json has no type style');
+    const edited = {
+      ...changed,
+      typeGroups: [{ ...changed.typeGroups[0]!, styles: [{ ...first, fontWeight: first.fontWeight + 100 }] }],
+    };
+    expect(typeBlock(edited)).not.toBe(typeBlock(changed));
+    expect(bundleTypeBlock('.x { }\n')).toBeUndefined();
+  });
+
+  test("order.json is design-system.json's icon order", () => {
+    expect(readIconOrder()).toEqual(manifestIconOrder());
+  });
+
+  test('the snapshot agrees with itself', () => {
+    expect(snapshotProblems()).toEqual([]);
   });
 });

@@ -1,0 +1,25 @@
+<!-- @dsCard group="Inputs" height=420 subtitle="Pictogram, name and grain swatch: closed, not set, and open" -->
+<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><title>MaterialPicker — preview</title>
+</head>
+<body>
+<div class="cr-stage cr-stage-top">
+  <div style="display:flex;flex-direction:column;gap:var(--space-4);width:var(--width-list-max)">
+    <div class="cr-field" style="width:auto"><span class="cr-field-label" id="mp-l1">Material</span><div class="cr-picker"><button class="cr-picker-btn" type="button" aria-expanded="false" aria-labelledby="mp-l1 mp-v1"><i class="cr-icon" data-icon="wood-oak" aria-hidden="true"></i><span class="cr-grow" id="mp-v1">Oak, European</span><span class="cr-picker-swatch" data-grain="oak"></span><i class="cr-icon" data-icon="chevron-down" aria-hidden="true"></i></button></div></div>
+    <div class="cr-field" style="width:auto"><span class="cr-field-label" id="mp-l2">Material, not set</span><div class="cr-picker"><button class="cr-picker-btn" type="button" aria-expanded="false" aria-labelledby="mp-l2 mp-v2"><span class="cr-grow cr-muted" id="mp-v2">None</span><i class="cr-icon" data-icon="chevron-down" aria-hidden="true"></i></button></div></div>
+  </div>
+  <div class="cr-pop" style="position:static" role="dialog" aria-label="Choose a material">
+    <label class="cr-field" style="width:auto"><span class="cr-field-label">Find a material</span><input class="cr-input" type="search" placeholder="Name, Latin or Czech"></label>
+    <fieldset class="cr-options"><legend class="cr-t-overline cr-muted">Woods · 18</legend>
+      <label class="cr-option"><input type="radio" name="mp" checked><i class="cr-icon" data-icon="wood-oak" aria-hidden="true"></i><span class="cr-option-text"><span class="cr-t-body">Oak, European</span><span class="cr-t-caption cr-muted">680 kg/m³ · 5.0 kN</span></span><span class="cr-picker-swatch" data-grain="oak"></span></label>
+      <label class="cr-option cr-option-hover"><input type="radio" name="mp"><i class="cr-icon" data-icon="wood-ash" aria-hidden="true"></i><span class="cr-option-text"><span class="cr-t-body">Ash, European</span><span class="cr-t-caption cr-muted">680 kg/m³ · 6.6 kN</span></span><span class="cr-picker-swatch" data-grain="ash"></span></label>
+      <label class="cr-option cr-option-focus"><input type="radio" name="mp"><i class="cr-icon" data-icon="wood-walnut" aria-hidden="true"></i><span class="cr-option-text"><span class="cr-t-body">Walnut, European</span><span class="cr-t-caption cr-muted">640 kg/m³ · 5.4 kN</span></span><span class="cr-picker-swatch" data-grain="walnut"></span></label>
+    </fieldset>
+  </div>
+</div>
+<script>
+  window.Crafter.mount();
+</script>
+</body>
+</html>

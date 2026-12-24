@@ -5,7 +5,7 @@ import { devUiPath, devViewerPath, pageFor } from './pages.ts';
 function Placeholder({ message }: { message: string }) {
   return (
     <main className="app-placeholder">
-      <p className="app-name">Crafter</p>
+      <p className="app-name cr-t-title">Crafter</p>
       <p>{message}</p>
       <p>
         <a className="app-link" href={devUiPath}>
