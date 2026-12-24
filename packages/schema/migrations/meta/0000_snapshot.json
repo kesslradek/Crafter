@@ -1,0 +1,980 @@
+{
+  "version": "6",
+  "dialect": "sqlite",
+  "id": "077ddaa7-7495-4967-9c51-1fbdd07fff50",
+  "prevId": "00000000-0000-0000-0000-000000000000",
+  "tables": {
+    "code_counter": {
+      "name": "code_counter",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "text",
+          "primaryKey": true,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "design_id": {
+          "name": "design_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "prefix": {
+          "name": "prefix",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "last_number": {
+          "name": "last_number",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        }
+      },
+      "indexes": {
+        "code_counter_design_prefix_unique": {
+          "name": "code_counter_design_prefix_unique",
+          "columns": [
+            "design_id",
+            "prefix"
+          ],
+          "isUnique": true
+        }
+      },
+      "foreignKeys": {
+        "code_counter_design_id_design_id_fk": {
+          "name": "code_counter_design_id_design_id_fk",
+          "tableFrom": "code_counter",
+          "tableTo": "design",
+          "columnsFrom": [
+            "design_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "checkConstraints": {
+        "code_counter_id_check": {
+          "name": "code_counter_id_check",
+          "value": "length(id) = 26 AND id NOT GLOB '*[^0-9A-HJKMNP-TV-Z]*'"
+        },
+        "code_counter_prefix_check": {
+          "name": "code_counter_prefix_check",
+          "value": "prefix IN ('P', 'J', 'D', 'S', 'C', 'I', 'PH', 'N')"
+        },
+        "code_counter_last_number_check": {
+          "name": "code_counter_last_number_check",
+          "value": "last_number >= 1"
+        }
+      }
+    },
+    "design": {
+      "name": "design",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "text",
+          "primaryKey": true,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "code": {
+          "name": "code",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "name": {
+          "name": "name",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "intended_use": {
+          "name": "intended_use",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "room_conditions": {
+          "name": "room_conditions",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        }
+      },
+      "indexes": {
+        "design_code_unique": {
+          "name": "design_code_unique",
+          "columns": [
+            "code"
+          ],
+          "isUnique": true
+        }
+      },
+      "foreignKeys": {},
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "checkConstraints": {
+        "design_id_check": {
+          "name": "design_id_check",
+          "value": "length(id) = 26 AND id NOT GLOB '*[^0-9A-HJKMNP-TV-Z]*'"
+        },
+        "design_created_at_check": {
+          "name": "design_created_at_check",
+          "value": "created_at GLOB '[0-9][0-9][0-9][0-9]-[0-1][0-9]-[0-3][0-9]T[0-2][0-9]:[0-5][0-9]:[0-5][0-9].[0-9][0-9][0-9]Z'"
+        }
+      }
+    },
+    "layer": {
+      "name": "layer",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "text",
+          "primaryKey": true,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "code": {
+          "name": "code",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "name": {
+          "name": "name",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "sort_order": {
+          "name": "sort_order",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        }
+      },
+      "indexes": {
+        "layer_code_unique": {
+          "name": "layer_code_unique",
+          "columns": [
+            "code"
+          ],
+          "isUnique": true
+        },
+        "layer_sort_order_unique": {
+          "name": "layer_sort_order_unique",
+          "columns": [
+            "sort_order"
+          ],
+          "isUnique": true
+        }
+      },
+      "foreignKeys": {},
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "checkConstraints": {
+        "layer_id_check": {
+          "name": "layer_id_check",
+          "value": "length(id) = 26 AND id NOT GLOB '*[^0-9A-HJKMNP-TV-Z]*'"
+        },
+        "layer_code_check": {
+          "name": "layer_code_check",
+          "value": "code GLOB '[a-z]*' AND code NOT GLOB '*[^a-z0-9-]*'"
+        }
+      }
+    },
+    "material": {
+      "name": "material",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "text",
+          "primaryKey": true,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "code": {
+          "name": "code",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "name": {
+          "name": "name",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "latin_name": {
+          "name": "latin_name",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "czech_name": {
+          "name": "czech_name",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "is_common": {
+          "name": "is_common",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "density_kg_m3": {
+          "name": "density_kg_m3",
+          "type": "real",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "hardness_kn": {
+          "name": "hardness_kn",
+          "type": "real",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "steam_bending_rating": {
+          "name": "steam_bending_rating",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "outdoor_rating": {
+          "name": "outdoor_rating",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "durability_class_min": {
+          "name": "durability_class_min",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "durability_class_max": {
+          "name": "durability_class_max",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "outdoor_note": {
+          "name": "outdoor_note",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "caution_note": {
+          "name": "caution_note",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "typical_uses": {
+          "name": "typical_uses",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        }
+      },
+      "indexes": {
+        "material_code_unique": {
+          "name": "material_code_unique",
+          "columns": [
+            "code"
+          ],
+          "isUnique": true
+        },
+        "material_name_unique": {
+          "name": "material_name_unique",
+          "columns": [
+            "name"
+          ],
+          "isUnique": true
+        }
+      },
+      "foreignKeys": {},
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "checkConstraints": {
+        "material_id_check": {
+          "name": "material_id_check",
+          "value": "length(id) = 26 AND id NOT GLOB '*[^0-9A-HJKMNP-TV-Z]*'"
+        },
+        "material_code_check": {
+          "name": "material_code_check",
+          "value": "code GLOB '[a-z]*' AND code NOT GLOB '*[^a-z0-9-]*'"
+        },
+        "material_is_common_check": {
+          "name": "material_is_common_check",
+          "value": "is_common IN (0, 1)"
+        },
+        "material_density_check": {
+          "name": "material_density_check",
+          "value": "density_kg_m3 > 0"
+        },
+        "material_hardness_check": {
+          "name": "material_hardness_check",
+          "value": "hardness_kn > 0"
+        },
+        "material_steam_bending_check": {
+          "name": "material_steam_bending_check",
+          "value": "steam_bending_rating BETWEEN 1 AND 4"
+        },
+        "material_outdoor_check": {
+          "name": "material_outdoor_check",
+          "value": "outdoor_rating BETWEEN 1 AND 4"
+        },
+        "material_durability_check": {
+          "name": "material_durability_check",
+          "value": "(durability_class_min IS NULL) = (durability_class_max IS NULL) AND durability_class_min BETWEEN 1 AND 5 AND durability_class_max BETWEEN durability_class_min AND 5"
+        },
+        "material_typical_uses_check": {
+          "name": "material_typical_uses_check",
+          "value": "json_valid(typical_uses) AND json_type(typical_uses) = 'array'"
+        }
+      }
+    },
+    "parameter": {
+      "name": "parameter",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "text",
+          "primaryKey": true,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "revision_id": {
+          "name": "revision_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "model_sha256": {
+          "name": "model_sha256",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "name": {
+          "name": "name",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "value_mm": {
+          "name": "value_mm",
+          "type": "real",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "value_deg": {
+          "name": "value_deg",
+          "type": "real",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "value_number": {
+          "name": "value_number",
+          "type": "real",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "comment": {
+          "name": "comment",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        }
+      },
+      "indexes": {
+        "parameter_revision_name_unique": {
+          "name": "parameter_revision_name_unique",
+          "columns": [
+            "revision_id",
+            "name"
+          ],
+          "isUnique": true
+        }
+      },
+      "foreignKeys": {
+        "parameter_revision_model_fk": {
+          "name": "parameter_revision_model_fk",
+          "tableFrom": "parameter",
+          "tableTo": "revision",
+          "columnsFrom": [
+            "revision_id",
+            "model_sha256"
+          ],
+          "columnsTo": [
+            "id",
+            "model_sha256"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "checkConstraints": {
+        "parameter_id_check": {
+          "name": "parameter_id_check",
+          "value": "length(id) = 26 AND id NOT GLOB '*[^0-9A-HJKMNP-TV-Z]*'"
+        },
+        "parameter_one_value_check": {
+          "name": "parameter_one_value_check",
+          "value": "(value_mm IS NOT NULL) + (value_deg IS NOT NULL) + (value_number IS NOT NULL) = 1"
+        }
+      }
+    },
+    "part": {
+      "name": "part",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "text",
+          "primaryKey": true,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "kind": {
+          "name": "kind",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "material_id": {
+          "name": "material_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "same_as_part_id": {
+          "name": "same_as_part_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "rough_length_mm": {
+          "name": "rough_length_mm",
+          "type": "real",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "rough_width_mm": {
+          "name": "rough_width_mm",
+          "type": "real",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "rough_thickness_mm": {
+          "name": "rough_thickness_mm",
+          "type": "real",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        }
+      },
+      "indexes": {
+        "part_material_index": {
+          "name": "part_material_index",
+          "columns": [
+            "material_id"
+          ],
+          "isUnique": false
+        },
+        "part_same_as_index": {
+          "name": "part_same_as_index",
+          "columns": [
+            "same_as_part_id"
+          ],
+          "isUnique": false
+        }
+      },
+      "foreignKeys": {
+        "part_id_plan_object_id_fk": {
+          "name": "part_id_plan_object_id_fk",
+          "tableFrom": "part",
+          "tableTo": "plan_object",
+          "columnsFrom": [
+            "id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        },
+        "part_material_id_material_id_fk": {
+          "name": "part_material_id_material_id_fk",
+          "tableFrom": "part",
+          "tableTo": "material",
+          "columnsFrom": [
+            "material_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "part_same_as_part_id_part_id_fk": {
+          "name": "part_same_as_part_id_part_id_fk",
+          "tableFrom": "part",
+          "tableTo": "part",
+          "columnsFrom": [
+            "same_as_part_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "checkConstraints": {
+        "part_kind_check": {
+          "name": "part_kind_check",
+          "value": "kind IN ('made', 'bought', 'natural')"
+        },
+        "part_same_as_check": {
+          "name": "part_same_as_check",
+          "value": "same_as_part_id <> id"
+        },
+        "part_follower_check": {
+          "name": "part_follower_check",
+          "value": "(same_as_part_id IS NULL) = (kind IS NOT NULL) AND (same_as_part_id IS NULL OR (material_id IS NULL AND rough_length_mm IS NULL AND rough_width_mm IS NULL AND rough_thickness_mm IS NULL))"
+        },
+        "part_rough_size_check": {
+          "name": "part_rough_size_check",
+          "value": "rough_length_mm > 0 AND rough_width_mm > 0 AND rough_thickness_mm > 0"
+        }
+      }
+    },
+    "plan_object": {
+      "name": "plan_object",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "text",
+          "primaryKey": true,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "revision_id": {
+          "name": "revision_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "code": {
+          "name": "code",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "object_type": {
+          "name": "object_type",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "layer_id": {
+          "name": "layer_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "trade_id": {
+          "name": "trade_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "origin_id": {
+          "name": "origin_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        }
+      },
+      "indexes": {
+        "plan_object_layer_index": {
+          "name": "plan_object_layer_index",
+          "columns": [
+            "layer_id"
+          ],
+          "isUnique": false
+        },
+        "plan_object_trade_index": {
+          "name": "plan_object_trade_index",
+          "columns": [
+            "trade_id"
+          ],
+          "isUnique": false
+        },
+        "plan_object_origin_index": {
+          "name": "plan_object_origin_index",
+          "columns": [
+            "origin_id"
+          ],
+          "isUnique": false
+        },
+        "plan_object_revision_code_unique": {
+          "name": "plan_object_revision_code_unique",
+          "columns": [
+            "revision_id",
+            "code"
+          ],
+          "isUnique": true
+        }
+      },
+      "foreignKeys": {
+        "plan_object_revision_id_revision_id_fk": {
+          "name": "plan_object_revision_id_revision_id_fk",
+          "tableFrom": "plan_object",
+          "tableTo": "revision",
+          "columnsFrom": [
+            "revision_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "plan_object_layer_id_layer_id_fk": {
+          "name": "plan_object_layer_id_layer_id_fk",
+          "tableFrom": "plan_object",
+          "tableTo": "layer",
+          "columnsFrom": [
+            "layer_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "plan_object_trade_id_trade_id_fk": {
+          "name": "plan_object_trade_id_trade_id_fk",
+          "tableFrom": "plan_object",
+          "tableTo": "trade",
+          "columnsFrom": [
+            "trade_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "plan_object_origin_id_plan_object_id_fk": {
+          "name": "plan_object_origin_id_plan_object_id_fk",
+          "tableFrom": "plan_object",
+          "tableTo": "plan_object",
+          "columnsFrom": [
+            "origin_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "checkConstraints": {
+        "plan_object_id_check": {
+          "name": "plan_object_id_check",
+          "value": "length(id) = 26 AND id NOT GLOB '*[^0-9A-HJKMNP-TV-Z]*'"
+        },
+        "plan_object_type_check": {
+          "name": "plan_object_type_check",
+          "value": "object_type IN ('part', 'joint', 'dimension', 'step', 'check', 'item', 'placeholder', 'note')"
+        },
+        "plan_object_code_check": {
+          "name": "plan_object_code_check",
+          "value": "CASE object_type WHEN 'part' THEN (substr(code, 1, 2) = 'P-' AND length(substr(code, 3)) >= 3 AND substr(code, 3) NOT GLOB '*[^0-9]*' AND (length(substr(code, 3)) = 3 OR substr(substr(code, 3), 1, 1) <> '0') AND substr(code, 3) <> '000') WHEN 'joint' THEN (substr(code, 1, 2) = 'J-' AND length(substr(code, 3)) >= 3 AND substr(code, 3) NOT GLOB '*[^0-9]*' AND (length(substr(code, 3)) = 3 OR substr(substr(code, 3), 1, 1) <> '0') AND substr(code, 3) <> '000') WHEN 'dimension' THEN (substr(code, 1, 2) = 'D-' AND length(substr(code, 3)) >= 3 AND substr(code, 3) NOT GLOB '*[^0-9]*' AND (length(substr(code, 3)) = 3 OR substr(substr(code, 3), 1, 1) <> '0') AND substr(code, 3) <> '000') WHEN 'step' THEN (substr(code, 1, 2) = 'S-' AND length(substr(code, 3)) >= 3 AND substr(code, 3) NOT GLOB '*[^0-9]*' AND (length(substr(code, 3)) = 3 OR substr(substr(code, 3), 1, 1) <> '0') AND substr(code, 3) <> '000') WHEN 'check' THEN (substr(code, 1, 2) = 'C-' AND length(substr(code, 3)) >= 3 AND substr(code, 3) NOT GLOB '*[^0-9]*' AND (length(substr(code, 3)) = 3 OR substr(substr(code, 3), 1, 1) <> '0') AND substr(code, 3) <> '000') WHEN 'item' THEN (substr(code, 1, 2) = 'I-' AND length(substr(code, 3)) >= 3 AND substr(code, 3) NOT GLOB '*[^0-9]*' AND (length(substr(code, 3)) = 3 OR substr(substr(code, 3), 1, 1) <> '0') AND substr(code, 3) <> '000') WHEN 'placeholder' THEN (substr(code, 1, 3) = 'PH-' AND length(substr(code, 4)) >= 3 AND substr(code, 4) NOT GLOB '*[^0-9]*' AND (length(substr(code, 4)) = 3 OR substr(substr(code, 4), 1, 1) <> '0') AND substr(code, 4) <> '000') WHEN 'note' THEN (substr(code, 1, 2) = 'N-' AND length(substr(code, 3)) >= 3 AND substr(code, 3) NOT GLOB '*[^0-9]*' AND (length(substr(code, 3)) = 3 OR substr(substr(code, 3), 1, 1) <> '0') AND substr(code, 3) <> '000') ELSE 0 END"
+        },
+        "plan_object_origin_check": {
+          "name": "plan_object_origin_check",
+          "value": "origin_id <> id"
+        }
+      }
+    },
+    "revision": {
+      "name": "revision",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "text",
+          "primaryKey": true,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "design_id": {
+          "name": "design_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "number": {
+          "name": "number",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "status": {
+          "name": "status",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "model_sha256": {
+          "name": "model_sha256",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "freecad_version": {
+          "name": "freecad_version",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "released_at": {
+          "name": "released_at",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "snapshot_sha256": {
+          "name": "snapshot_sha256",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        }
+      },
+      "indexes": {
+        "revision_one_draft_per_design": {
+          "name": "revision_one_draft_per_design",
+          "columns": [
+            "design_id"
+          ],
+          "isUnique": true,
+          "where": "status = 'draft'"
+        },
+        "revision_design_number_unique": {
+          "name": "revision_design_number_unique",
+          "columns": [
+            "design_id",
+            "number"
+          ],
+          "isUnique": true
+        },
+        "revision_id_model_sha256_unique": {
+          "name": "revision_id_model_sha256_unique",
+          "columns": [
+            "id",
+            "model_sha256"
+          ],
+          "isUnique": true
+        }
+      },
+      "foreignKeys": {
+        "revision_design_id_design_id_fk": {
+          "name": "revision_design_id_design_id_fk",
+          "tableFrom": "revision",
+          "tableTo": "design",
+          "columnsFrom": [
+            "design_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "checkConstraints": {
+        "revision_id_check": {
+          "name": "revision_id_check",
+          "value": "length(id) = 26 AND id NOT GLOB '*[^0-9A-HJKMNP-TV-Z]*'"
+        },
+        "revision_number_check": {
+          "name": "revision_number_check",
+          "value": "number >= 1"
+        },
+        "revision_status_check": {
+          "name": "revision_status_check",
+          "value": "status IN ('draft', 'released', 'superseded')"
+        },
+        "revision_model_sha256_check": {
+          "name": "revision_model_sha256_check",
+          "value": "length(model_sha256) = 64 AND model_sha256 NOT GLOB '*[^0-9a-f]*'"
+        },
+        "revision_snapshot_sha256_check": {
+          "name": "revision_snapshot_sha256_check",
+          "value": "length(snapshot_sha256) = 64 AND snapshot_sha256 NOT GLOB '*[^0-9a-f]*'"
+        },
+        "revision_created_at_check": {
+          "name": "revision_created_at_check",
+          "value": "created_at GLOB '[0-9][0-9][0-9][0-9]-[0-1][0-9]-[0-3][0-9]T[0-2][0-9]:[0-5][0-9]:[0-5][0-9].[0-9][0-9][0-9]Z'"
+        },
+        "revision_released_at_check": {
+          "name": "revision_released_at_check",
+          "value": "released_at GLOB '[0-9][0-9][0-9][0-9]-[0-1][0-9]-[0-3][0-9]T[0-2][0-9]:[0-5][0-9]:[0-5][0-9].[0-9][0-9][0-9]Z'"
+        },
+        "revision_release_check": {
+          "name": "revision_release_check",
+          "value": "(status = 'draft') = (released_at IS NULL) AND (status = 'draft' OR (model_sha256 IS NOT NULL AND snapshot_sha256 IS NOT NULL))"
+        }
+      }
+    },
+    "trade": {
+      "name": "trade",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "text",
+          "primaryKey": true,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "code": {
+          "name": "code",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "name": {
+          "name": "name",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "qualification": {
+          "name": "qualification",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        }
+      },
+      "indexes": {
+        "trade_code_unique": {
+          "name": "trade_code_unique",
+          "columns": [
+            "code"
+          ],
+          "isUnique": true
+        }
+      },
+      "foreignKeys": {},
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "checkConstraints": {
+        "trade_id_check": {
+          "name": "trade_id_check",
+          "value": "length(id) = 26 AND id NOT GLOB '*[^0-9A-HJKMNP-TV-Z]*'"
+        },
+        "trade_code_check": {
+          "name": "trade_code_check",
+          "value": "code GLOB '[a-z]*' AND code NOT GLOB '*[^a-z0-9-]*'"
+        }
+      }
+    }
+  },
+  "views": {},
+  "enums": {},
+  "_meta": {
+    "schemas": {},
+    "tables": {},
+    "columns": {}
+  },
+  "internal": {
+    "indexes": {}
+  }
+}

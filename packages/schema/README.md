@@ -1,14 +1,102 @@
 # @crafter/schema
 
-Last true on 24 December 2026. Skeleton only: created by roadmap task P0.1, filled by P0.3.
+The database of one Crafter library: Drizzle tables, migrations, seed data, the triggers that freeze a released revision, and the ULID and part-code functions. Last true on 24 December 2026, after roadmap task P0.3.
 
-Drizzle tables, Zod types and migrations for one library's database (guidelines sections 5 and 6).
+Specification: `docs/guidelines.md` sections 5.3 (conventions), 6 (data model) and 8 rule 4 (released revisions are read-only). Handover open point 1 applies: until one real lamp has been planned by hand, this schema is an informed guess, so it holds only what V0 needs.
 
 ## May import
 
-No other workspace. It is the bottom of the dependency order.
+No other workspace. It is the bottom of the dependency order. `pnpm lint` enforces this (`eslint.config.js`, from guidelines section 9).
 
-`pnpm lint` enforces this (`eslint.config.js`, from guidelines section 9).
+The root entry (`@crafter/schema`) loads `better-sqlite3` and `node:fs`, so only server-side code may import it at run time. The browser imports `@crafter/schema/closed-sets` (Zod and constants only), or uses `import type`.
+
+## What it exports
+
+| Export | What it is |
+| --- | --- |
+| `createLibrary(folderPath)` | Makes the folder layout (`crafter.db`, `backups/`, `designs/`), runs every migration, seeds the materials. Refuses a folder that holds a library or anything else. Synchronous. |
+| `openLibrary(folderPath, { now? })` | Opens a library. If migrations are pending, first copies `crafter.db` into `backups/` with SQLite's backup function, then migrates. Async because the backup is. |
+| `Library` | `{ folderPath, db, sqlite, close }`. `db` is Drizzle; `sqlite` is the raw `better-sqlite3` connection, for pragmas and backups. |
+| Tables | `layer`, `trade`, `material`, `design`, `revision`, `codeCounter`, `planObject`, `part`, `parameter` |
+| Closed sets | `revisionStatuses`, `partKinds`, `planObjectTypes`, `codePrefixByObjectType`, `codePrefixes`, `planTables`, each with a type and, where useful, a Zod schema; `planObjectCodePattern`, `lookupCodePattern` |
+| `allocateCode(db, designId, objectType)` | The next code for a design (`P-001`, `P-002`, …), never reused. Call it inside the transaction that creates the object. |
+| `recordExistingCode(db, designId, code)` | Raises the high-water mark to a code found in a model, so it is never handed out again |
+| `formatCode`, `parseCode`, `compareCodes` | Code text. Sort codes with `compareCodes`, never as text. |
+| `ulid()`, `createUlidGenerator`, `isUlid`, `ulidTimeMs` | ULIDs, strictly increasing within one process |
+| `databaseRefusalOf(error)` | Turns a trigger's refusal into `{ reason, table }`, or `null` for any other error |
+| `fixedLayers`, `materialSeeds`, `seedLibrary` | Seed data and the idempotent seeding function |
+
+Every connection opened by this package has `journal_mode = WAL` and `foreign_keys = ON`. Expected failures (`library_exists`, `not_a_library`, `migration_edited`, …) are typed results; exceptions mean a bug.
+
+## Creating a library
+
+```ts
+import { createLibrary, openLibrary } from '@crafter/schema';
+
+const created = createLibrary('/path/to/crafter-library');
+if (!created.ok) console.log(created.reason); // 'library_exists' | 'folder_not_empty' | 'wal_unavailable'
+
+const opened = await openLibrary('/path/to/crafter-library');
+if (opened.ok) {
+  // opened.backupPath is set when migrations ran
+  opened.library.close();
+}
+```
+
+`openLibrary` refuses, without touching the file, a database that has run a migration this code does not have (`database_newer_than_app`), one whose recorded migration hash differs from the file on disk (`migration_edited`), and one with an older migration that never ran (`migration_out_of_order`, which Drizzle 0.45 would otherwise skip for good). Migrations run with foreign keys off, as SQLite requires for a table rebuild, and `foreign_key_check` runs after; a violation is reported as `foreign_key_violation_after_migration` with the backup path. Drizzle commits before that check, so the remedy is to restore the backup.
+
+## Data decisions worth knowing
+
+- **Part codes** are `P-` and at least three digits. Past 999 they widen with no leading zero (`P-1000`), so text order breaks there: sort with `compareCodes`. In SQL, within one prefix, `ORDER BY length(code), code` gives the same order. The high-water mark per design and prefix lives in `code_counter`, because a `max()` over existing rows would hand out a deleted part's number again (guidelines section 6.3).
+- **`parameter` is a cache of the `Params` sheet** and carries the model hash it was read from. A foreign key ties `(revision_id, model_sha256)` to the revision's current hash, so a new import cannot change the hash while old rows remain: delete the parameters, set the new hash, insert the new ones, in one transaction (roadmap G9). Exactly one of `value_mm`, `value_deg`, `value_number` is set, so the unit is in the column name.
+- **Follower parts** (guidelines section 6.4) set `same_as_part_id` and leave `kind`, `material_id` and the rough sizes null. A `CHECK` enforces both directions.
+- **`plan_object.trade_id` is nullable.** FR-31 requires one trade per part, joint and step, but an imported part has none yet. The release gate must check it.
+- **Materials** come from `packages/ui/design-system/assets/Wood/wood-types.json`, copied into `src/seed/materials.ts` because this package imports no other workspace. `src/seed/materials.test.ts` reads the JSON and fails if the copy drifts. The mapping: `density` to `density_kg_m3`, `hardness` to `hardness_kn`, `bending` to `steam_bending_rating`, `outdoors` to `outdoor_rating`, `durability` `"3–4"` to `durability_class_min` 3 and `durability_class_max` 4 (both null for "not classified"), `group` to `is_common`, `outnote` and `watch` to `outdoor_note` and `caution_note` (empty becomes null), `uses` to `typical_uses` as a JSON array.
+- **Layers** are inserted by migration 0001, not by seeding, because the app cannot work without them. Their `code` is the design-system token suffix (`layer-<code>`). `src/seed/layers.ts` is a copy for code; a test asserts it equals the table.
+
+## The released-revision pattern
+
+Guidelines section 8 rule 4: a released revision is read-only; the command layer refuses, and the database refuses again. Every plan table (listed in `planTables` in `src/closed-sets.ts`) has three triggers in a hand-written migration:
+
+```sql
+CREATE TRIGGER <table>_draft_only_insert BEFORE INSERT ON <table>
+WHEN (<status of NEW's revision>) <> 'draft'
+BEGIN SELECT RAISE(ABORT, 'crafter:revision_not_draft:<table>'); END;
+
+CREATE TRIGGER <table>_draft_only_update BEFORE UPDATE ON <table>
+WHEN (<status of OLD's revision>) <> 'draft' OR (<status of NEW's revision>) <> 'draft'
+BEGIN SELECT RAISE(ABORT, 'crafter:revision_not_draft:<table>'); END;
+
+CREATE TRIGGER <table>_draft_only_delete BEFORE DELETE ON <table>
+WHEN (<status of OLD's revision>) <> 'draft'
+BEGIN SELECT RAISE(ABORT, 'crafter:revision_not_draft:<table>'); END;
+```
+
+`<status of X's revision>` is:
+
+- for a table with `revision_id`: `SELECT status FROM revision WHERE id = X.revision_id`
+- for a subtype of `plan_object` (its `id` is the `plan_object` row): `SELECT r.status FROM plan_object o JOIN revision r ON r.id = o.revision_id WHERE o.id = X.id`
+- for a link table such as `joint_part`: the same join, through the column that points at the owning object
+
+Use `<>`, not `IS NOT`: a missing revision gives NULL, the trigger stays quiet, and the foreign key reports the real problem. The update trigger checks both sides so a row cannot be moved into or out of a frozen revision.
+
+When you add a plan table: add it to `planTables`, write its three triggers in the same migration, and add its cases to `src/triggers.test.ts`. `src/conventions.test.ts` fails if a table with `revision_id`, or a subtype of `plan_object`, is in neither `planTables` nor `unfrozenRevisionTables` (for records such as builds, which point at a released revision but are not frozen with it), and if any of the three triggers is missing.
+
+The revision row is frozen too: `revision_frozen_update` allows only `released` to `superseded` once a revision leaves draft, and `revision_frozen_delete` refuses deleting it. **A column added to `revision` must be added to `revision_frozen_update`.** Three more triggers keep the supertype honest: a `part` row must sit on a `plan_object` of type `part`, and neither `plan_object.object_type` nor `part.id` may change.
+
+## Adding a migration
+
+1. Change `src/tables.ts`. Build closed sets and `CHECK`s from `src/closed-sets.ts` and `src/sql-checks.ts`, so each rule has one home.
+2. From `packages/schema`: `pnpm db:generate --name <what_it_does>`. For triggers or rows drizzle-kit cannot express, `pnpm db:generate:custom --name <what_it_does>` makes an empty SQL file in the same journal; separate statements with `--> statement-breakpoint` and never leave a chunk that is only comments.
+3. `pnpm db:check`, then `pnpm test` from the root. The conventions test reads the live schema.
+4. Never edit a migration once merged (guidelines section 10.4). `openLibrary` refuses a database whose recorded hash differs from the file. Prettier skips `migrations/`.
+5. If the migration changes plan tables, bump `plan.json`'s `schemaVersion` and add an upgrade function (guidelines section 10.4). Nothing implements `plan.json` yet.
+
+**A table rebuild drops its triggers.** SQLite cannot alter a `CHECK` or a foreign key in place, so drizzle-kit rebuilds the table (create new, copy, drop old, rename), and the old table's triggers go with it. A migration that rebuilds a plan table must recreate its triggers in a custom migration straight after; the conventions test catches the omission. Adding a value to a closed set, such as a new object type, is such a rebuild.
+
+## Drizzle 1.0
+
+The project stays on Drizzle 0.45.4 and drizzle-kit 0.31.11 (guidelines section 3, roadmap D4). Drizzle 1.0, at release candidate on 24 December 2026, changes the migration folder: `meta/_journal.json` is removed and each migration becomes its own folder holding `migration.sql` and `snapshot.json`. `drizzle-kit up` converts the folder; the official guide says the SQL is preserved, and that on the first `migrate` the history table gains `name` and `applied_at` columns and earlier migrations are matched and not run again. Upgrading is therefore one mechanical conversion by Drizzle's own tool, not an edit of a migration's SQL. Source: https://orm.drizzle.team/docs/upgrade-v1. When upgrading, `inspectMigrations` in `src/library.ts` must be rewritten for the new history table.
 
 ## Commands
 
