@@ -161,3 +161,8 @@
 .rc-anchor .cr-table {
   min-width: var(--width-main);
 }
+/* Screen-reader-only labels inside a scrolling table are placed against the table's box, so they
+   never widen the page from outside it. */
+.rc-page .cr-table-wrap {
+  position: relative;
+}

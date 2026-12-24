@@ -41,6 +41,7 @@ import {
   formatShift,
   formatVolumeMm3,
 } from './format.ts';
+import { modelViewHref } from '../cut-list/paths.ts';
 import { codesInOrder, keptOrder, moved } from './order.ts';
 import { findingSentence, findingSubject, problemWords, unsupportedSentence } from './wording.ts';
 
@@ -57,10 +58,6 @@ export const badges = {
   blocking: { status: 'danger', icon: 'status-fail', label: 'Blocking' },
   warning: { status: 'neutral', label: 'Warning' },
 } as const satisfies Record<string, BadgeProps>;
-
-/** Where the 3D view opens with a part selected. The selection itself is the model view's (FR-55). */
-export const modelViewHref = (designCode: string, partCode: string) =>
-  `/designs/${encodeURIComponent(designCode)}?part=${encodeURIComponent(partCode)}`;
 
 const fileName = 'model.FCStd';
 

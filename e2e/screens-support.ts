@@ -138,3 +138,71 @@ export async function withIdsCleared(
 /** Whether the page scrolls sideways: at phone width it must not. */
 export const scrollsSideways = (page: Page) =>
   page.evaluate(() => document.documentElement.scrollWidth > document.documentElement.clientWidth);
+
+const partCodes = (from: number, to: number) =>
+  Array.from({ length: to - from + 1 }, (_, i) => `P-${String(from + i).padStart(3, '0')}`);
+
+/**
+ * The owner's record of the adopted hex pendant, as commands (as apps/server's cut-list test makes
+ * it): the five identical groups, the materials the model's hints name, the grippers bought. The
+ * canopy's grain, the LED strip's length and the moisture content are left to choose.
+ */
+export async function recordHexPendant(request: APIRequestContext, code: string): Promise<void> {
+  for (const codes of [
+    partCodes(2, 6),
+    partCodes(8, 13),
+    partCodes(14, 19),
+    partCodes(22, 24),
+    partCodes(25, 27),
+  ]) {
+    expect((await command(request, 'confirmIdenticalGroup', { designCode: code, codes })).status).toBe(200);
+  }
+  const material = async (name: string): Promise<string> => {
+    const listed = await request.get('/api/materials');
+    const known = ((await listed.json()) as { materials: { code: string; name: string }[] }).materials.find(
+      (m) => m.name === name,
+    );
+    if (known !== undefined) return known.code;
+    const created = await command(request, 'createMaterial', { name });
+    expect(created.status).toBe(200);
+    return (created.body['material'] as { code: string }).code;
+  };
+  for (const [partCode, name] of [
+    ['P-008', 'Aluminium, anodised'],
+    ['P-014', 'Opal polycarbonate'],
+    ['P-020', '24 V LED strip, 2700 K'],
+    ['P-022', 'Stainless steel wire rope'],
+    ['P-028', '2-core cable, 24 V side'],
+  ] as const) {
+    const materialCode = await material(name);
+    expect(
+      (await command(request, 'setPartMaterial', { designCode: code, code: partCode, materialCode })).status,
+    ).toBe(200);
+  }
+  expect(
+    (await command(request, 'setPartKind', { designCode: code, code: 'P-025', kind: 'bought' })).status,
+  ).toBe(200);
+}
+
+/** The canopy's grain along its longest side and the LED strip's length from `led_len`. */
+export async function chooseCanopyGrainAndStripLength(
+  request: APIRequestContext,
+  code: string,
+): Promise<void> {
+  const record = (await (await request.get(`/api/designs/${code}/parts/P-007`)).json()) as {
+    part: { fromModel: { finishedSize: { axes: number[][] } } };
+  };
+  const direction = record.part.fromModel.finishedSize.axes[2];
+  expect(
+    (await command(request, 'setGrainDirection', { designCode: code, code: 'P-007', direction })).status,
+  ).toBe(200);
+  expect(
+    (
+      await command(request, 'setLengthSource', {
+        designCode: code,
+        code: 'P-020',
+        source: { kind: 'parameter', parameterName: 'led_len' },
+      })
+    ).status,
+  ).toBe(200);
+}

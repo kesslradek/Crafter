@@ -9,6 +9,7 @@ import type { ReactNode } from 'react';
 import { useDevDesign, useImportModel, useReconciliation } from '../../api/reconcile.ts';
 import { devCutListPrefix, devReconcilePrefix } from './dev-paths.ts';
 import { formatDateTime } from './format.ts';
+import { CutListPage } from '../cut-list/CutListPage.tsx';
 import { ReconcilePage } from './ReconcilePage.tsx';
 
 type DevRoute =
@@ -127,6 +128,11 @@ export function DevScreen({ pathname }: { pathname: string }) {
         </DevShell>
       );
     case 'cut-list':
+      return (
+        <DevShell code={route.code} current="cut-list">
+          <CutListPage designCode={route.code} />
+        </DevShell>
+      );
     case 'cut-list-print':
     case 'unknown':
       return <p className="app-placeholder">There is no development page at {pathname}.</p>;
