@@ -4,7 +4,10 @@
   "private": true,
   "type": "module",
   "exports": {
-    ".": "./src/index.ts"
+    ".": "./src/index.ts",
+    "./specimens": "./src/specimens.ts",
+    "./styles.css": "./src/styles.css",
+    "./design-system/*": "./design-system/*"
   },
   "peerDependencies": {
     "react": "catalog:"
@@ -16,6 +19,7 @@
     "@types/react-dom": "catalog:"
   },
   "scripts": {
+    "generate": "node scripts/generate.ts",
     "typecheck": "tsc --noEmit -p tsconfig.json"
   }
 }

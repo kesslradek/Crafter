@@ -1,11 +1,13 @@
 {
   "extends": "../../tsconfig.base.json",
-  "include": ["src"],
+  "include": ["src", "scripts"],
   "compilerOptions": {
     "lib": ["esnext", "dom", "dom.iterable"],
     "module": "preserve",
     "moduleResolution": "bundler",
     "jsx": "react-jsx",
-    "types": []
+    // Node types for scripts/ and the tests, which read the snapshot. Client source may
+    // not import node:* (eslint.config.js); the compiler does not enforce that split.
+    "types": ["node"]
   }
 }

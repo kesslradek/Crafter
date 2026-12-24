@@ -1,11 +1,12 @@
 {
   "extends": "../../tsconfig.base.json",
-  "include": ["src"],
+  "include": ["src", "vite.config.ts"],
   "compilerOptions": {
     "lib": ["esnext", "dom", "dom.iterable"],
     "module": "preserve",
     "moduleResolution": "bundler",
     "jsx": "react-jsx",
-    "types": []
+    // Vite's declarations for CSS, `?raw` and `?inline` imports.
+    "types": ["vite/client"]
   }
 }

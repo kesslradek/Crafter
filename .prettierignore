@@ -8,6 +8,8 @@ spikes/
 
 pnpm-lock.yaml
 **/derived/
+# Generated from the snapshot by packages/ui/scripts/generate.ts; a test pins their content
+packages/ui/src/generated/
 **/dist/
 **/coverage/
 .claude/
