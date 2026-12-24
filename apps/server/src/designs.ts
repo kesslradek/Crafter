@@ -194,7 +194,11 @@ export function readDesign(library: Library, code: string): DesignDetail | Failu
           .map((cell) => ({ name: cell.name, comment: cell.comment, ...parameterValueOf(cell) }));
   return {
     ok: true,
-    design: { ...designSummary(library, row), roomConditions: row.roomConditions },
+    design: {
+      ...designSummary(library, row),
+      roomConditions: row.roomConditions,
+      targetMoistureContentPct: row.targetMoistureContentPct,
+    },
     draft: draft === undefined ? null : revisionSummary(draft),
     parameters,
     model: { state: modelStateOf(fileSha256, draft ?? latestRevision(library.db, row.id)), fileSha256 },
@@ -248,6 +252,45 @@ export function createDesign(library: Library, input: CreateDesignInput, now: Da
   });
   if (!result.ok) return result;
   return readDesign(library, input.code);
+}
+
+// ---------------------------------------------------------------------------
+// updateDesignDetails (D21, FR-02)
+// ---------------------------------------------------------------------------
+
+export interface UpdateDesignDetailsInput {
+  readonly designCode: string;
+  readonly intendedUse: string | null;
+  readonly roomConditions: string | null;
+  readonly targetMoistureContentPct: number | null;
+}
+
+/**
+ * `updateDesignDetails` (D21): the intended use, the room conditions and the target moisture
+ * content, set together. Refused when the design has no draft: these are printed with a revision,
+ * so they change only while one is open. One transaction.
+ */
+export function updateDesignDetails(
+  library: Library,
+  input: UpdateDesignDetailsInput,
+): DesignDetail | Failure {
+  const result = library.db.transaction((tx): { ok: true } | Failure => {
+    const found = requireDesign(tx, input.designCode);
+    if (!found.ok) return found;
+    const draft = requireDraft(tx, found.design);
+    if (!draft.ok) return draft;
+    tx.update(design)
+      .set({
+        intendedUse: input.intendedUse,
+        roomConditions: input.roomConditions,
+        targetMoistureContentPct: input.targetMoistureContentPct,
+      })
+      .where(eq(design.id, found.design.id))
+      .run();
+    return { ok: true };
+  });
+  if (!result.ok) return result;
+  return readDesign(library, input.designCode);
 }
 
 // ---------------------------------------------------------------------------

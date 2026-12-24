@@ -61,8 +61,10 @@ export const trade = sqliteTable(
 
 /**
  * Woods and other materials. Seeded from the design system's `wood-types.json`.
- * The wood properties are nullable so that a later non-wood material does not
- * need a table rebuild; every seeded wood has them all.
+ * The wood properties are nullable so that a non-wood material does not need
+ * them; every seeded wood has them all. Since migration 0004 (roadmap V1 D12)
+ * the owner can add a material: a name and, if known, a density. Such a row has
+ * `added_at` set and `is_wood` 0; a seeded wood has `added_at` null and `is_wood` 1.
  */
 export const material = sqliteTable(
   'material',
@@ -72,8 +74,13 @@ export const material = sqliteTable(
     name: text('name').notNull().unique(),
     latinName: text('latin_name'),
     czechName: text('czech_name'),
-    /** The design system's "Common" group, as opposed to "Specific use". */
-    isCommon: integer('is_common', { mode: 'boolean' }).notNull(),
+    /**
+     * Whether this is a wood from the design system's wood table (D12, D16): grain and rough
+     * size apply only to a made part whose material is a wood. Every owner-added material is not.
+     */
+    isWood: integer('is_wood', { mode: 'boolean' }).notNull(),
+    /** The design system's "Common" group, as opposed to "Specific use". Woods only. */
+    isCommon: integer('is_common', { mode: 'boolean' }),
     /** At about 12 % moisture content, typical. */
     densityKgM3: real('density_kg_m3'),
     /** Janka side hardness, typical. */
@@ -89,6 +96,8 @@ export const material = sqliteTable(
     cautionNote: text('caution_note'),
     /** A short list of typical uses: a small value with no links in it (guidelines section 5.3). */
     typicalUses: text('typical_uses', { mode: 'json' }).$type<string[]>().notNull(),
+    /** When the owner added it (D12); null for a seeded wood. */
+    addedAt: text('added_at'),
   },
   () => [
     check('material_id_check', ulidCheck('id')),
@@ -103,6 +112,13 @@ export const material = sqliteTable(
       sql`(durability_class_min IS NULL) = (durability_class_max IS NULL) AND durability_class_min BETWEEN 1 AND 5 AND durability_class_max BETWEEN durability_class_min AND 5`,
     ),
     check('material_typical_uses_check', sql`json_valid(typical_uses) AND json_type(typical_uses) = 'array'`),
+    check('material_is_wood_check', booleanCheck('is_wood')),
+    check('material_added_at_check', utcTimestampCheck('added_at')),
+    // A wood carries its group; a material the owner adds is never a wood in V1 (D12).
+    check(
+      'material_wood_check',
+      sql`(is_wood = 1) = (is_common IS NOT NULL) AND (added_at IS NULL OR is_wood = 0)`,
+    ),
   ],
 );
 
@@ -120,6 +136,11 @@ export const design = sqliteTable(
     intendedUse: text('intended_use'),
     roomConditions: text('room_conditions'),
     /**
+     * The moisture content the wood should be at when it is cut, in per cent (FR-05, D5, D21).
+     * One value per design; no default: until the owner sets it the cut list says so.
+     */
+    targetMoistureContentPct: real('target_moisture_content_pct'),
+    /**
      * The design's folder, relative to the library (guidelines 5.2): `designs/HX-001-hex-pendant`.
      * Named once from the code and the name at creation and never renamed, so a later change of
      * name leaves the folder where it is.
@@ -132,6 +153,7 @@ export const design = sqliteTable(
     check('design_code_check', designCodeCheck('code')),
     check('design_folder_path_check', designFolderCheck('folder_path', 'code')),
     check('design_created_at_check', utcTimestampCheck('created_at')),
+    check('design_target_moisture_content_check', sql`target_moisture_content_pct BETWEEN 3 AND 30`),
   ],
 );
 
@@ -273,6 +295,17 @@ export const planObject = sqliteTable(
  * A part (FR-04, FR-05, FR-10). `id` is also the `plan_object` row. A follower
  * of an identical part sets `same_as_part_id` and leaves its own specification,
  * kind included, empty (guidelines section 6.4).
+ *
+ * Since migration 0004 (roadmap V1.9, D14, D17, D22):
+ * - the grain direction the owner chose, as a unit vector in model axes. It is
+ *   matched against the directions of the part's current finished size at every
+ *   read (`@crafter/domain`, `matchDirection`), so it survives an import that
+ *   reorders the three sizes, and shows as "to choose again" when no current
+ *   direction is parallel to it. Null: not chosen.
+ * - where the length comes from when the part's box is not its size (D14): a
+ *   parameter of the model by name, or a typed length; at most one.
+ * - whether the part was split out of an identical group (D22), so it is not
+ *   proposed again.
  */
 export const part = sqliteTable(
   'part',
@@ -286,6 +319,14 @@ export const part = sqliteTable(
     roughLengthMm: real('rough_length_mm'),
     roughWidthMm: real('rough_width_mm'),
     roughThicknessMm: real('rough_thickness_mm'),
+    grainDirectionX: real('grain_direction_x'),
+    grainDirectionY: real('grain_direction_y'),
+    grainDirectionZ: real('grain_direction_z'),
+    /** The `Params` alias the length is read from at every import (D14). Not a foreign key: `parameter` is rebuilt by every import. */
+    lengthParameterName: text('length_parameter_name'),
+    /** A length the owner typed because the model has none (D14): the one size that is typed, shown as typed. */
+    typedLengthMm: real('typed_length_mm'),
+    isStandingAlone: integer('is_standing_alone', { mode: 'boolean' }).notNull().default(false),
   },
   (t) => [
     index('part_material_index').on(t.materialId),
@@ -294,12 +335,21 @@ export const part = sqliteTable(
     check('part_same_as_check', sql`same_as_part_id <> id`),
     check(
       'part_follower_check',
-      sql`(same_as_part_id IS NULL) = (kind IS NOT NULL) AND (same_as_part_id IS NULL OR (material_id IS NULL AND rough_length_mm IS NULL AND rough_width_mm IS NULL AND rough_thickness_mm IS NULL))`,
+      sql`(same_as_part_id IS NULL) = (kind IS NOT NULL) AND (same_as_part_id IS NULL OR (material_id IS NULL AND rough_length_mm IS NULL AND rough_width_mm IS NULL AND rough_thickness_mm IS NULL AND grain_direction_x IS NULL AND length_parameter_name IS NULL AND typed_length_mm IS NULL AND is_standing_alone = 0))`,
     ),
     check(
       'part_rough_size_check',
-      sql`rough_length_mm > 0 AND rough_width_mm > 0 AND rough_thickness_mm > 0`,
+      sql`(rough_length_mm IS NULL) = (rough_width_mm IS NULL) AND (rough_width_mm IS NULL) = (rough_thickness_mm IS NULL) AND rough_length_mm > 0 AND rough_width_mm > 0 AND rough_thickness_mm > 0`,
     ),
+    check(
+      'part_grain_direction_check',
+      sql`(grain_direction_x IS NULL) = (grain_direction_y IS NULL) AND (grain_direction_y IS NULL) = (grain_direction_z IS NULL) AND abs(grain_direction_x * grain_direction_x + grain_direction_y * grain_direction_y + grain_direction_z * grain_direction_z - 1) < 0.000001`,
+    ),
+    check(
+      'part_length_source_check',
+      sql`(length_parameter_name IS NULL OR typed_length_mm IS NULL) AND length(length_parameter_name) > 0 AND typed_length_mm > 0`,
+    ),
+    check('part_is_standing_alone_check', booleanCheck('is_standing_alone')),
   ],
 );
 

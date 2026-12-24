@@ -303,8 +303,18 @@ export function insertPart(
 
 /** Where an adopted part goes when its layer hint names no layer (FR-37: every object has one). */
 export const defaultLayerCode = 'wood';
-/** The kind of an adopted part whose hint is not one of `partKinds`. */
+/** The kind of an adopted part whose hint maps to no kind. */
 export const defaultPartKind: PartKind = 'made';
+
+/**
+ * Kind hints that are not a kind but map onto one (D15): the model's "part" is a made part, and its
+ * "placeholder" is a bought part, to be chosen (placeholders arrive as their own records in Phase
+ * 3). A hint that maps is not reported as unmapped.
+ */
+export const kindHintAliases: ReadonlyMap<string, PartKind> = new Map([
+  ['part', 'made'],
+  ['placeholder', 'bought'],
+]);
 
 const normalised = (text: string) => text.trim().toLowerCase();
 
@@ -340,7 +350,11 @@ export function partValuesFromHints(
   const layerRow = targets.layers.find((row) => hints.layer !== null && row.code === normalised(hints.layer));
   if (layerRow === undefined)
     unmapped.push({ code, field: 'layer', hint: hints.layer, applied: defaultLayerCode });
-  const kind = partKinds.find((candidate) => hints.kind !== null && candidate === normalised(hints.kind));
+  const kindHint = hints.kind === null ? null : normalised(hints.kind);
+  const kind =
+    kindHint === null
+      ? undefined
+      : (partKinds.find((candidate) => candidate === kindHint) ?? kindHintAliases.get(kindHint));
   if (kind === undefined) unmapped.push({ code, field: 'kind', hint: hints.kind, applied: defaultPartKind });
   const materialRow = targets.materials.find(
     (row) => hints.material !== null && normalised(row.name) === normalised(hints.material),

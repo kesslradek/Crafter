@@ -29,6 +29,13 @@
       "when": 1798131294421,
       "tag": "0003_part_geometry",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "6",
+      "when": 1798137857582,
+      "tag": "0004_part_record_and_materials",
+      "breakpoints": true
     }
   ]
 }

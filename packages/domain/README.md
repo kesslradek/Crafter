@@ -1,12 +1,12 @@
 # @crafter/domain
 
-What the rules package holds and how its rules decide. Last true on 24 December 2026, after roadmap task V1.3 (reconcile rules).
+What the rules package holds and how its rules decide. Last true on 24 December 2026, after roadmap tasks V1.3 (reconcile rules) and the rules of V1.9 and V1.10 (the part's record, identical parts, the cut list).
 
-Pure rules over plain data: today the reconciliation of an import with the plan; later the release gate, the cut list, seasonal movement, the revision diff (guidelines section 8, rule 3).
+Pure rules over plain data: the reconciliation of an import with the plan, a part's record, identical-part groups and the cut list; later the release gate, seasonal movement, the revision diff (guidelines section 8, rule 3).
 
 ## May import
 
-Only `@crafter/schema`, for its types and its closed sets: `@crafter/schema/api` (types only) and `@crafter/schema/closed-sets`. Not the database, the server, the bridge, React or any Node API. `pnpm lint` enforces this (`eslint.config.js`, from guidelines section 9).
+Only `@crafter/schema`, for its types and its closed sets: `@crafter/schema/api` (types, and the closed set `partCompletenessReasons`; Zod only, no database) and `@crafter/schema/closed-sets`. Not the database, the server, the bridge, React or any Node API. `pnpm lint` enforces this (`eslint.config.js`, from guidelines section 9).
 
 ## `reconcile(plan, findings)` (guidelines 7.4, FR-61)
 
@@ -40,7 +40,49 @@ These types are defined here, not taken from the bridge, which this package may 
 
 Also exported: `compareCodes` (by prefix, then number: `P-999` before `P-1000`), `isPartCode`, `shiftBetween`.
 
+## The part's record (`src/part-record.ts`, roadmap V1.9; FR-04, FR-05, FR-56; D14, D16, D17)
+
+**In.** `PartRecord`: the owner's record of a part that leads or stands alone (`kind`, `material` as `{ code, name, isWood }`, `grainDirection` as a unit vector in model axes or null, `roughSize` as thickness × width × length or null, `lengthParameterName`, `typedLengthMm`). `ModelFacts`: what the last import measured (`finishedSize` with its three directions, `volumeMm3`, `shapeFingerprint`), or null for a part not in it. `ModelParameter[]`: the parameters of the last import with their units.
+
+**`resolvePart(record, model, parameters)`** gives `ResolvedPart` (`resolvedPartSchema` in `@crafter/schema/api`): `hasGrainAndRoughSize`, `grain`, `dimensions`, `roughSize`, `lengthSource`, `ignoredValues`, `missing`, `isComplete`. For a follower, pass its leader's record and the leader's model facts: a follower has no record of its own.
+
+| Rule | Where it applies | Where it just does not |
+| --- | --- | --- |
+| **D16.** Grain and rough size apply only to a made part whose material is a wood (`material.isWood`, a seeded wood). Elsewhere `grain` is `not-applicable` (`not-made`, `not-wood`), `roughSize` is `not-applicable`, and a stored value is listed in `ignoredValues`, never deleted. A made part with no material yet is `material-unknown` for both | A made oak part | Aluminium, a bought oak part |
+| **D17.** With no choice made, the longest side is the grain (`default`) only when it is at least twice the next (`trustedGrainRatio`); otherwise `to-choose`, and the part misses `grain-not-chosen` | A ring segment, 473.4 against 60 mm | The canopy, 230.9 against 200 mm. Exactly twice is enough |
+| **The stored direction is matched by parallelism**: the current axis whose angle to it is at most `grainMatchToleranceDeg` (1°), either sign (`matchDirection`). So it survives an import that reorders or resizes the sizes; when no axis matches it is `to-choose-again`, the part misses `grain-to-choose-again`, and the stored value is kept until the owner chooses | Sizes reordered (the 45 mm side grown to 70 mm); half a degree off | Two degrees off; a part turned by 15° |
+| **Length, width, thickness.** `measured`: the length is the size along the grain (`lengthAlong: 'grain'`), even when it is shorter than the width; the thickness is the smaller of the other two. Where grain does not apply, the longest side is the length (`lengthAlong: 'longest'`). Grain applies but is not known: `unordered`, the three sizes smallest to largest, no length named | The canopy with its grain chosen along 200 mm: 30 × 230.9 × 200 | The canopy unchosen: 30, 200, 230.9 |
+| **D14.** A part whose solid fills less than `boxFillThreshold` (0.1) of its finished box (`boxFillRatio`, volume over the product of the three sizes) is a band, ring or bent strip: `isBoxTheSize` false. Its length comes from the parameter named in the record (`length-only`, `source: 'parameter'`, read again at every import), else the typed length (`source: 'typed'`); with neither it is `no-length` and misses `no-length`; a named parameter gone from the model or not in mm misses `length-parameter-missing`. A wood part of this kind has its grain `along-length`. On a part whose box is its size a stored length source is ignored | The LED strip: 0.0075 | A ring segment 0.74, a U-profile 0.36, a cable 0.79 |
+
+`missing` (`partCompletenessReasons`, in that order) is filled only for a part on the cut list (kind made) or with no kind; a bought or natural part needs nothing in V1. A rough size not entered is not missing; one smaller than the finished size now misses `rough-size-too-small`. `kind-not-set` is in the set so the rules are total; the schema gives every part that is not a follower a kind, so the server never produces it.
+
+**Validating an edit**, each a typed result: `checkGrainDirection` (only on a made wood part whose box is its size, only to one of the three current directions, and the current axis is what is stored; null clears), `checkRoughSize` (only on a made wood part; refused while the grain is not known, `grain-not-determined`; refused smaller than the finished size in any direction by more than 0.001 mm, with every such direction and both figures; equal is allowed; null clears), `checkLengthSource` (`box` clears both; a parameter or a typed length only where the box is not the size, `box-is-its-size`; the parameter must exist, `parameter-not-found`, and be in mm, `parameter-not-a-length`). Also exported: `transferGrainDirection` (a direction carried to a congruent part by size index), `roughSizeConflicts`, `orderedReasons`, `unitVector`.
+
+## Identical parts (`src/identical-groups.ts`, guidelines 6.4, D22)
+
+`GroupMember`: `{ code, sameAsCode, isStandingAlone, shapeFingerprint }` (fingerprint of the last import; null when missing or not a solid).
+
+- `proposeIdenticalGroups(members)`: equal fingerprints among parts that are not followers, lead no group and are not standing alone; two or more make a new group (`joinsLeaderCode: null`); one or more with the fingerprint of a confirmed group's leader are proposed to join it. In order of the first code.
+- `planConfirmGroup(members, codes)`: every part known (`part-not-found`), one shared known fingerprint (`not-identical`, with the odd ones), none following another group and at most one leading one (`already-grouped`). The leader is the one that already leads, else the lowest code. A part standing alone may be grouped by the owner.
+- `planSplit(members, code)` (D22): a follower leaves with a copy of its leader's record; when the leader leaves, the next member by code leads and takes the record. The part leaving stands alone. `not-grouped` for a part in no group.
+- `planSuccession(members, leaderCode)`: the next member by code leads; for a deleted leader.
+- `followersByLeader(members)`.
+
+## The cut list (`src/cut-list.ts`, roadmap V1.10; FR-05, D13, D18, D21, D25)
+
+`buildCutList({ parts, parameters, targetMoistureContentPct })`: each `CutListPart` is `{ code, name, sameAsCode, record (null for a follower), model }`. Out: `CutList` (`cutListSchema` in `@crafter/schema/api`).
+
+- **D13.** A part of kind made is on the list, whatever the stock; bought and natural parts are in `notOnList`, once per identical group, with their kind and box. `counts.onListPartCount + counts.notOnListPartCount = counts.partCount`.
+- **One row per identical group** (leader and followers), with its quantity and the leader's record and sizes (`resolvePart`). `codesLabel` is `single`, a `range` when there are three or more codes, all consecutive and all in the row, otherwise a `list` (two consecutive codes are listed, not a range).
+- **Completeness** per row: the leader's `missing`, plus `no-geometry` for a member with no measured size and `group-shapes-differ` for a member whose fingerprint is not the leader's.
+- **D25.** `sameSizeOtherShapeAs`: identical groups of two or more whose box (rounded to 0.001 mm, as the fingerprint rounds it) equals the row's and whose fingerprint differs: the ring segment with the cable hole against P-002 to P-006.
+- **Order.** Woods first, by name, then by thickness rounded to 0.1 mm, thickest first (rows with no thickness last); then other materials by name; then the rows with no material (heading `no-material`). Rows in a group: by width, narrowest first; then length, longest first; then code. Unknown sizes sort last. Before the grain is known a row sorts and groups by its sizes smallest to largest.
+- **D21.** `targetMoistureContentPct` once. While it is null and a wood is on the list, `listReasons` holds `moisture-content-not-set` and the list is not complete; it does not make a row incomplete.
+- `incompleteReasons`: how many rows miss each reason. `isComplete`: no incomplete row and no list reason. An incomplete list may be printed (D18); the data says which rows and why.
+
 ## Tests
+
+`src/part-record.test.ts`, `src/identical-groups.test.ts` and `src/cut-list.test.ts`, on plain data shaped like the hex pendant: each rule above where it applies and where it just does not, as the tables say. The same rules against real imports are tested in `apps/server/src/part-records.test.ts`.
 
 `src/reconcile.test.ts`, pure data: each case where it applies and where it just does not (same shape moved; turned in place; reshaped in place; reshaped and moved; a part that lost its solid; a mirror-image match offered only as a suggestion; a missing part with two equally matching solids; no suggestion for a different shape or a part that is present; an empty plan; an empty model; the stop with several IDs, with repeats among the parts, and its absence when every ID is on one object; IDs that are not part codes; groups proposed, confirmed, unconfirmed, and absent), a mixed import with one of each, and code order. The same rules against the real fixtures are tested in `apps/server/src/freecad.test.ts`.
 
