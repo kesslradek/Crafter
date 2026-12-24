@@ -1,0 +1,1788 @@
+{
+ "fixture": "wave_shelf_test.FCStd",
+ "note": "Expected import result, written by generator/wave_shelf_build.py from the parameters as FreeCAD evaluated them, not copied from an import run. Slats: finished size slat_t x SlatDepth x SlatHeight and the box from each profile's properties; volume from the profile's vertices (shoelace) times slat_t, less one rail section per notch. Rails: box less the screw holes. Screws: cylinders. Each worked-out value agrees with FreeCAD's Shape.Volume and optimalBoundingBox to within 1e-6. Lengths in mm within 0.001; volumes within 0.01 mm3.",
+ "outcome": "ok",
+ "parts": [
+  {
+   "crafterId": "P-001",
+   "objectName": "Slat01",
+   "typeId": "Part::Cut",
+   "finishedSizeMm": [
+    12.0,
+    62.079503,
+    200.0
+   ],
+   "boxMinMm": [
+    0.0,
+    -200.0,
+    -357.079503
+   ],
+   "boxMaxMm": [
+    12.0,
+    0.0,
+    -295.0
+   ],
+   "volumeMm3": 120611.67369,
+   "problems": []
+  },
+  {
+   "crafterId": "P-002",
+   "objectName": "Slat02",
+   "typeId": "Part::Cut",
+   "finishedSizeMm": [
+    12.0,
+    62.884653,
+    200.0
+   ],
+   "boxMinMm": [
+    24.060606,
+    -200.0,
+    -357.884653
+   ],
+   "boxMaxMm": [
+    36.060606,
+    0.0,
+    -295.0
+   ],
+   "volumeMm3": 122125.014798,
+   "problems": []
+  },
+  {
+   "crafterId": "P-003",
+   "objectName": "Slat03",
+   "typeId": "Part::Cut",
+   "finishedSizeMm": [
+    12.0,
+    63.946831,
+    200.0
+   ],
+   "boxMinMm": [
+    48.121212,
+    -200.0,
+    -358.946831
+   ],
+   "boxMaxMm": [
+    60.121212,
+    0.0,
+    -295.0
+   ],
+   "volumeMm3": 124121.460045,
+   "problems": []
+  },
+  {
+   "crafterId": "P-004",
+   "objectName": "Slat04",
+   "typeId": "Part::Cut",
+   "finishedSizeMm": [
+    12.0,
+    65.326285,
+    200.0
+   ],
+   "boxMinMm": [
+    72.181818,
+    -200.0,
+    -360.326285
+   ],
+   "boxMaxMm": [
+    84.181818,
+    0.0,
+    -295.0
+   ],
+   "volumeMm3": 126714.250773,
+   "problems": []
+  },
+  {
+   "crafterId": "P-005",
+   "objectName": "Slat05",
+   "typeId": "Part::Cut",
+   "finishedSizeMm": [
+    12.0,
+    67.089592,
+    200.0
+   ],
+   "boxMinMm": [
+    96.242424,
+    -200.0,
+    -362.089592
+   ],
+   "boxMaxMm": [
+    108.242424,
+    0.0,
+    -295.0
+   ],
+   "volumeMm3": 130028.522838,
+   "problems": []
+  },
+  {
+   "crafterId": "P-006",
+   "objectName": "Slat06",
+   "typeId": "Part::Cut",
+   "finishedSizeMm": [
+    12.0,
+    69.307629,
+    200.0
+   ],
+   "boxMinMm": [
+    120.30303,
+    -200.0,
+    -364.307629
+   ],
+   "boxMaxMm": [
+    132.30303,
+    0.0,
+    -295.0
+   ],
+   "volumeMm3": 134197.494499,
+   "problems": []
+  },
+  {
+   "crafterId": "P-007",
+   "objectName": "Slat07",
+   "typeId": "Part::Cut",
+   "finishedSizeMm": [
+    12.0,
+    72.05252,
+    200.0
+   ],
+   "boxMinMm": [
+    144.363636,
+    -200.0,
+    -367.05252
+   ],
+   "boxMaxMm": [
+    156.363636,
+    0.0,
+    -295.0
+   ],
+   "volumeMm3": 139356.728008,
+   "problems": []
+  },
+  {
+   "crafterId": "P-008",
+   "objectName": "Slat08",
+   "typeId": "Part::Cut",
+   "finishedSizeMm": [
+    12.0,
+    75.393508,
+    200.0
+   ],
+   "boxMinMm": [
+    168.424242,
+    -200.0,
+    -370.393508
+   ],
+   "boxMaxMm": [
+    180.424242,
+    0.0,
+    -295.0
+   ],
+   "volumeMm3": 145636.372299,
+   "problems": []
+  },
+  {
+   "crafterId": "P-009",
+   "objectName": "Slat09",
+   "typeId": "Part::Cut",
+   "finishedSizeMm": [
+    12.0,
+    79.391807,
+    200.0
+   ],
+   "boxMinMm": [
+    192.484848,
+    -200.0,
+    -374.391807
+   ],
+   "boxMaxMm": [
+    204.484848,
+    0.0,
+    -295.0
+   ],
+   "volumeMm3": 153151.485019,
+   "problems": []
+  },
+  {
+   "crafterId": "P-010",
+   "objectName": "Slat10",
+   "typeId": "Part::Cut",
+   "finishedSizeMm": [
+    12.0,
+    84.094612,
+    200.0
+   ],
+   "boxMinMm": [
+    216.545455,
+    -200.0,
+    -379.094612
+   ],
+   "boxMaxMm": [
+    228.545455,
+    0.0,
+    -295.0
+   ],
+   "volumeMm3": 161990.769853,
+   "problems": []
+  },
+  {
+   "crafterId": "P-011",
+   "objectName": "Slat11",
+   "typeId": "Part::Cut",
+   "finishedSizeMm": [
+    12.0,
+    89.52858,
+    200.0
+   ],
+   "boxMinMm": [
+    240.606061,
+    -200.0,
+    -384.52858
+   ],
+   "boxMaxMm": [
+    252.606061,
+    0.0,
+    -295.0
+   ],
+   "volumeMm3": 172204.330849,
+   "problems": []
+  },
+  {
+   "crafterId": "P-012",
+   "objectName": "Slat12",
+   "typeId": "Part::Cut",
+   "finishedSizeMm": [
+    12.0,
+    95.693253,
+    200.0
+   ],
+   "boxMinMm": [
+    264.666667,
+    -200.0,
+    -390.693253
+   ],
+   "boxMaxMm": [
+    276.666667,
+    0.0,
+    -295.0
+   ],
+   "volumeMm3": 183791.310554,
+   "problems": []
+  },
+  {
+   "crafterId": "P-013",
+   "objectName": "Slat13",
+   "typeId": "Part::Cut",
+   "finishedSizeMm": [
+    12.0,
+    102.555007,
+    200.0
+   ],
+   "boxMinMm": [
+    288.727273,
+    -200.0,
+    -397.555007
+   ],
+   "boxMaxMm": [
+    300.727273,
+    0.0,
+    -295.0
+   ],
+   "volumeMm3": 196688.506783,
+   "problems": []
+  },
+  {
+   "crafterId": "P-014",
+   "objectName": "Slat14",
+   "typeId": "Part::Cut",
+   "finishedSizeMm": [
+    12.0,
+    110.042174,
+    200.0
+   ],
+   "boxMinMm": [
+    312.787879,
+    -200.0,
+    -405.042174
+   ],
+   "boxMaxMm": [
+    324.787879,
+    0.0,
+    -295.0
+   ],
+   "volumeMm3": 210761.213727,
+   "problems": []
+  },
+  {
+   "crafterId": "P-015",
+   "objectName": "Slat15",
+   "typeId": "Part::Cut",
+   "finishedSizeMm": [
+    12.0,
+    118.042034,
+    200.0
+   ],
+   "boxMinMm": [
+    336.848485,
+    -200.0,
+    -413.042034
+   ],
+   "boxMaxMm": [
+    348.848485,
+    0.0,
+    -295.0
+   ],
+   "volumeMm3": 225797.568604,
+   "problems": []
+  },
+  {
+   "crafterId": "P-016",
+   "objectName": "Slat16",
+   "typeId": "Part::Cut",
+   "finishedSizeMm": [
+    12.0,
+    126.400322,
+    200.0
+   ],
+   "boxMinMm": [
+    360.909091,
+    -200.0,
+    -421.400073
+   ],
+   "boxMaxMm": [
+    372.909091,
+    0.0,
+    -294.999751
+   ],
+   "volumeMm3": 241507.615867,
+   "problems": []
+  },
+  {
+   "crafterId": "P-017",
+   "objectName": "Slat17",
+   "typeId": "Part::Cut",
+   "finishedSizeMm": [
+    12.0,
+    134.932028,
+    200.0
+   ],
+   "boxMinMm": [
+    384.969697,
+    -200.0,
+    -429.832232
+   ],
+   "boxMaxMm": [
+    396.969697,
+    0.0,
+    -294.900205
+   ],
+   "volumeMm3": 257543.614788,
+   "problems": []
+  },
+  {
+   "crafterId": "P-018",
+   "objectName": "Slat18",
+   "typeId": "Part::Cut",
+   "finishedSizeMm": [
+    12.0,
+    143.468023,
+    200.0
+   ],
+   "boxMinMm": [
+    409.030303,
+    -200.0,
+    -437.488504
+   ],
+   "boxMaxMm": [
+    421.030303,
+    0.0,
+    -294.020481
+   ],
+   "volumeMm3": 273587.677578,
+   "problems": []
+  },
+  {
+   "crafterId": "P-019",
+   "objectName": "Slat19",
+   "typeId": "Part::Cut",
+   "finishedSizeMm": [
+    12.0,
+    151.878845,
+    200.0
+   ],
+   "boxMinMm": [
+    433.090909,
+    -200.0,
+    -442.801665
+   ],
+   "boxMaxMm": [
+    445.090909,
+    0.0,
+    -290.92282
+   ],
+   "volumeMm3": 289396.466503,
+   "problems": []
+  },
+  {
+   "crafterId": "P-020",
+   "objectName": "Slat20",
+   "typeId": "Part::Cut",
+   "finishedSizeMm": [
+    12.0,
+    160.070393,
+    200.0
+   ],
+   "boxMinMm": [
+    457.151515,
+    -200.0,
+    -443.67559
+   ],
+   "boxMaxMm": [
+    469.151515,
+    0.0,
+    -283.605197
+   ],
+   "volumeMm3": 304793.111963,
+   "problems": []
+  },
+  {
+   "crafterId": "P-021",
+   "objectName": "Slat21",
+   "typeId": "Part::Cut",
+   "finishedSizeMm": [
+    12.0,
+    167.972249,
+    200.0
+   ],
+   "boxMinMm": [
+    481.212121,
+    -200.0,
+    -437.788678
+   ],
+   "boxMaxMm": [
+    493.212121,
+    0.0,
+    -269.816428
+   ],
+   "volumeMm3": 319645.261615,
+   "problems": []
+  },
+  {
+   "crafterId": "P-022",
+   "objectName": "Slat22",
+   "typeId": "Part::Cut",
+   "finishedSizeMm": [
+    12.0,
+    175.520217,
+    200.0
+   ],
+   "boxMinMm": [
+    505.272727,
+    -200.0,
+    -423.004553
+   ],
+   "boxMaxMm": [
+    517.272727,
+    0.0,
+    -247.484336
+   ],
+   "volumeMm3": 333832.249276,
+   "problems": []
+  },
+  {
+   "crafterId": "P-023",
+   "objectName": "Slat23",
+   "typeId": "Part::Cut",
+   "finishedSizeMm": [
+    12.0,
+    182.636203,
+    200.0
+   ],
+   "boxMinMm": [
+    529.333333,
+    -200.0,
+    -397.893169
+   ],
+   "boxMaxMm": [
+    541.333333,
+    0.0,
+    -215.256966
+   ],
+   "volumeMm3": 347207.294726,
+   "problems": []
+  },
+  {
+   "crafterId": "P-024",
+   "objectName": "Slat24",
+   "typeId": "Part::Cut",
+   "finishedSizeMm": [
+    12.0,
+    189.212897,
+    200.0
+   ],
+   "boxMinMm": [
+    553.393939,
+    -200.0,
+    -362.369762
+   ],
+   "boxMaxMm": [
+    565.393939,
+    0.0,
+    -173.156865
+   ],
+   "volumeMm3": 359568.698015,
+   "problems": []
+  },
+  {
+   "crafterId": "P-025",
+   "objectName": "Slat25",
+   "typeId": "Part::Cut",
+   "finishedSizeMm": [
+    12.0,
+    195.115292,
+    200.0
+   ],
+   "boxMinMm": [
+    577.454545,
+    -200.0,
+    -318.463708
+   ],
+   "boxMaxMm": [
+    589.454545,
+    0.0,
+    -123.348415
+   ],
+   "volumeMm3": 370662.704865,
+   "problems": []
+  },
+  {
+   "crafterId": "P-026",
+   "objectName": "Slat26",
+   "typeId": "Part::Cut",
+   "finishedSizeMm": [
+    12.0,
+    200.0,
+    200.209621
+   ],
+   "boxMinMm": [
+    601.515152,
+    -200.0,
+    -271.227844
+   ],
+   "boxMaxMm": [
+    613.515152,
+    0.0,
+    -71.018223
+   ],
+   "volumeMm3": 380237.888608,
+   "problems": []
+  },
+  {
+   "crafterId": "P-027",
+   "objectName": "Slat27",
+   "typeId": "Part::Cut",
+   "finishedSizeMm": [
+    12.0,
+    200.0,
+    204.410091
+   ],
+   "boxMinMm": [
+    625.575758,
+    -200.0,
+    -229.778656
+   ],
+   "boxMaxMm": [
+    637.575758,
+    0.0,
+    -25.368565
+   ],
+   "volumeMm3": 388132.996529,
+   "problems": []
+  },
+  {
+   "crafterId": "P-028",
+   "objectName": "Slat28",
+   "typeId": "Part::Cut",
+   "finishedSizeMm": [
+    12.0,
+    200.0,
+    207.68399
+   ],
+   "boxMinMm": [
+    649.636364,
+    -200.0,
+    -208.407883
+   ],
+   "boxMaxMm": [
+    661.636364,
+    0.0,
+    -0.723894
+   ],
+   "volumeMm3": 387806.541596,
+   "problems": []
+  },
+  {
+   "crafterId": "P-029",
+   "objectName": "Slat29",
+   "typeId": "Part::Cut",
+   "finishedSizeMm": [
+    12.0,
+    200.0,
+    211.391943
+   ],
+   "boxMinMm": [
+    673.69697,
+    -200.0,
+    -211.391943
+   ],
+   "boxMaxMm": [
+    685.69697,
+    0.0,
+    0.0
+   ],
+   "volumeMm3": 394775.926648,
+   "problems": []
+  },
+  {
+   "crafterId": "P-030",
+   "objectName": "Slat30",
+   "typeId": "Part::Cut",
+   "finishedSizeMm": [
+    12.0,
+    200.0,
+    219.156413
+   ],
+   "boxMinMm": [
+    697.757576,
+    -200.0,
+    -219.156413
+   ],
+   "boxMaxMm": [
+    709.757576,
+    0.0,
+    0.0
+   ],
+   "volumeMm3": 409369.845859,
+   "problems": []
+  },
+  {
+   "crafterId": "P-031",
+   "objectName": "Slat31",
+   "typeId": "Part::Cut",
+   "finishedSizeMm": [
+    12.0,
+    200.0,
+    231.988393
+   ],
+   "boxMinMm": [
+    721.818182,
+    -200.0,
+    -231.988393
+   ],
+   "boxMaxMm": [
+    733.818182,
+    0.0,
+    0.0
+   ],
+   "volumeMm3": 433488.54335,
+   "problems": []
+  },
+  {
+   "crafterId": "P-032",
+   "objectName": "Slat32",
+   "typeId": "Part::Cut",
+   "finishedSizeMm": [
+    12.0,
+    200.0,
+    249.196407
+   ],
+   "boxMinMm": [
+    745.878788,
+    -200.0,
+    -249.196407
+   ],
+   "boxMaxMm": [
+    757.878788,
+    0.0,
+    0.0
+   ],
+   "volumeMm3": 465832.333433,
+   "problems": []
+  },
+  {
+   "crafterId": "P-033",
+   "objectName": "Slat33",
+   "typeId": "Part::Cut",
+   "finishedSizeMm": [
+    12.0,
+    200.0,
+    267.84459
+   ],
+   "boxMinMm": [
+    769.939394,
+    -200.0,
+    -267.84459
+   ],
+   "boxMaxMm": [
+    781.939394,
+    0.0,
+    0.0
+   ],
+   "volumeMm3": 500883.033438,
+   "problems": []
+  },
+  {
+   "crafterId": "P-034",
+   "objectName": "Slat34",
+   "typeId": "Part::Cut",
+   "finishedSizeMm": [
+    12.0,
+    200.0,
+    283.071017
+   ],
+   "boxMinMm": [
+    794.0,
+    -200.0,
+    -283.071017
+   ],
+   "boxMaxMm": [
+    806.0,
+    0.0,
+    0.0
+   ],
+   "volumeMm3": 529502.276984,
+   "problems": []
+  },
+  {
+   "crafterId": "P-035",
+   "objectName": "Slat35",
+   "typeId": "Part::Cut",
+   "finishedSizeMm": [
+    12.0,
+    200.0,
+    289.543836
+   ],
+   "boxMinMm": [
+    818.060606,
+    -200.0,
+    -289.543836
+   ],
+   "boxMaxMm": [
+    830.060606,
+    0.0,
+    0.0
+   ],
+   "volumeMm3": 541668.440671,
+   "problems": []
+  },
+  {
+   "crafterId": "P-036",
+   "objectName": "Slat36",
+   "typeId": "Part::Cut",
+   "finishedSizeMm": [
+    12.0,
+    200.0,
+    283.552107
+   ],
+   "boxMinMm": [
+    842.121212,
+    -200.0,
+    -283.552107
+   ],
+   "boxMaxMm": [
+    854.121212,
+    0.0,
+    0.0
+   ],
+   "volumeMm3": 530406.522707,
+   "problems": []
+  },
+  {
+   "crafterId": "P-037",
+   "objectName": "Slat37",
+   "typeId": "Part::Cut",
+   "finishedSizeMm": [
+    12.0,
+    200.0,
+    264.664846
+   ],
+   "boxMinMm": [
+    866.181818,
+    -200.0,
+    -264.664846
+   ],
+   "boxMaxMm": [
+    878.181818,
+    0.0,
+    0.0
+   ],
+   "volumeMm3": 494906.457566,
+   "problems": []
+  },
+  {
+   "crafterId": "P-038",
+   "objectName": "Slat38",
+   "typeId": "Part::Cut",
+   "finishedSizeMm": [
+    12.0,
+    200.0,
+    236.002223
+   ],
+   "boxMinMm": [
+    890.242424,
+    -200.0,
+    -236.002223
+   ],
+   "boxMaxMm": [
+    902.242424,
+    0.0,
+    0.0
+   ],
+   "volumeMm3": 441032.846917,
+   "problems": []
+  },
+  {
+   "crafterId": "P-039",
+   "objectName": "Slat39",
+   "typeId": "Part::Cut",
+   "finishedSizeMm": [
+    12.0,
+    200.0,
+    202.97537
+   ],
+   "boxMinMm": [
+    914.30303,
+    -200.0,
+    -202.97537
+   ],
+   "boxMaxMm": [
+    926.30303,
+    0.0,
+    0.0
+   ],
+   "volumeMm3": 378956.328222,
+   "problems": []
+  },
+  {
+   "crafterId": "P-040",
+   "objectName": "Slat40",
+   "typeId": "Part::Cut",
+   "finishedSizeMm": [
+    12.0,
+    171.308263,
+    200.0
+   ],
+   "boxMinMm": [
+    938.363636,
+    -200.0,
+    -171.308263
+   ],
+   "boxMaxMm": [
+    950.363636,
+    0.0,
+    0.0
+   ],
+   "volumeMm3": 325915.557302,
+   "problems": []
+  },
+  {
+   "crafterId": "P-041",
+   "objectName": "Slat41",
+   "typeId": "Part::Cut",
+   "finishedSizeMm": [
+    12.0,
+    145.572454,
+    200.0
+   ],
+   "boxMinMm": [
+    962.424242,
+    -200.0,
+    -145.572454
+   ],
+   "boxMaxMm": [
+    974.424242,
+    0.0,
+    0.0
+   ],
+   "volumeMm3": 277543.117438,
+   "problems": []
+  },
+  {
+   "crafterId": "P-042",
+   "objectName": "Slat42",
+   "typeId": "Part::Cut",
+   "finishedSizeMm": [
+    12.0,
+    129.04664,
+    200.0
+   ],
+   "boxMinMm": [
+    986.484848,
+    -200.0,
+    -129.04664
+   ],
+   "boxMaxMm": [
+    998.484848,
+    0.0,
+    0.0
+   ],
+   "volumeMm3": 246481.575266,
+   "problems": []
+  },
+  {
+   "crafterId": "P-043",
+   "objectName": "Slat43",
+   "typeId": "Part::Cut",
+   "finishedSizeMm": [
+    12.0,
+    124.611873,
+    200.0
+   ],
+   "boxMinMm": [
+    1010.545455,
+    -200.0,
+    -124.611873
+   ],
+   "boxMaxMm": [
+    1022.545455,
+    0.0,
+    0.0
+   ],
+   "volumeMm3": 238146.087536,
+   "problems": []
+  },
+  {
+   "crafterId": "P-044",
+   "objectName": "Slat44",
+   "typeId": "Part::Cut",
+   "finishedSizeMm": [
+    12.0,
+    135.119863,
+    200.0
+   ],
+   "boxMinMm": [
+    1034.606061,
+    -200.0,
+    -135.119863
+   ],
+   "boxMaxMm": [
+    1046.606061,
+    0.0,
+    0.0
+   ],
+   "volumeMm3": 257896.666302,
+   "problems": []
+  },
+  {
+   "crafterId": "P-045",
+   "objectName": "Slat45",
+   "typeId": "Part::Cut",
+   "finishedSizeMm": [
+    12.0,
+    161.392316,
+    200.0
+   ],
+   "boxMinMm": [
+    1058.666667,
+    -200.0,
+    -161.392316
+   ],
+   "boxMaxMm": [
+    1070.666667,
+    0.0,
+    0.0
+   ],
+   "volumeMm3": 307277.769051,
+   "problems": []
+  },
+  {
+   "crafterId": "P-046",
+   "objectName": "Slat46",
+   "typeId": "Part::Cut",
+   "finishedSizeMm": [
+    12.0,
+    198.209257,
+    200.0
+   ],
+   "boxMinMm": [
+    1082.727273,
+    -200.0,
+    -198.209257
+   ],
+   "boxMaxMm": [
+    1094.727273,
+    0.0,
+    0.0
+   ],
+   "volumeMm3": 376478.050968,
+   "problems": []
+  },
+  {
+   "crafterId": "P-047",
+   "objectName": "Slat47",
+   "typeId": "Part::Cut",
+   "finishedSizeMm": [
+    12.0,
+    200.0,
+    232.481642
+   ],
+   "boxMinMm": [
+    1106.787879,
+    -200.0,
+    -232.481642
+   ],
+   "boxMaxMm": [
+    1118.787879,
+    0.0,
+    0.0
+   ],
+   "volumeMm3": 440895.642376,
+   "problems": []
+  },
+  {
+   "crafterId": "P-048",
+   "objectName": "Slat48",
+   "typeId": "Part::Cut",
+   "finishedSizeMm": [
+    12.0,
+    200.0,
+    248.27857
+   ],
+   "boxMinMm": [
+    1130.848485,
+    -200.0,
+    -248.27857
+   ],
+   "boxMaxMm": [
+    1142.848485,
+    0.0,
+    0.0
+   ],
+   "volumeMm3": 470587.187905,
+   "problems": []
+  },
+  {
+   "crafterId": "P-049",
+   "objectName": "Slat49",
+   "typeId": "Part::Cut",
+   "finishedSizeMm": [
+    12.0,
+    200.0,
+    241.754033
+   ],
+   "boxMinMm": [
+    1154.909091,
+    -200.0,
+    -241.754033
+   ],
+   "boxMaxMm": [
+    1166.909091,
+    0.0,
+    0.0
+   ],
+   "volumeMm3": 458323.81705,
+   "problems": []
+  },
+  {
+   "crafterId": "P-050",
+   "objectName": "Slat50",
+   "typeId": "Part::Cut",
+   "finishedSizeMm": [
+    12.0,
+    200.0,
+    227.998989
+   ],
+   "boxMinMm": [
+    1178.969697,
+    -200.0,
+    -227.998989
+   ],
+   "boxMaxMm": [
+    1190.969697,
+    0.0,
+    0.0
+   ],
+   "volumeMm3": 432470.150592,
+   "problems": []
+  },
+  {
+   "crafterId": "P-051",
+   "objectName": "Slat51",
+   "typeId": "Part::Cut",
+   "finishedSizeMm": [
+    12.0,
+    200.0,
+    211.116679
+   ],
+   "boxMinMm": [
+    1203.030303,
+    -200.0,
+    -211.116679
+   ],
+   "boxMaxMm": [
+    1215.030303,
+    0.0,
+    0.0
+   ],
+   "volumeMm3": 400738.545817,
+   "problems": []
+  },
+  {
+   "crafterId": "P-052",
+   "objectName": "Slat52",
+   "typeId": "Part::Cut",
+   "finishedSizeMm": [
+    12.0,
+    193.108193,
+    200.0
+   ],
+   "boxMinMm": [
+    1227.090909,
+    -200.0,
+    -193.108193
+   ],
+   "boxMaxMm": [
+    1239.090909,
+    0.0,
+    0.0
+   ],
+   "volumeMm3": 366890.206542,
+   "problems": []
+  },
+  {
+   "crafterId": "P-053",
+   "objectName": "Slat53",
+   "typeId": "Part::Cut",
+   "finishedSizeMm": [
+    12.0,
+    175.355436,
+    200.0
+   ],
+   "boxMinMm": [
+    1251.151515,
+    -200.0,
+    -175.355436
+   ],
+   "boxMaxMm": [
+    1263.151515,
+    0.0,
+    0.0
+   ],
+   "volumeMm3": 333522.529965,
+   "problems": []
+  },
+  {
+   "crafterId": "P-054",
+   "objectName": "Slat54",
+   "typeId": "Part::Cut",
+   "finishedSizeMm": [
+    12.0,
+    158.790242,
+    200.0
+   ],
+   "boxMinMm": [
+    1275.212121,
+    -200.0,
+    -158.790242
+   ],
+   "boxMaxMm": [
+    1287.212121,
+    0.0,
+    0.0
+   ],
+   "volumeMm3": 302386.970849,
+   "problems": []
+  },
+  {
+   "crafterId": "P-055",
+   "objectName": "Slat55",
+   "typeId": "Part::Cut",
+   "finishedSizeMm": [
+    12.0,
+    143.978823,
+    200.0
+   ],
+   "boxMinMm": [
+    1299.272727,
+    -200.0,
+    -143.978823
+   ],
+   "boxMaxMm": [
+    1311.272727,
+    0.0,
+    0.0
+   ],
+   "volumeMm3": 274547.764207,
+   "problems": []
+  },
+  {
+   "crafterId": "P-056",
+   "objectName": "Slat56",
+   "typeId": "Part::Cut",
+   "finishedSizeMm": [
+    12.0,
+    131.195617,
+    200.0
+   ],
+   "boxMinMm": [
+    1323.333333,
+    -200.0,
+    -131.195617
+   ],
+   "boxMaxMm": [
+    1335.333333,
+    0.0,
+    0.0
+   ],
+   "volumeMm3": 250520.742238,
+   "problems": []
+  },
+  {
+   "crafterId": "P-057",
+   "objectName": "Slat57",
+   "typeId": "Part::Cut",
+   "finishedSizeMm": [
+    12.0,
+    120.494965,
+    200.0
+   ],
+   "boxMinMm": [
+    1347.393939,
+    -200.0,
+    -120.494965
+   ],
+   "boxMaxMm": [
+    1359.393939,
+    0.0,
+    0.0
+   ],
+   "volumeMm3": 230408.040895,
+   "problems": []
+  },
+  {
+   "crafterId": "P-058",
+   "objectName": "Slat58",
+   "typeId": "Part::Cut",
+   "finishedSizeMm": [
+    12.0,
+    111.777803,
+    200.0
+   ],
+   "boxMinMm": [
+    1371.454545,
+    -200.0,
+    -111.777803
+   ],
+   "boxMaxMm": [
+    1383.454545,
+    0.0,
+    0.0
+   ],
+   "volumeMm3": 214023.463943,
+   "problems": []
+  },
+  {
+   "crafterId": "P-059",
+   "objectName": "Slat59",
+   "typeId": "Part::Cut",
+   "finishedSizeMm": [
+    12.0,
+    104.849593,
+    200.0
+   ],
+   "boxMinMm": [
+    1395.515152,
+    -200.0,
+    -104.849593
+   ],
+   "boxMaxMm": [
+    1407.515152,
+    0.0,
+    0.0
+   ],
+   "volumeMm3": 201001.356862,
+   "problems": []
+  },
+  {
+   "crafterId": "P-060",
+   "objectName": "Slat60",
+   "typeId": "Part::Cut",
+   "finishedSizeMm": [
+    12.0,
+    99.467068,
+    200.0
+   ],
+   "boxMinMm": [
+    1419.575758,
+    -200.0,
+    -99.467068
+   ],
+   "boxMaxMm": [
+    1431.575758,
+    0.0,
+    0.0
+   ],
+   "volumeMm3": 190884.486245,
+   "problems": []
+  },
+  {
+   "crafterId": "P-061",
+   "objectName": "Slat61",
+   "typeId": "Part::Cut",
+   "finishedSizeMm": [
+    12.0,
+    95.373178,
+    200.0
+   ],
+   "boxMinMm": [
+    1443.636364,
+    -200.0,
+    -95.373178
+   ],
+   "boxMaxMm": [
+    1455.636364,
+    0.0,
+    0.0
+   ],
+   "volumeMm3": 183189.70509,
+   "problems": []
+  },
+  {
+   "crafterId": "P-062",
+   "objectName": "Slat62",
+   "typeId": "Part::Cut",
+   "finishedSizeMm": [
+    12.0,
+    92.320966,
+    200.0
+   ],
+   "boxMinMm": [
+    1467.69697,
+    -200.0,
+    -92.320966
+   ],
+   "boxMaxMm": [
+    1479.69697,
+    0.0,
+    0.0
+   ],
+   "volumeMm3": 177452.835617,
+   "problems": []
+  },
+  {
+   "crafterId": "P-063",
+   "objectName": "Slat63",
+   "typeId": "Part::Cut",
+   "finishedSizeMm": [
+    12.0,
+    90.088037,
+    200.0
+   ],
+   "boxMinMm": [
+    1491.757576,
+    -200.0,
+    -90.088037
+   ],
+   "boxMaxMm": [
+    1503.757576,
+    0.0,
+    0.0
+   ],
+   "volumeMm3": 173255.874349,
+   "problems": []
+  },
+  {
+   "crafterId": "P-064",
+   "objectName": "Slat64",
+   "typeId": "Part::Cut",
+   "finishedSizeMm": [
+    12.0,
+    88.483685,
+    200.0
+   ],
+   "boxMinMm": [
+    1515.818182,
+    -200.0,
+    -88.483685
+   ],
+   "boxMaxMm": [
+    1527.818182,
+    0.0,
+    0.0
+   ],
+   "volumeMm3": 170240.370284,
+   "problems": []
+  },
+  {
+   "crafterId": "P-065",
+   "objectName": "Slat65",
+   "typeId": "Part::Cut",
+   "finishedSizeMm": [
+    12.0,
+    87.350711,
+    200.0
+   ],
+   "boxMinMm": [
+    1539.878788,
+    -200.0,
+    -87.350711
+   ],
+   "boxMaxMm": [
+    1551.878788,
+    0.0,
+    0.0
+   ],
+   "volumeMm3": 168110.859528,
+   "problems": []
+  },
+  {
+   "crafterId": "P-066",
+   "objectName": "Slat66",
+   "typeId": "Part::Cut",
+   "finishedSizeMm": [
+    12.0,
+    86.563807,
+    200.0
+   ],
+   "boxMinMm": [
+    1563.939394,
+    -200.0,
+    -86.563807
+   ],
+   "boxMaxMm": [
+    1575.939394,
+    0.0,
+    0.0
+   ],
+   "volumeMm3": 166631.811949,
+   "problems": []
+  },
+  {
+   "crafterId": "P-067",
+   "objectName": "Slat67",
+   "typeId": "Part::Cut",
+   "finishedSizeMm": [
+    12.0,
+    86.025959,
+    200.0
+   ],
+   "boxMinMm": [
+    1588.0,
+    -200.0,
+    -86.025959
+   ],
+   "boxMaxMm": [
+    1600.0,
+    0.0,
+    0.0
+   ],
+   "volumeMm3": 165620.884693,
+   "problems": []
+  },
+  {
+   "crafterId": "P-068",
+   "objectName": "RailLower",
+   "typeId": "Part::Cut",
+   "finishedSizeMm": [
+    18.0,
+    30.0,
+    565.393939
+   ],
+   "boxMinMm": [
+    0.0,
+    -18.0,
+    -340.0
+   ],
+   "boxMaxMm": [
+    565.393939,
+    0.0,
+    -310.0
+   ],
+   "volumeMm3": 304252.439752,
+   "problems": []
+  },
+  {
+   "crafterId": "P-069",
+   "objectName": "RailMiddle",
+   "typeId": "Part::Cut",
+   "finishedSizeMm": [
+    18.0,
+    30.0,
+    348.848485
+   ],
+   "boxMinMm": [
+    577.454545,
+    -18.0,
+    -180.0
+   ],
+   "boxMaxMm": [
+    926.30303,
+    0.0,
+    -150.0
+   ],
+   "volumeMm3": 187671.323471,
+   "problems": []
+  },
+  {
+   "crafterId": "P-070",
+   "objectName": "RailUpper",
+   "typeId": "Part::Cut",
+   "finishedSizeMm": [
+    18.0,
+    30.0,
+    950.363636
+   ],
+   "boxMinMm": [
+    649.636364,
+    -18.0,
+    -45.0
+   ],
+   "boxMaxMm": [
+    1600.0,
+    0.0,
+    -15.0
+   ],
+   "volumeMm3": 511782.646942,
+   "problems": []
+  },
+  {
+   "crafterId": "P-071",
+   "objectName": "ScrewLower1",
+   "typeId": "Part::Cylinder",
+   "finishedSizeMm": [
+    4.5,
+    4.5,
+    50.0
+   ],
+   "boxMinMm": [
+    39.840909,
+    -18.0,
+    -327.25
+   ],
+   "boxMaxMm": [
+    44.340909,
+    32.0,
+    -322.75
+   ],
+   "volumeMm3": 795.21564,
+   "problems": []
+  },
+  {
+   "crafterId": "P-072",
+   "objectName": "ScrewLower2",
+   "typeId": "Part::Cylinder",
+   "finishedSizeMm": [
+    4.5,
+    4.5,
+    50.0
+   ],
+   "boxMinMm": [
+    280.44697,
+    -18.0,
+    -327.25
+   ],
+   "boxMaxMm": [
+    284.94697,
+    32.0,
+    -322.75
+   ],
+   "volumeMm3": 795.21564,
+   "problems": []
+  },
+  {
+   "crafterId": "P-073",
+   "objectName": "ScrewLower3",
+   "typeId": "Part::Cylinder",
+   "finishedSizeMm": [
+    4.5,
+    4.5,
+    50.0
+   ],
+   "boxMinMm": [
+    521.05303,
+    -18.0,
+    -327.25
+   ],
+   "boxMaxMm": [
+    525.55303,
+    32.0,
+    -322.75
+   ],
+   "volumeMm3": 795.21564,
+   "problems": []
+  },
+  {
+   "crafterId": "P-074",
+   "objectName": "ScrewMiddle1",
+   "typeId": "Part::Cylinder",
+   "finishedSizeMm": [
+    4.5,
+    4.5,
+    50.0
+   ],
+   "boxMinMm": [
+    617.295455,
+    -18.0,
+    -167.25
+   ],
+   "boxMaxMm": [
+    621.795455,
+    32.0,
+    -162.75
+   ],
+   "volumeMm3": 795.21564,
+   "problems": []
+  },
+  {
+   "crafterId": "P-075",
+   "objectName": "ScrewMiddle2",
+   "typeId": "Part::Cylinder",
+   "finishedSizeMm": [
+    4.5,
+    4.5,
+    50.0
+   ],
+   "boxMinMm": [
+    881.962121,
+    -18.0,
+    -167.25
+   ],
+   "boxMaxMm": [
+    886.462121,
+    32.0,
+    -162.75
+   ],
+   "volumeMm3": 795.21564,
+   "problems": []
+  },
+  {
+   "crafterId": "P-076",
+   "objectName": "ScrewUpper1",
+   "typeId": "Part::Cylinder",
+   "finishedSizeMm": [
+    4.5,
+    4.5,
+    50.0
+   ],
+   "boxMinMm": [
+    689.477273,
+    -18.0,
+    -32.25
+   ],
+   "boxMaxMm": [
+    693.977273,
+    32.0,
+    -27.75
+   ],
+   "volumeMm3": 795.21564,
+   "problems": []
+  },
+  {
+   "crafterId": "P-077",
+   "objectName": "ScrewUpper2",
+   "typeId": "Part::Cylinder",
+   "finishedSizeMm": [
+    4.5,
+    4.5,
+    50.0
+   ],
+   "boxMinMm": [
+    978.204545,
+    -18.0,
+    -32.25
+   ],
+   "boxMaxMm": [
+    982.704545,
+    32.0,
+    -27.75
+   ],
+   "volumeMm3": 795.21564,
+   "problems": []
+  },
+  {
+   "crafterId": "P-078",
+   "objectName": "ScrewUpper3",
+   "typeId": "Part::Cylinder",
+   "finishedSizeMm": [
+    4.5,
+    4.5,
+    50.0
+   ],
+   "boxMinMm": [
+    1266.931818,
+    -18.0,
+    -32.25
+   ],
+   "boxMaxMm": [
+    1271.431818,
+    32.0,
+    -27.75
+   ],
+   "volumeMm3": 795.21564,
+   "problems": []
+  },
+  {
+   "crafterId": "P-079",
+   "objectName": "ScrewUpper4",
+   "typeId": "Part::Cylinder",
+   "finishedSizeMm": [
+    4.5,
+    4.5,
+    50.0
+   ],
+   "boxMinMm": [
+    1555.659091,
+    -18.0,
+    -32.25
+   ],
+   "boxMaxMm": [
+    1560.159091,
+    32.0,
+    -27.75
+   ],
+   "volumeMm3": 795.21564,
+   "problems": []
+  }
+ ],
+ "unlinkedSolids": [],
+ "helperCount": 153,
+ "unsupportedObjects": [],
+ "conventionFindings": [],
+ "parameterAliases": [
+  "length",
+  "slat_t",
+  "pitch",
+  "gap",
+  "drop",
+  "ramp_start",
+  "ramp_width",
+  "ramp_skew",
+  "slat_lip",
+  "h_low",
+  "h_high",
+  "slat_min_h",
+  "swell_depth",
+  "swell_x",
+  "swell_width",
+  "belly1_depth",
+  "belly1_x",
+  "belly1_width",
+  "belly2_depth",
+  "belly2_x",
+  "belly2_rise",
+  "belly2_fade",
+  "belly2_shape",
+  "shelf_depth",
+  "rail_t",
+  "rail_h",
+  "rail_inset",
+  "rail_mid_z",
+  "rail_low_from",
+  "rail_low_to",
+  "rail_mid_from",
+  "rail_mid_to",
+  "rail_up_from",
+  "rail_up_to",
+  "screw_d",
+  "screw_len",
+  "screw_hole_d"
+ ]
+}

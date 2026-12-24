@@ -1,0 +1,316 @@
+{
+ "fixture": "twist_floor_lamp_test.FCStd",
+ "note": "Twisted two-blade floor lamp, 12 parts, one PartDesign Body each. Written by generator/twist_lamp_build.py. Worked out from the parameters: every finished size, box and volume of the inserts, bolts, driver, mains cable and cover plate, and the base's finished size and box. Regression pins measured by the generator with Shape.Volume and Shape.optimalBoundingBox(False, False) on the finished document: the base's volume, and the boxes and volumes of the two blades and two LED strips (lofts). The finished sizes of the blades and LED strips are not compared ('*'): they come from the bridge's own search, which FreeCAD's API does not reproduce. Lengths in mm within 0.001; volumes within 0.01 mm3.",
+ "outcome": "ok",
+ "parts": [
+  {
+   "crafterId": "P-001",
+   "objectName": "Base",
+   "typeId": "PartDesign::Body",
+   "finishedSizeMm": [
+    45.0,
+    300.0,
+    300.0
+   ],
+   "boxMinMm": [
+    -150.0,
+    -150.0,
+    0
+   ],
+   "boxMaxMm": [
+    150.0,
+    150.0,
+    45.0
+   ],
+   "volumeMm3": 2326899.437324,
+   "problems": []
+  },
+  {
+   "crafterId": "P-002",
+   "objectName": "Blade1",
+   "typeId": "PartDesign::Body",
+   "finishedSizeMm": "*",
+   "boxMinMm": [
+    -79.84016,
+    -99.182843,
+    20.0
+   ],
+   "boxMaxMm": [
+    102.83987,
+    39.014069,
+    1650.0
+   ],
+   "volumeMm3": 1956140.781274,
+   "problems": []
+  },
+  {
+   "crafterId": "P-003",
+   "objectName": "Blade2",
+   "typeId": "PartDesign::Body",
+   "finishedSizeMm": "*",
+   "boxMinMm": [
+    -102.83987,
+    -39.014069,
+    20.0
+   ],
+   "boxMaxMm": [
+    79.84016,
+    99.182843,
+    1650.0
+   ],
+   "volumeMm3": 1956140.781274,
+   "problems": []
+  },
+  {
+   "crafterId": "P-004",
+   "objectName": "Insert1",
+   "typeId": "PartDesign::Body",
+   "finishedSizeMm": [
+    12.0,
+    12.0,
+    20.0
+   ],
+   "boxMinMm": [
+    -52.961157,
+    -23.234136,
+    20.0
+   ],
+   "boxMaxMm": [
+    -40.961157,
+    -11.234136,
+    40.0
+   ],
+   "volumeMm3": 1256.637061,
+   "problems": []
+  },
+  {
+   "crafterId": "P-005",
+   "objectName": "Insert2",
+   "typeId": "PartDesign::Body",
+   "finishedSizeMm": [
+    12.0,
+    12.0,
+    20.0
+   ],
+   "boxMinMm": [
+    40.961157,
+    11.234136,
+    20.0
+   ],
+   "boxMaxMm": [
+    52.961157,
+    23.234136,
+    40.0
+   ],
+   "volumeMm3": 1256.637061,
+   "problems": []
+  },
+  {
+   "crafterId": "P-006",
+   "objectName": "LedStrip1",
+   "typeId": "PartDesign::Body",
+   "finishedSizeMm": "*",
+   "boxMinMm": [
+    -52.796184,
+    -80.483523,
+    105.0
+   ],
+   "boxMaxMm": [
+    79.669427,
+    1.102789,
+    1570.0
+   ],
+   "volumeMm3": 105478.977355,
+   "problems": []
+  },
+  {
+   "crafterId": "P-007",
+   "objectName": "LedStrip2",
+   "typeId": "PartDesign::Body",
+   "finishedSizeMm": "*",
+   "boxMinMm": [
+    -79.669427,
+    -1.102789,
+    105.0
+   ],
+   "boxMaxMm": [
+    52.796184,
+    80.483523,
+    1570.0
+   ],
+   "volumeMm3": 105478.977355,
+   "problems": []
+  },
+  {
+   "crafterId": "P-008",
+   "objectName": "Driver",
+   "typeId": "PartDesign::Body",
+   "finishedSizeMm": [
+    22.0,
+    40.0,
+    120.0
+   ],
+   "boxMinMm": [
+    -60.0,
+    55.0,
+    3.0
+   ],
+   "boxMaxMm": [
+    60.0,
+    95.0,
+    25.0
+   ],
+   "volumeMm3": 105600.0,
+   "problems": []
+  },
+  {
+   "crafterId": "P-009",
+   "objectName": "MainsCable",
+   "typeId": "PartDesign::Body",
+   "finishedSizeMm": [
+    6.0,
+    6.0,
+    190.0
+   ],
+   "boxMinMm": [
+    60.0,
+    72.0,
+    5.0
+   ],
+   "boxMaxMm": [
+    250.0,
+    78.0,
+    11.0
+   ],
+   "volumeMm3": 5372.123438,
+   "problems": []
+  },
+  {
+   "crafterId": "P-010",
+   "objectName": "Bolt1",
+   "typeId": "PartDesign::Body",
+   "finishedSizeMm": [
+    13.0,
+    13.0,
+    33.0
+   ],
+   "boxMinMm": [
+    -53.461157,
+    -23.734136,
+    5.0
+   ],
+   "boxMaxMm": [
+    -40.461157,
+    -10.734136,
+    38.0
+   ],
+   "volumeMm3": 2318.495378,
+   "problems": []
+  },
+  {
+   "crafterId": "P-011",
+   "objectName": "Bolt2",
+   "typeId": "PartDesign::Body",
+   "finishedSizeMm": [
+    13.0,
+    13.0,
+    33.0
+   ],
+   "boxMinMm": [
+    40.461157,
+    10.734136,
+    5.0
+   ],
+   "boxMaxMm": [
+    53.461157,
+    23.734136,
+    38.0
+   ],
+   "volumeMm3": 2318.495378,
+   "problems": []
+  },
+  {
+   "crafterId": "P-012",
+   "objectName": "CoverPlate",
+   "typeId": "PartDesign::Body",
+   "finishedSizeMm": [
+    3.0,
+    270.0,
+    270.0
+   ],
+   "boxMinMm": [
+    -135.0,
+    -135.0,
+    0
+   ],
+   "boxMaxMm": [
+    135.0,
+    135.0,
+    3.0
+   ],
+   "volumeMm3": 171766.578335,
+   "problems": []
+  }
+ ],
+ "unlinkedSolids": [],
+ "helperCount": 132,
+ "unsupportedObjects": [],
+ "conventionFindings": [],
+ "parameterAliases": [
+  "lamp_height",
+  "base_d",
+  "base_thk",
+  "twist",
+  "r_foot",
+  "r_cross",
+  "r_top",
+  "blade_w_foot",
+  "blade_w_top",
+  "blade_thk_foot",
+  "blade_thk_top",
+  "face_angle",
+  "socket_depth",
+  "strip_w",
+  "strip_h",
+  "groove_clear",
+  "led_foot_gap",
+  "led_tip_gap",
+  "lead_hole_d",
+  "cover_d",
+  "cover_thk",
+  "cavity_d",
+  "cavity_h",
+  "driver_l",
+  "driver_w",
+  "driver_h",
+  "driver_y",
+  "driver_clear",
+  "pocket_depth",
+  "feed_d",
+  "feed_hole_d",
+  "feed_out",
+  "feed_len",
+  "bolt_d",
+  "bolt_len",
+  "bolt_head_d",
+  "bolt_head_h",
+  "bolt_hole_d",
+  "bolt_offset",
+  "insert_od",
+  "insert_len",
+  "blade_h",
+  "cross_f",
+  "cross_z",
+  "rq_c",
+  "rq_b",
+  "groove_w",
+  "groove_depth",
+  "web_thk",
+  "led_f0",
+  "led_f1",
+  "blade_r_mean",
+  "blade_len",
+  "led_r_mean",
+  "led_len"
+ ]
+}

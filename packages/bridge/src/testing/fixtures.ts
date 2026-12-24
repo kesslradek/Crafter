@@ -20,6 +20,19 @@ export const committedFixtureSha256 = {
   [pinwheelLampPath]: 'd43a43e9719d58eee609861bc3ec094b880919de72cf5a0f9f7e36ff700e75a0',
 } as const;
 
+/**
+ * The reference designs: three models built from photos the owner supplied, each with part IDs and
+ * import hints like the hex pendant, with their SHA-256 as committed.
+ */
+export const referenceDesignSha256: Readonly<Record<string, string>> = {
+  [path.join(repoRoot, 'fixtures/twist-floor-lamp/twist_floor_lamp_test.FCStd')]:
+    '0db74fe9331e40360b0f20d1f52c2c729ac8b3c8a8e6dd1d80e81807f463e06e',
+  [path.join(repoRoot, 'fixtures/arc-floor-lamp/arc_floor_lamp_test.FCStd')]:
+    '57d9716658162ce5bf13646d8c4dadd3e209299b0f76e63a9eaa6f35502e38ae',
+  [path.join(repoRoot, 'fixtures/wave-shelf/wave_shelf_test.FCStd')]:
+    '56906b651b8de989415e13969148bfb0fc16c064217405bd616a75835ab40ebc',
+};
+
 /** `CRAFTER_SKIP_FREECAD=1` skips every test that starts FreeCAD. */
 export const skipFreecad = process.env['CRAFTER_SKIP_FREECAD'] === '1';
 

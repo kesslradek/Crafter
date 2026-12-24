@@ -26,6 +26,7 @@ The first version, V0, is the foundation: the workspace, the database schema, th
 | `packages/ui/design-system/` | Snapshot of the Crafter design system: tokens, fonts, icons, wood pictograms, grain swatches, reference controls. The IBM Plex fonts are under the SIL Open Font License 1.1, in `fonts/LICENSE.txt` |
 | `fixtures/hex-pendant/` | Reference FreeCAD model with 28 identified parts, its expected parts list, and the scripts that build and verify it |
 | `fixtures/pinwheel-lamp/` | Small FreeCAD model with no part IDs, plus STEP and GLB exports |
+| `fixtures/twist-floor-lamp/`, `fixtures/arc-floor-lamp/`, `fixtures/wave-shelf/` | Three more reference models with part IDs, built from photos of designs the owner saved: two floor lamps and a slatted wall shelf. With the hex pendant they are the demo designs of a throwaway library (`apps/server/README.md`) |
 | `eslint.config.test.ts`, `**/src/.lint-probes/` | The kept test that the lint rules guarding the architecture still reject what they must: deliberate violations in dot-folders that `pnpm lint` and `pnpm typecheck` skip, linted by the test against `eslint.config.js`. Part of `pnpm test` |
 | `docs/spikes/` | The written result of each spike |
 | `spikes/` | Scripts that repeat a spike, and the planning-phase browser reader |

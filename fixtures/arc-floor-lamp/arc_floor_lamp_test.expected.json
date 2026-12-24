@@ -1,0 +1,217 @@
+{
+ "fixture": "arc_floor_lamp_test.FCStd",
+ "note": "Expected import result for the arc floor lamp, written by generator/arc_lamp_build.py from the finished document. Worked out from the parameters: the Base's finished size and box, and everything of the Driver and the MainsLead. Regression pins, measured with FreeCAD's API on the generated shapes (Shape.Volume, Shape.optimalBoundingBox(False, False)): the Base's volume and every value of the Arc, LedChannel, Diffuser and LedStrip; their finished sizes come from the bridge's own crafter_size.py run on the same shapes. Lengths in mm within 0.001; volumes within 0.01 mm3.",
+ "outcome": "ok",
+ "parts": [
+  {
+   "crafterId": "P-001",
+   "objectName": "Base",
+   "typeId": "Part::Cut",
+   "finishedSizeMm": [
+    65.0,
+    220.0,
+    220.0
+   ],
+   "boxMinMm": [
+    -110.0,
+    -110.0,
+    0.0
+   ],
+   "boxMaxMm": [
+    110.0,
+    110.0,
+    65.0
+   ],
+   "volumeMm3": 2930320.05045,
+   "problems": []
+  },
+  {
+   "crafterId": "P-002",
+   "objectName": "Arc",
+   "typeId": "Part::Cut",
+   "finishedSizeMm": [
+    30.0,
+    186.743584,
+    1475.205285
+   ],
+   "boxMinMm": [
+    -131.1124,
+    -15.0,
+    35.0
+   ],
+   "boxMaxMm": [
+    73.203754,
+    15.0,
+    1509.578036
+   ],
+   "volumeMm3": 2021909.745846,
+   "problems": []
+  },
+  {
+   "crafterId": "P-003",
+   "objectName": "LedChannel",
+   "typeId": "Part::MultiCommon",
+   "finishedSizeMm": [
+    16.0,
+    128.225241,
+    1369.425444
+   ],
+   "boxMinMm": [
+    -91.1124,
+    -8.0,
+    98.071426
+   ],
+   "boxMaxMm": [
+    62.051392,
+    8.0,
+    1466.662653
+   ],
+   "volumeMm3": 56227.743275,
+   "problems": []
+  },
+  {
+   "crafterId": "P-004",
+   "objectName": "Diffuser",
+   "typeId": "Part::MultiCommon",
+   "finishedSizeMm": [
+    13.6,
+    119.725241,
+    1363.698277
+   ],
+   "boxMinMm": [
+    -82.6124,
+    -6.8,
+    100.653961
+   ],
+   "boxMaxMm": [
+    62.051392,
+    6.8,
+    1463.521509
+   ],
+   "volumeMm3": 28364.009895,
+   "problems": []
+  },
+  {
+   "crafterId": "P-005",
+   "objectName": "LedStrip",
+   "typeId": "Part::MultiCommon",
+   "finishedSizeMm": [
+    10.0,
+    120.151975,
+    1368.616903
+   ],
+   "boxMinMm": [
+    -89.9124,
+    -5.0,
+    98.436019
+   ],
+   "boxMaxMm": [
+    55.268143,
+    5.0,
+    1466.219198
+   ],
+   "volumeMm3": 20931.141137,
+   "problems": []
+  },
+  {
+   "crafterId": "P-006",
+   "objectName": "Driver",
+   "typeId": "Part::Box",
+   "finishedSizeMm": [
+    20.0,
+    40.0,
+    120.0
+   ],
+   "boxMinMm": [
+    -60.0,
+    7.0,
+    3.0
+   ],
+   "boxMaxMm": [
+    60.0,
+    47.0,
+    23.0
+   ],
+   "volumeMm3": 96000.0,
+   "problems": []
+  },
+  {
+   "crafterId": "P-007",
+   "objectName": "MainsLead",
+   "typeId": "Part::Cylinder",
+   "finishedSizeMm": [
+    6.0,
+    6.0,
+    1500.0
+   ],
+   "boxMinMm": [
+    -1560.0,
+    24.0,
+    0.0
+   ],
+   "boxMaxMm": [
+    -60.0,
+    30.0,
+    6.0
+   ],
+   "volumeMm3": 42411.500823,
+   "problems": []
+  }
+ ],
+ "unlinkedSolids": [],
+ "helperCount": 33,
+ "unsupportedObjects": [],
+ "conventionFindings": [],
+ "parameterAliases": [
+  "lamp_height",
+  "sagitta",
+  "lean",
+  "bar_t",
+  "bar_w",
+  "groove_w",
+  "groove_d",
+  "light_inset",
+  "prof_wall",
+  "diff_t",
+  "strip_w",
+  "strip_t",
+  "base_size",
+  "base_t",
+  "mortise_d",
+  "bore_d",
+  "driver_l",
+  "driver_w",
+  "driver_h",
+  "driver_clear",
+  "lead_d",
+  "lead_slot",
+  "lead_len",
+  "chord",
+  "half_ang",
+  "arc_r",
+  "centre_x",
+  "centre_z",
+  "r_in",
+  "r_floor",
+  "foot_z",
+  "ang_top",
+  "ang_base",
+  "ang_foot",
+  "ang_light_top",
+  "ang_light_foot",
+  "bar_len",
+  "chan_len",
+  "diff_len",
+  "led_len",
+  "foot_x",
+  "groove_x",
+  "groove_z",
+  "bore_tilt",
+  "bore_below",
+  "bore_len",
+  "bore_mid_x",
+  "bore_mid_z",
+  "bore_angle",
+  "driver_y"
+ ]
+}
