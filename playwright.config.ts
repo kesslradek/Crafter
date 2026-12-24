@@ -69,7 +69,12 @@ export default defineConfig({
     viewport: { width: 1280, height: 800 },
     trace: 'retain-on-failure',
   },
-  projects: [{ name: 'chrome' }],
+  // The whole slice (e2e/slice.spec.ts) starts from an empty library, so it runs first, as its
+  // own project; every other file depends on it. `--no-deps` runs a file without it.
+  projects: [
+    { name: 'slice', testMatch: 'slice.spec.ts' },
+    { name: 'chrome', testIgnore: 'slice.spec.ts', dependencies: ['slice'] },
+  ],
   webServer: [
     {
       command: 'node apps/server/src/main.ts',

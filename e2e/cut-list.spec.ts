@@ -99,13 +99,19 @@ test('the hex pendant on screen: groups and rows as the server orders them, inco
   await expect(page.getByText('An incomplete list can be printed')).toHaveCount(0);
   await saveScreenshot(page, testInfo, 'cut-list-complete');
 
-  // No author yet: Print asks for one, once (D20), then goes to the sheets.
+  // The author is asked for once per library (D20). The whole-slice test runs first in the same
+  // library and answers it there; run alone (`--no-deps`), this test is the first to print.
+  const known = (await (await request.get('/api/settings/author')).json()) as { author: string | null };
   await page.getByRole('button', { name: 'Print cut list' }).click();
   const author = page.getByRole('dialog', { name: 'Who is the author of these sheets?' });
-  await expect(author).toBeVisible();
-  await author.getByLabel('Author').fill('Workshop test');
-  await author.getByRole('button', { name: 'Save and print' }).click();
+  if (known.author === null) {
+    await expect(author).toBeVisible();
+    await author.getByLabel('Author').fill('Workshop test');
+    await author.getByRole('button', { name: 'Save and print' }).click();
+  }
+  // Once known, Print goes straight to the sheets.
   await page.waitForURL('**/designs/HX-201/cut-list/print');
+  await expect(author).toHaveCount(0);
   const settings = (await (await request.get('/api/settings/author')).json()) as { author: string };
   expect(settings.author).toBe('Workshop test');
 
