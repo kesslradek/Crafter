@@ -2,7 +2,7 @@
 
 Version 1, 24 December 2026. Owner: Radek.
 
-Amended 24 December 2026 after the first session on the owner's Mac: FreeCAD version, library versions and install policy (section 3), repository layout (section 9), erasable syntax (section 10.2), definition of done and subagents (sections 10.6, 10.7), status of S1 (section 13). `eslint-plugin-react-hooks` added to the stack (section 3). Data model brought in line with the first migration (sections 6.1, 6.2, 8 rule 4, 10.4). The `import` job as built, fingerprints, the unlinked-solid rule and S2 closed (sections 6.4, 7.2, 7.4, 12, 13). Natural pieces, the owner's FreeCAD experience and the scope of V1 (sections 7.1, 14). Browser tests on the installed Chrome, the API contract's home, and a first number for S5 (sections 3, 9, 13). Amended again the same day after spike S1 (`docs/spikes/S1-bridge-on-macos.md`): FreeCAD path resolution, settings isolation and the stdout rule (section 7.2), behaviour observed on macOS with FreeCAD 26.3.0 (section 12), S1 closed (section 13).
+Amended 24 December 2026 after the first session on the owner's Mac: FreeCAD version, library versions and install policy (section 3), repository layout (section 9), erasable syntax (section 10.2), definition of done and subagents (sections 10.6, 10.7), status of S1 (section 13). `eslint-plugin-react-hooks` added to the stack (section 3). Data model brought in line with the first migration (sections 6.1, 6.2, 8 rule 4, 10.4). The `import` job as built, fingerprints, the unlinked-solid rule and S2 closed (sections 6.4, 7.2, 7.4, 12, 13). Natural pieces, the owner's FreeCAD experience and the scope of V1 (sections 7.1, 14). Browser tests on the installed Chrome, the API contract's home, and a first number for S5 (sections 3, 9, 13). V1 decisions: one solid per piece, `stamp` sets or clears, no permanent dismissal, suggested reassignment, code order (sections 7.1 to 7.4, 14). Amended again the same day after spike S1 (`docs/spikes/S1-bridge-on-macos.md`): FreeCAD path resolution, settings isolation and the stdout rule (section 7.2), behaviour observed on macOS with FreeCAD 26.3.0 (section 12), S1 closed (section 13).
 
 This document fixes how Crafter is built: the stack, where each piece of data lives, who may change it, and the rules every change to the code must follow. It implements "Crafter: functional requirements" (FR-01 to FR-61) and uses the Crafter design system for everything visual.
 
@@ -242,6 +242,7 @@ A `.FCStd` file works with Crafter when:
 - Each part is exactly one valid solid.
 - Key dimensions live in a spreadsheet object named `Params`, each with an alias and a comment in column C. Geometry reads them through expressions.
 - Detailed drawings are TechDraw pages in the same file.
+- Each physical piece is one solid with its own `CrafterId`. A part is not a link, an array element or a mirror of another object; the import reports such an object by name and says what Crafter needs instead. Decided for V1 on 24 December 2026, to be looked at again after the first real design.
 - A natural piece, such as a hollow log, is one envelope solid with a `CrafterId`: the largest shape the piece may have. Its minimum and maximum sizes, required flat or bored areas and photos are kept in Crafter (FR-10). Decided 24 December 2026; not yet tried on a real design.
 
 These conventions are also how the owner learns to model: the owner is new to FreeCAD, so there are no earlier habits to fit. Two consequences for V1. A starter model and a short modelling guide are part of the product, not an afterthought. And the rule that finds parts without an ID must be proven on the kinds of object a beginner is taught first, PartDesign bodies above all, and on links, arrays and mirrors; today it is proven only on plain Part-workbench solids.
@@ -262,7 +263,7 @@ The bridge is a set of Python scripts in `packages/bridge/freecad/`, each run as
 | Job | Does | Writes the `.FCStd` |
 | --- | --- | --- |
 | `import` | Lists parts, unlinked solids and helpers. Writes `geometry.json`: volume, area, face and edge counts, centre of mass, axis-aligned box, finished size along the part with its three directions, a shape fingerprint and a placement fingerprint, import hints, and the parameter list; millimetres, Z up. Writes `parts.glb`: one node and one mesh per part, node name = `CrafterId`; metres, Y up, as glTF requires. No mass: Crafter computes it from volume and material. Reads the shapes as saved and does not recompute | No |
-| `stamp` | Adds `CrafterId` to named objects | Yes |
+| `stamp` | Sets `CrafterId` on named objects, with codes the server allocated. Also clears it from a named object, which is how a copy made in FreeCAD loses the ID it should not have | Yes |
 | `set-parameters` | Changes values in `Params`, recomputes, validates | Yes |
 | `clash` | Finds overlapping part pairs and placeholder keep-clear intrusions (FR-41) | No |
 | `export` | STEP of the model, DXF of flat parts, SVG or PDF of TechDraw pages (FR-30) | No |
@@ -279,6 +280,8 @@ Every job that writes follows the same steps:
 4. If valid, move the old file into `model/backup/` and move the copy into place in one rename. If not, discard the copy and report why. The old model stays (FR-59).
 5. Run `import` again.
 
+New codes are handed out in the order of the list on the reconcile screen, which you can reorder before confirming; after the stamp a code is permanent.
+
 Crafter cannot tell whether the file is open in FreeCAD. The screen that changes parameters says so and asks you to reload the file in FreeCAD afterwards.
 
 ### 7.4 Reconciling after an import (FR-61)
@@ -287,9 +290,9 @@ Crafter cannot tell whether the file is open in FreeCAD. The screen that changes
 | --- | --- |
 | A part with a known `CrafterId`, same shape and placement fingerprints | Nothing |
 | A known `CrafterId`, a different shape or placement fingerprint | Marks the part "geometry changed", reopens checks and gate results that depend on it, flags linked objects on other layers (FR-42) |
-| A solid with no `CrafterId` that looks like a part: a shape object whose shape is exactly one valid solid and that no other shape object uses through a link. Visibility is not used. The rule and its known misses are in `packages/bridge/README.md` | Lists it as unlinked. You confirm; Crafter assigns a code and runs `stamp`. |
-| A known code missing from the model | Marks the part "geometry missing". Its record, notes and links are kept until you reassign or delete them. Never deleted automatically. |
-| The same `CrafterId` on two objects (a copy made in FreeCAD) | Stops the import and asks which one keeps the code |
+| A solid with no `CrafterId` that looks like a part: a shape object whose shape is exactly one valid solid and that no other shape object uses through a link. Visibility is not used. The rule and its known misses are in `packages/bridge/README.md` | Lists it as unlinked. You confirm; Crafter assigns a code and runs `stamp`. It cannot be dismissed for good: it shows again at every import until it gets an ID or leaves the model, because remembering it would mean identifying an object that has no ID. |
+| A known code missing from the model | Marks the part "geometry missing". Its record, notes and links are kept until you reassign or delete them. Never deleted automatically. When an unlinked solid has the same shape fingerprint, Crafter suggests it as the part's new geometry; you confirm. |
+| The same `CrafterId` on two objects (a copy made in FreeCAD) | Stops the import and asks which one keeps the code. Crafter then clears the ID from the other through `stamp`, and that object shows as unlinked |
 
 ## 8. Access rules
 
@@ -499,5 +502,7 @@ This follows the delivery order in the requirements.
 | 3 | Layers and trades, trade packs, placeholders, notes | FR-31, FR-33, FR-37 to FR-39, FR-44, FR-49 to FR-51 |
 | 4 | Safety and calculation: movement, tolerances, electrical and heat records, check sheets, clashes, handovers | FR-10, FR-12, FR-13, FR-17 to FR-20, FR-24, FR-25, FR-32, FR-35, FR-41, FR-43, FR-45 to FR-47, FR-53 |
 | 5 | Time savers: parameters from Crafter, stock layout, component library, phone offline and capture, exports | FR-03, FR-09, FR-15, FR-16, FR-22, FR-23, FR-30, FR-34, FR-42, FR-48, FR-52, FR-57, FR-59 |
+
+Section and exploded views (FR-54) are not part of V1; they come with build steps, which give an exploded view its directions. A draft cut list is printed with the installed Chrome (section 3).
 
 The first step in the requirements, proving the content by hand with one real lamp, comes before Phase 0 and is not replaced by anything here.
