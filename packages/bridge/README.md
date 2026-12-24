@@ -2,7 +2,7 @@
 
 The Node wrapper around FreeCAD's headless `freecadcmd`, and the Python job scripts it runs (guidelines section 7). Last true on 24 December 2026, roadmap tasks P0.4, P0.5 and P0.6.
 
-Built and tested against FreeCAD 26.3.0 on macOS (spike S1, `docs/spikes/S1-bridge-on-macos.md`). Jobs today: `import`. Not built yet: `stamp`, `set-parameters`, `clash`, `export`.
+Built and tested against FreeCAD 26.3.0 on macOS (spike S1, `docs/spikes/S1-bridge-on-macos.md`). Jobs today: `import`, `stamp` (roadmap V1.4). Not built yet: `set-parameters`, `clash`, `export`.
 
 ## May import
 
@@ -12,7 +12,7 @@ Built and tested against FreeCAD 26.3.0 on macOS (spike S1, `docs/spikes/S1-brid
 
 | Export | What it is |
 | --- | --- |
-| `createBridge(options)` | A bridge with its own queue: `{ runner, importModel(input) }` |
+| `createBridge(options)` | A bridge with its own queue: `{ runner, importModel(input), stampModel(input) }` |
 | `importModel(runner, input)` | Runs `import` on one model; returns `ImportOutcome` with the parsed `geometry.json` |
 | `createJobRunner(options)` | The queue on its own: `run({ script, input, valueSchema, timeoutMs })` |
 | `resolveFreecadcmdPath(settingsCommandPath?, env?)` | Which `freecadcmd` to use (below) |
@@ -20,7 +20,11 @@ Built and tested against FreeCAD 26.3.0 on macOS (spike S1, `docs/spikes/S1-brid
 | `readGlbJson(bytes)` | Reads a GLB's header, JSON chunk and BIN chunk, no dependency |
 | `geometrySchema`, `Geometry`, `Part`, … | Zod schema and types of `geometry.json` |
 | `resultFileSchema`, `JobFile` | The job file and result file contract |
-| `BridgeFailure`, `ImportFailure` | The closed sets of failure reasons |
+| `stampModel(runner, input, hooks?)` | Runs `stamp` on one model and swaps the verified result into place; returns `StampOutcome`. `hooks` is a seam for tests only |
+| `StampInput`, `StampOperation`, `stampOperationSchema`, `partCodePattern` | What a stamp is asked to do, and the code pattern it checks |
+| `InterfaceDataMode`, `interfaceDataModes`, `defaultInterfaceDataMode` | What a stamp does about the model's interface data (below) |
+| `defaultBackupsKept`, `backupFolderName`, `stampTempPrefix`, `stampTempSuffix` | The backup folder and the temporary file's name |
+| `BridgeFailure`, `ImportFailure`, `StampFailure`, `StampRefusal` | The closed sets of failure reasons |
 
 `BridgeOptions`: `freecadcmdPath` (required), `expectedMajorMinor` (default `"26.3"`), `defaultTimeoutMs` (default 120 000), `killGraceMs` (default 5 000), `logDir` (optional).
 
@@ -175,6 +179,49 @@ One node per part that has a solid, named by its `CrafterId`, in `geometry.json`
 | Byte-identical on a second run | not checked | yes (tested) |
 
 The relabelling route worked here (no label was renamed). The own writer was chosen anyway: node names do not depend on FreeCAD's undocumented label rules, which silently rename duplicates; three.js makes one `Mesh` per primitive, so the viewer gets 28 meshes instead of 331 and picking, highlighting and dimming work per part with no walking up the tree; the file is 41 % smaller; units, axes and transforms are fixed by this code, not by whatever a future FreeCAD exporter does. The cost: about 35 ms more per import, about 160 lines of Python to own, and normals that are averaged rather than exact. This departs from spike S1's recommendation 8 ("the fallback writer is not needed"), on the numbers above.
+
+## The `stamp` job
+
+The first job that writes a model (guidelines 7.3, roadmap V1.4, decision D7; FR-58, FR-61). It sets a permanent `CrafterId` on named objects, with codes the server allocated, and clears it from a named object (the copy in a duplicate pair). Node side `src/stamp.ts`; FreeCAD side `freecad/crafter_stamp.py` and `freecad/crafter_fcstd_zip.py`; tests in `src/stamp.test.ts`, with the test-only jobs `testing/crafter_test_inspect.py` (zip entries and property declarations) and `testing/crafter_test_partdesign.py` (a one-body PartDesign model built at test time).
+
+Input (`StampInput`): `modelPath` (absolute, ends in `.FCStd`), `expectedSha256` (`geometry.json` `model.sha256` from the last import), `operations` (one or more of `{ op: 'set', objectName, crafterId }` and `{ op: 'clear', objectName }`), `interfaceData` (default `carry-over`, below), `backupsKept` (default 5), `timeoutMs`. Codes must match `P-` and at least three digits, never `P-000` (guidelines 6.3); the pattern is repeated here and in the job, because the bridge does not depend on `packages/schema`. Running `import` afterwards is the caller's job.
+
+### The safety steps
+
+1. Node reads the model once and hashes those bytes; the hash must equal `expectedSha256` (`model-changed`, stage `before-copy`). It records the modification time, size and inode.
+2. Those bytes are written to a working copy in a new private folder under the system temporary folder, with the model's own file name (FreeCAD names the document after the file it opens). FreeCAD never opens the owner's file.
+3. The job, all or nothing: checks every operation before applying any (`operations-refused`, with one `StampRefusal` per refused operation); refuses a model with objects not recomputed when it was saved (`model-stale`), because recomputing them would change geometry the owner has not seen; applies the operations; recomputes; validates that no object is in error (`recompute-failed`), that no shape object moved or changed shape (`geometry-changed`: counts exact, lengths within 1e-6 mm, volume and area within 1e-9 relative), that every object with a `CrafterId` is exactly one valid solid (`invalid-parts`), that no ID is on two objects (`duplicate-ids`) and that the IDs are exactly what the operations imply. It saves with `saveCopy()` to a new path in the private folder (`saveAs()` would rename the document after that path), adds the interface data (below), closes, reopens the written file and reads the IDs, object count and states back (`verification-failed`).
+4. Node checks the written file's hash against the job's, copies it into the model's folder as `.crafter-stamp-<random>.FCBak` (same volume, so the rename is atomic; hidden; git and FreeCAD's open dialog ignore `.FCBak`; FreeCAD's own backup clean-up only touches names that start with the model's name), flushes it, and reads it back. Immediately before the swap it compares the model's modification time, size and inode (`moved: 'mtime-or-size'`) and then its hash (`moved: 'hash'`) with step 1 (`model-changed`, stage `before-swap`). Then the old file is hard-linked into `backup/` (copied where hard links are not supported) and the new file is renamed over the model: at every moment the model's path names either the whole old file or the whole new one.
+5. `backup/` keeps the last `backupsKept` files named `<model name>.<YYYYMMDD-HHMMSS-mmm>[-n].FCStd` (UTC); older ones of the same model are deleted, other files are never touched. The model's hash is read back after the swap and returned (`model-changed`, stage `after-swap`, if it moved again in between).
+
+On every failure the model is byte-identical and nothing is left beside it: the private folder and the temporary file are removed in a `finally`, and FreeCAD only ever writes inside the private folder. Not covered: the Node process itself being killed between step 4's copy and the rename, which leaves one `.crafter-stamp-*.FCBak` beside the model, safe to delete. A set of the code an object already has is a no-op; when every operation is one, nothing is written (`changed: false`, no backup). A code on another object is refused even when that object is cleared in the same call. The stamped file keeps the model's permission bits; macOS extended attributes (Finder tags) are not carried.
+
+The property is added exactly as the hex pendant generator adds it: `App::PropertyString` `CrafterId`, group `Crafter`, tooltip `Permanent part ID. Never reuse or renumber.` (the test compares the declaration with the fixture's). Clearing removes the property. Recompute is FreeCAD's ordinary `doc.recompute()`: setting the property touches the object, so it and whatever depends on it are recomputed (one object for a plain solid).
+
+Two identical stamps of identical inputs give files whose entries are byte-identical in content, but the files differ: FreeCAD stamps its zip entries with the save time (two-second resolution). The carried interface entries keep their original times.
+
+### Interface data
+
+A `.FCStd` is a zip. **A headless save writes no interface data.** Measured on both fixtures (FreeCAD 26.3.0, `saveCopy()` with and without a change): the original's `GuiDocument.xml`, every file it refers to (`ShapeAppearance*`, `LineColorArray*`, `PointColorArray*`: 18 entries in the pinwheel lamp, 249 in the hex pendant) and `thumbnails/Thumbnail.png` are all missing from the output. Everything else is kept, in the same order: `Document.xml` changes only in `ProgramVersion`, the document label (set from the file name on opening), a status bit on `Visibility`, and the stamped property; every `*.Shape.brp` is rewritten with the same geometry (OCCT 8 sets one more shape flag). The interface writes its part last, so the original's entries from `GuiDocument.xml` to the end are exactly the interface's, and none of those names occurs in a headless save.
+
+`interfaceData` decides what to do:
+
+| Mode | Does | Cost |
+| --- | --- | --- |
+| `carry-over` (default) | Copies the original's entries from `GuiDocument.xml` to the end into the stamped file, after FreeCAD's own entries, byte for byte and without reading them (`crafter_fcstd_zip.py`). Refuses (`interface-data-conflict`) if a carried name is also one FreeCAD wrote. The job checks the carried bytes in the written file against the original's | The bridge writes zip entries FreeCAD did not write in this run. Whether FreeCAD's interface reads the result as before is **not verified**: it needs the interface |
+| `drop` | Keeps FreeCAD's headless save as it is | The owner's colours, display modes, camera, tree state and thumbnail are gone from the stamped model, on every stamp |
+
+The default is `carry-over` because `drop` loses the owner's work for certain on every stamp, while `carry-over` is a mechanical copy whose only unverified part is how the interface reads it. A stamp changes no object's name, adds or removes no object, and changes no geometry (checked), so the carried view data still describes the same objects; the carried thumbnail still shows the same geometry. A newly stamped object's view state is whatever was carried for that object; it cannot be checked headless. The owner decides between the modes (roadmap V1.4); a file only ever saved headless has no interface data, and both modes give the same file.
+
+### Failure reasons
+
+Besides the bridge's own (`freecad-not-found`, `timeout`, `no-result-file`, `invalid-result`, `version-mismatch`, `script-error`, `unexpected-exit`): `invalid-input` (`field`), `model-not-found`, `model-unreadable`, `model-changed` (`stage`: `before-copy`, `in-job`, `before-swap`, `after-swap`; `moved`: `hash` or `mtime-or-size`), `model-stale` (`objectNames`), `operations-refused` (`refusals`: `object-not-found`, `already-stamped` with `existingCrafterId`, `code-in-use` with `otherObjectNames`, `no-id`, `invalid-code`, `repeated-object`, `repeated-code`, `cannot-clear`), `recompute-failed`, `geometry-changed` (`objectNames`), `invalid-parts` (`parts` with `problems`), `duplicate-ids` (`duplicates`), `interface-data-conflict` (`entryNames`), `verification-failed` (`stage`), `swap-failed` (`step`: `copy`, `backup`, `rename`). `diagnostics` is null when the job never ran.
+
+### What the guards do not protect against (spike S6)
+
+Crafter cannot tell whether the model is open in FreeCAD. If it is, FreeCAD keeps the old document in memory; when the owner saves there after a stamp, FreeCAD writes the old document over the stamped file and the new IDs are gone. No check here can prevent that. It shows at the next import: the hash differs and the IDs are missing. A save in FreeCAD between Crafter's checks is caught (tested headless, by changing the file between the job and the swap); a save in the microseconds between the last check and the rename is not. Evidence and the interface half of the test: `docs/spikes/S6-stamp-while-open.md`.
+
+`src/stamp.test.ts` runs in parallel with `src/freecad.test.ts` (Vitest runs the files of a project in parallel), so two `freecadcmd` processes can run at once during tests; each has its own `FREECAD_USER_HOME` and its own files.
 
 ## Tests
 
