@@ -42,6 +42,8 @@ pnpm test        # Vitest, then the browser tests on the installed Google Chrome
                  # CRAFTER_SKIP_E2E=1 skips the browser tests; CRAFTER_SKIP_FREECAD=1 skips the FreeCAD tests
 ```
 
+`pnpm start` runs the application: it builds the web app and serves it with the API from one process at http://127.0.0.1:4310/. It needs a library (`CRAFTER_LIBRARY`, or `crafter.local.json`, or `CRAFTER_TEMP_LIBRARY=1` for a throwaway one).
+
 `pnpm install` first, on Node 26 (it refuses any other). `pnpm format` rewrites files to Prettier's style. Prettier does not touch Markdown, the design-system snapshot, `fixtures/` or `spikes/`.
 
 FreeCAD fixture check (works today, needs FreeCAD 26.3.x):
