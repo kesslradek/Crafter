@@ -1,0 +1,74 @@
+# Spike S7, question 8 (and spike S3): can a TechDraw page be made and exported headless on 26.3?
+#
+# Env: S7_MODEL a copy of the hex pendant; S7_OUT a folder to write into. Never saves the model.
+# Builds a page from the default A4 landscape template, one view of ring segment 2 and one distance
+# dimension, recomputes, and tries every export the console offers. Writes techdraw.json.
+import sys
+
+sys.dont_write_bytecode = True
+import json, os  # noqa: E402
+
+import FreeCAD as App  # noqa: E402
+
+out = {"version": App.Version()[:3], "guiUp": bool(App.GuiUp)}
+d = os.environ["S7_OUT"]
+try:
+    import TechDraw
+
+    out["techDrawFunctions"] = sorted(n for n in dir(TechDraw) if not n.startswith("_"))
+except Exception as e:  # noqa: BLE001
+    out["techDraw"] = "import failed: %s" % e
+doc = App.openDocument(os.environ["S7_MODEL"])
+seg = [o for o in doc.Objects if getattr(o, "CrafterId", "") == "P-002"][0]
+page = doc.addObject("TechDraw::DrawPage", "S7Page")
+tpl = doc.addObject("TechDraw::DrawSVGTemplate", "S7Template")
+tdir = os.path.join(App.getResourceDir(), "Mod", "TechDraw", "Templates")
+tpl.Template = os.path.join(tdir, "Default_Template_A4_Landscape.svg")
+page.Template = tpl
+view = doc.addObject("TechDraw::DrawViewPart", "S7View")
+page.addView(view)
+view.Source = [seg]
+view.Direction = App.Vector(0, 0, 1)
+view.Scale = 0.5
+doc.recompute()
+out["viewState"] = list(view.State)
+out["visibleEdges"] = len(view.getVisibleEdges())
+out["hiddenEdges"] = len(view.getHiddenEdges())
+try:
+    dim = doc.addObject("TechDraw::DrawViewDimension", "S7Dim")
+    dim.Type = "Distance"
+    dim.References2D = [(view, "Edge0")]
+    page.addView(dim)
+    doc.recompute()
+    out["dimensionState"] = list(dim.State)
+    out["dimensionValueMm"] = dim.getRawValue() if hasattr(dim, "getRawValue") else None
+    out["dimensionText"] = dim.getText() if hasattr(dim, "getText") else None
+except Exception as e:  # noqa: BLE001
+    out["dimension"] = "failed: %s" % e
+out["pageMethods"] = sorted(n for n in dir(page) if "xport" in n or "rint" in n or "vg" in n.lower())
+for name, call in (
+    ("writeDXFPage", lambda p: TechDraw.writeDXFPage(page, p)),
+    ("writeDXFView", lambda p: TechDraw.writeDXFView(view, p)),
+):
+    path = os.path.join(d, name + ".dxf")
+    try:
+        call(path)
+        txt = open(path, errors="replace").read()
+        out[name] = {"bytes": os.path.getsize(path), "LINE": txt.count("\nLINE\n"),
+                     "DIMENSION": txt.count("\nDIMENSION\n"), "TEXT": txt.count("\nTEXT\n") + txt.count("\nMTEXT\n")}
+    except Exception as e:  # noqa: BLE001
+        out[name] = "failed: %s" % e
+try:
+    svg = TechDraw.viewPartAsSvg(view)
+    open(os.path.join(d, "viewPartAsSvg.svg"), "w").write(svg)
+    out["viewPartAsSvg"] = {"chars": len(svg), "hasTemplateOrDims": ("S7Dim" in svg) or ("<text" in svg)}
+except Exception as e:  # noqa: BLE001
+    out["viewPartAsSvg"] = "failed: %s" % e
+try:
+    import TechDrawGui  # noqa: F401
+
+    out["TechDrawGui"] = "imported"
+except Exception as e:  # noqa: BLE001
+    out["TechDrawGui"] = "import failed: %s" % e
+App.closeDocument(doc.Name)
+json.dump(out, open(os.path.join(d, "techdraw.json"), "w"), indent=1)

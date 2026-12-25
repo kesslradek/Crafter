@@ -1,0 +1,521 @@
+# Spike S7: everything a part sheet needs, taken from the model's geometry alone.
+#
+# Headless only (freecadcmd, FreeCAD 26.3). Run as a .FCMacro so it executes as __main__ (spike S1).
+# Env: S7_JOB  a JSON file: {"model": copy of a fixture, "crafterId": "P-002", "bridgeDir":
+#              packages/bridge/freecad, "out": a JSON file to write, "brep": a .brep file to write}
+#
+# Steps:
+#   1. The part's own frame from the bridge's crafter_size (spike S2): the blank's three directions.
+#   2. Reference faces by rule (face side, face edge, datum end), from how much of each blank face
+#      survives in the finished part.
+#   3. The part moved into the sheet frame: x from the datum end, y from the face edge, z from the
+#      face side, all ordinates positive. Saved as BREP for the rebuild comparison.
+#   4. Face census in that frame: square planes, angled planes, cylinders, anything else.
+#   5. Is the part prismatic along z ("2.5D": every face square to z or parallel to it)? If so, cut
+#      it into slabs between the z levels, take the waste of each slab (blank section minus part
+#      section), split the waste into cells, and cover cells x slabs by a few prisms: the cuts.
+#   6. Orthographic views (first angle) and one pictorial with hidden-line removal (TechDraw.projectEx).
+# Writes one JSON file; the sheet itself is drawn by s7_sheet.py with plain Python.
+import sys
+
+sys.dont_write_bytecode = True
+import json, math, os  # noqa: E402
+
+import FreeCAD as App  # noqa: E402
+import Part  # noqa: E402
+import TechDraw  # noqa: E402
+
+JOB = json.load(open(os.environ["S7_JOB"]))
+sys.path.insert(0, JOB["bridgeDir"])
+import crafter_size  # noqa: E402
+
+V = App.Vector
+TOL = 1e-5  # mm: coordinates closer than this are equal
+PAR = 1e-9  # |a.b| > 1 - PAR: parallel directions
+
+
+def vec(v):
+    return [v.x, v.y, v.z]
+
+
+def unit(v):
+    return v * (1.0 / v.Length)
+
+
+def rot_matrix(rows, origin=None):
+    """Matrix whose rows are the given orthonormal vectors; optional translation applied after."""
+    a, b, c = rows
+    m = App.Matrix(a.x, a.y, a.z, 0, b.x, b.y, b.z, 0, c.x, c.y, c.z, 0, 0, 0, 0, 1)
+    if origin is not None:
+        m.move(origin)
+    return m
+
+
+def moved(shape, m):
+    s = shape.copy()
+    s.transformShape(m, True)  # copy=True: geometry baked, no Location left for projectEx to drop
+    return s
+
+
+def face_normal(face):
+    u0, u1, v0, v1 = face.ParameterRange
+    return unit(face.normalAt((u0 + u1) / 2, (v0 + v1) / 2))
+
+
+# ---------------------------------------------------------------- 1. the part and its own frame
+doc = App.openDocument(JOB["model"])
+obj = [o for o in doc.Objects if getattr(o, "CrafterId", "") == JOB["crafterId"]][0]
+world = obj.Shape.copy()
+fs = crafter_size.finished_size(world)
+aT, aW, aL = fs["axes"]  # ascending sizes: thickness, width, length
+assembly_parts = [o for o in doc.Objects if hasattr(o, "CrafterId") and o.isDerivedFrom("Part::Feature")]
+abox = App.BoundBox()
+for o in assembly_parts:
+    abox.add(o.Shape.BoundBox)
+assembly_centre = abox.Center
+
+ex0, ey0 = aL, aW
+ez0 = ex0.cross(ey0)
+m0 = rot_matrix((ex0, ey0, ez0))
+s0 = moved(world, m0)
+b0 = s0.optimalBoundingBox(False, False)
+lo = V(b0.XMin, b0.YMin, b0.ZMin)
+size = [b0.XLength, b0.YLength, b0.ZLength]  # L, W, T
+
+
+def frame_point(p):
+    q = m0.multVec(p)
+    return [q.x - lo.x, q.y - lo.y, q.z - lo.z]
+
+
+# ---------------------------------------------------------------- 2. reference faces by rule
+# For each of the six blank faces: the area of the part's planar faces lying in it.
+blank_faces = []
+for axis in range(3):
+    for side in (0, 1):
+        bound = 0.0 if side == 0 else size[axis]
+        area, holes = 0.0, 0
+        for f in s0.Faces:
+            if not isinstance(f.Surface, Part.Plane):
+                continue
+            n = face_normal(f)
+            if abs(abs([n.x, n.y, n.z][axis]) - 1) > PAR:
+                continue
+            c = [v.Point[axis] - [lo.x, lo.y, lo.z][axis] for v in f.Vertexes]
+            if all(abs(ci - bound) < 1e-4 for ci in c):
+                area += f.Area
+                holes += len(f.Wires) - 1
+        inward = [0, 0, 0]
+        inward[axis] = 1 if side == 0 else -1
+        # world direction of the outward normal, for tie-breaks
+        out_local = V(*[-x for x in inward])
+        out_world = ex0 * out_local.x + ey0 * out_local.y + ez0 * out_local.z
+        centre_local = [size[0] / 2, size[1] / 2, size[2] / 2]
+        centre_local[axis] = bound
+        blank_area = size[(axis + 1) % 3] * size[(axis + 2) % 3]
+        blank_faces.append({
+            "axis": axis, "side": side, "bound": bound, "survivingArea": area, "blankArea": blank_area,
+            "survivingFraction": area / blank_area, "innerWires": holes,
+            "outwardWorld": vec(out_world),
+        })
+
+
+def bf(axis, side):
+    return [b for b in blank_faces if b["axis"] == axis and b["side"] == side][0]
+
+
+def close(a, b):
+    return abs(a - b) <= 0.005 * max(a, b, 1e-9)
+
+
+# Face side: of the four long faces, the most surviving area; on a tie the broader blank face, then
+# fewer interruptions (holes), then the one facing down in the assembly.
+long_faces = [bf(1, 0), bf(1, 1), bf(2, 0), bf(2, 1)]
+best = max(f["survivingArea"] for f in long_faces)
+tied = [f for f in long_faces if close(f["survivingArea"], best)]
+tied.sort(key=lambda f: (-f["blankArea"], f["innerWires"], f["outwardWorld"][2]))
+face_side = tied[0]
+rule_trace = {"faceSide": "most surviving area of the four long faces" + (
+    "" if len(tied) == 1 else "; tie of %d, broken by broader face, fewer holes, facing down" % len(tied))}
+# Face edge: of the two long faces square to the face side, the most surviving area; on a tie the
+# one facing away from the middle of the fitting (the outside).
+other = 3 - face_side["axis"]  # 1 or 2
+cands = [bf(other, 0), bf(other, 1)]
+
+
+def outwardness(f):
+    centre_local = V(size[0] / 2, size[1] / 2, size[2] / 2)
+    off = [0, 0, 0]
+    off[f["axis"]] = (-1 if f["side"] == 0 else 1) * size[f["axis"]] / 2
+    p_local = centre_local + V(*off)
+    p_world = m0.inverse().multVec(p_local + lo)
+    o = V(*f["outwardWorld"])
+    return o.dot(p_world - assembly_centre)
+
+
+best = max(f["survivingArea"] for f in cands)
+tied = [f for f in cands if close(f["survivingArea"], best)]
+tied.sort(key=lambda f: (f["innerWires"], -outwardness(f)))
+face_edge = tied[0]
+rule_trace["faceEdge"] = "most surviving area of the two long faces square to the face side" + (
+    "" if len(tied) == 1 else "; tie, broken by fewer holes, then the outside of the fitting")
+# Datum end: the end with more surviving area. If neither end keeps 5 % of its area, no end face
+# survives the joints: the datum is the square end of the blank, and every line must be marked
+# out before the first cut.
+ends = [bf(0, 0), bf(0, 1)]
+end_survives = [e["survivingFraction"] >= 0.05 for e in ends]
+
+
+def inward_vec(f):
+    v = [0, 0, 0]
+    v[f["axis"]] = 1 if f["side"] == 0 else -1
+    return V(*v)
+
+
+zd, yd = inward_vec(face_side), inward_vec(face_edge)
+# The front view looks at the face edge with the part the way up it hangs in the fitting: "up" (zr)
+# is whichever of +-zd points up in the world. The datum end then comes out on the left (x = yd x zr).
+up_local = V(ex0.z, ey0.z, ez0.z)  # world +Z in the part's local frame
+zr = zd if zd.dot(up_local) >= -1e-9 else zd * -1
+drawn_as_fitted = True
+if any(end_survives) and not close(ends[0]["survivingArea"], ends[1]["survivingArea"]):
+    pref = max(ends, key=lambda e: e["survivingArea"])
+    if inward_vec(pref).dot(yd.cross(zr)) < 0:
+        zr = zr * -1  # turn the part over so the preferred datum end is on the left
+        drawn_as_fitted = False
+    rule_trace["datumEnd"] = "the end with more surviving area"
+else:
+    rule_trace["datumEnd"] = ("no end face survives the joints: the blank's square end, " if not any(end_survives)
+                              else "both ends survive equally: ") + "the left end in the front view"
+xd = yd.cross(zr)
+datum = [e for e in ends if inward_vec(e).dot(xd) > 0][0]
+face_side_up = zr.dot(zd) < 0  # the face side is drawn on top in the front view
+rule_trace["frontView"] = ("as it hangs in the fitting" if drawn_as_fitted else "turned over") + (
+    ", face side on top" if face_side_up else ", face side at the bottom")
+blank_end_datum = not any(end_survives)
+
+# ---------------------------------------------------------------- 3. the sheet frame
+# Working frame: right-handed (x, y, zr), zr up in the front view. Sheet z (from the face side) = zr,
+# or T - zr when the face side is on top.
+m1 = rot_matrix((xd, yd, zr))
+# local (after m0 and -lo) -> sheet working coordinates
+loc = moved(s0, App.Matrix(1, 0, 0, -lo.x, 0, 1, 0, -lo.y, 0, 0, 1, -lo.z, 0, 0, 0, 1))
+s1 = moved(loc, rot_matrix((xd, yd, zr)))
+b1 = s1.optimalBoundingBox(False, False)
+s1 = moved(s1, App.Matrix(1, 0, 0, -b1.XMin, 0, 1, 0, -b1.YMin, 0, 0, 1, -b1.ZMin, 0, 0, 0, 1))
+bb = s1.optimalBoundingBox(False, False)
+Ls, Ws, Ts = bb.XLength, bb.YLength, bb.ZLength
+s1.exportBrep(JOB["brep"])
+
+
+def zsheet(z):
+    return (Ts - z) if face_side_up else z
+
+
+# ---------------------------------------------------------------- 4. face census
+AX = [V(1, 0, 0), V(0, 1, 0), V(0, 0, 1)]
+census = []
+for i, f in enumerate(s1.Faces):
+    s = f.Surface
+    fb = f.BoundBox
+    row = {"face": i + 1, "area": f.Area, "surface": type(s).__name__,
+           "box": [fb.XMin, fb.YMin, zsheet(fb.ZMin), fb.XMax, fb.YMax, zsheet(fb.ZMax)]}
+    if isinstance(s, Part.Plane):
+        n = face_normal(f)
+        comp = [abs(n.x), abs(n.y), abs(n.z)]
+        sq = [k for k in range(3) if comp[k] > 1 - PAR]
+        if sq:
+            k = sq[0]
+            off = f.Vertexes[0].Point[k]
+            row.update(kind="square", axis="xyz"[k], offset=zsheet(off) if k == 2 else off)
+        else:
+            perp = [k for k in range(3) if comp[k] < PAR]
+            if perp:
+                k = perp[0]
+                a, b = [j for j in range(3) if j != k]
+                # angle of the face's trace in the plane of axes a, b, measured from axis b ("from square")
+                na, nb = [n.x, n.y, n.z][a], [n.x, n.y, n.z][b]
+                trace_ang = math.degrees(math.atan2(-na, nb))  # direction of the trace relative to axis a
+                ang_from_square = math.degrees(math.atan2(abs(na), abs(nb)))
+                row.update(kind="angled", parallelTo="xyz"[k], normal=vec(n),
+                           angleFromSquareDeg=90 - ang_from_square if abs(na) < abs(nb) else ang_from_square,
+                           traceAngleToAxisDeg=abs(math.degrees(math.atan2(abs(nb), abs(na)))))
+            else:
+                row.update(kind="compound", normal=vec(n))
+    elif isinstance(s, Part.Cylinder):
+        d = unit(s.Axis)
+        comp = [abs(d.x), abs(d.y), abs(d.z)]
+        k = [j for j in range(3) if comp[j] > 1 - PAR]
+        c = s.Center
+        u0, u1, _, _ = f.ParameterRange
+        sweep = math.degrees(u1 - u0)
+        # a hole when the face's outward normal points at the axis
+        u0, u1, v0, v1 = f.ParameterRange
+        p = f.valueAt((u0 + u1) / 2, (v0 + v1) / 2)
+        n = f.normalAt((u0 + u1) / 2, (v0 + v1) / 2)
+        foot = c + d * ((p - c).dot(d))
+        is_hole = n.dot(foot - p) > 0
+        if k:
+            j = k[0]
+            ext = [fb.XMin, fb.YMin, fb.ZMin, fb.XMax, fb.YMax, fb.ZMax]
+            lo_, hi_ = ext[j], ext[j + 3]
+            if j == 2:
+                lo_, hi_ = sorted((zsheet(lo_), zsheet(hi_)))
+            centre = [c.x, c.y, zsheet(c.z)]
+            row.update(kind="cylinder", axis="xyz"[j], diameter=2 * s.Radius, centre=centre,
+                       extent=[lo_, hi_], sweepDeg=sweep, hole=is_hole)
+        else:
+            row.update(kind="cylinder-oblique", diameter=2 * s.Radius, axisDir=vec(d), sweepDeg=sweep, hole=is_hole)
+    else:
+        # A curved face that is not a cylinder. Is it at least swept straight along one frame axis (a
+        # profile, cut with the saw square to the face: 2.5D, but its outline needs a template)?
+        u0, u1, v0, v1 = f.ParameterRange
+        normals = []
+        for i_ in range(5):
+            for j_ in range(5):
+                try:
+                    normals.append(unit(f.normalAt(u0 + (u1 - u0) * (i_ + 0.5) / 5, v0 + (v1 - v0) * (j_ + 0.5) / 5)))
+                except Exception:
+                    pass
+        par = [k for k in range(3) if normals and all(abs([n.x, n.y, n.z][k]) < 1e-6 for n in normals)]
+        row.update(kind="other", parallelTo="xyz"[par[0]] if par else None)
+    census.append(row)
+
+# ---------------------------------------------------------------- 5. prismatic along z? slabs and cuts
+def prismatic_along(k):
+    """True when every face is square to axis k or parallel to it (plane or cylinder): a stack of
+    prisms along k. "profile" when that holds only with free-form faces parallel to k. Else False."""
+    profile = False
+    for row in census:
+        if row["kind"] == "square":
+            continue
+        if row["kind"] == "angled" and row["parallelTo"] == "xyz"[k]:
+            continue
+        if row["kind"] == "cylinder" and row["axis"] == "xyz"[k]:
+            continue
+        if row["kind"] == "other" and row.get("parallelTo") == "xyz"[k]:
+            profile = True
+            continue
+        return False
+    return "profile" if profile else True
+
+
+prismatic = {a: prismatic_along(k) for k, a in enumerate("xyz")}
+cuts, slabs, cells_out, holes_out = [], [], [], []
+if prismatic["z"] is True:
+    # z levels in working coordinates (zr)
+    lv = {0.0, Ts}
+    for f in s1.Faces:
+        if isinstance(f.Surface, Part.Plane) and abs(abs(face_normal(f).z) - 1) < PAR:
+            lv.add(f.Vertexes[0].Point.z)
+        if isinstance(f.Surface, Part.Cylinder):
+            lv.add(f.BoundBox.ZMin)
+            lv.add(f.BoundBox.ZMax)
+    levels = sorted(lv)
+    merged = []
+    for z in levels:
+        if not merged or z - merged[-1] > 1e-6:
+            merged.append(z)
+    levels = merged
+    blank2d = Part.makePlane(Ls, Ws)  # rectangle at z = 0
+    holes_zr = []
+    for f in s1.Faces:
+        s = f.Surface
+        if isinstance(s, Part.Cylinder) and abs(abs(unit(s.Axis).z) - 1) < PAR:
+            u0, u1, v0, v1 = f.ParameterRange
+            p = f.valueAt((u0 + u1) / 2, (v0 + v1) / 2)
+            n = f.normalAt((u0 + u1) / 2, (v0 + v1) / 2)
+            c = s.Center
+            if abs(math.degrees(u1 - u0) - 360) < 1e-6 and n.dot(V(c.x, c.y, p.z) - p) > 0:
+                holes_zr.append({"c": [c.x, c.y], "r": s.Radius, "zr": [f.BoundBox.ZMin, f.BoundBox.ZMax]})
+    holes_out = [{"centre": h["c"], "diameter": 2 * h["r"], "z": sorted((zsheet(h["zr"][0]), zsheet(h["zr"][1]))),
+                  "zr": h["zr"]} for h in holes_zr]
+    wastes = []
+    for a, b in zip(levels[:-1], levels[1:]):
+        zm = (a + b) / 2
+        wires = s1.slice(V(0, 0, 1), zm)
+        sec = Part.makeFace(wires, "Part::FaceMakerBullseye")
+        sec.translate(V(0, 0, -zm))
+        waste = blank2d.cut(sec)
+        # Holes are stated as holes (centre, diameter, depth), not as cut outlines: take out of this
+        # slab's waste every hole that is open over this slab.
+        for h in holes_zr:
+            if h["zr"][0] - 1e-6 <= a and b <= h["zr"][1] + 1e-6 and waste.Faces:
+                waste = waste.cut(Part.Face(Part.Wire(Part.makeCircle(h["r"], V(h["c"][0], h["c"][1], 0)))))
+        waste = waste.removeSplitter() if waste.Faces else waste
+        wastes.append(waste)
+        slabs.append({"z": sorted((zsheet(a), zsheet(b))), "zr": [a, b], "sectionArea": sec.Area, "wasteArea": waste.Area})
+    nonempty = [w for w in wastes if w.Faces]
+    cells = []
+    if nonempty:
+        if len(nonempty) == 1:
+            frag = nonempty[0]
+        else:
+            frag, _ = nonempty[0].generalFuse(nonempty[1:], 1e-7)
+        for cf in frag.Faces:
+            # an interior point: the centroid of the largest triangle of the cell's tessellation
+            pts, tris = cf.tessellate(0.05)
+            best_t, best_a = None, -1
+            for t in tris:
+                p0, p1, p2 = pts[t[0]], pts[t[1]], pts[t[2]]
+                ar = ((p1 - p0).cross(p2 - p0)).Length / 2
+                if ar > best_a:
+                    best_a, best_t = ar, (p0 + p1 + p2) * (1.0 / 3)
+            inside = [k for k, w in enumerate(wastes) if w.Faces and w.isInside(best_t, 1e-6, True)]
+            if inside and cf.Area > 1e-6:
+                cells.append({"face": cf, "slabs": set(inside), "area": cf.Area})
+    thick = [s["zr"][1] - s["zr"][0] for s in slabs]
+    uncovered = {(ci, k) for ci, c in enumerate(cells) for k in c["slabs"]}
+
+    def runs(sset):
+        ks = sorted(sset)
+        out, cur = [], [ks[0]]
+        for k in ks[1:]:
+            if k == cur[-1] + 1:
+                cur.append(k)
+            else:
+                out.append(cur)
+                cur = [k]
+        out.append(cur)
+        return out
+
+    candidates = set()
+    for c in cells:
+        candidates.add(frozenset(c["slabs"]))
+        for r in runs(c["slabs"]):
+            candidates.add(frozenset(r))
+    # Greedy cover of (cell, slab) pairs by prisms: region = cells containing every slab of the set
+    # that still have something uncovered in it; score = waste volume newly covered.
+    chosen = []
+    while uncovered:
+        best = None
+        for S in sorted(candidates, key=lambda s: sorted(s)):
+            region = [ci for ci, c in enumerate(cells) if S <= c["slabs"] and any((ci, k) in uncovered for k in S)]
+            gain = sum(cells[ci]["area"] * thick[k] for ci in region for k in S if (ci, k) in uncovered)
+            if gain > 1e-9 and (best is None or gain > best[0] + 1e-6):
+                best = (gain, S, region)
+        if best is None:
+            break
+        gain, S, region = best
+        for ci in region:
+            for k in S:
+                uncovered.discard((ci, k))
+        chosen.append((S, region))
+    for S, region in chosen:
+        # Union of the cells: fusing faces does not merge them, so extrude, fuse, refine, and take
+        # the bottom faces back.
+        sols = [cells[ci]["face"].extrude(V(0, 0, 1)) for ci in region]
+        u = sols[0].fuse(sols[1:]) if len(sols) > 1 else sols[0]
+        u = u.removeSplitter()
+        fused = Part.makeCompound([f for f in u.Faces if abs(f.BoundBox.ZMax) < 1e-7 and abs(f.BoundBox.ZMin) < 1e-7])
+        # fill interior holes with cells that are waste in every slab of S
+        for face in fused.Faces:
+            outer = Part.Face(face.OuterWire)
+            filled = outer
+            ok = True
+            if len(face.Wires) > 1:
+                hole_area = outer.Area - face.Area
+                fill = [c for c in cells if S <= c["slabs"] and outer.isInside(c["face"].CenterOfMass, 1e-6, True)]
+                ok = abs(sum(c["area"] for c in fill) - outer.Area) < 1e-3 * outer.Area + 1e-6
+                if not ok:
+                    filled = face
+            zr_ranges = []
+            for r in runs(S):
+                zr_ranges.append([slabs[r[0]]["zr"][0], slabs[r[-1]]["zr"][1]])
+            loops = []
+            for w in filled.Wires:
+                edges = []
+                for e in Part.__sortEdges__(w.Edges):
+                    if isinstance(e.Curve, Part.Line):
+                        edges.append({"type": "line", "a": [e.Vertexes[0].X, e.Vertexes[0].Y],
+                                      "b": [e.Vertexes[-1].X, e.Vertexes[-1].Y]})
+                    elif isinstance(e.Curve, Part.Circle):
+                        c = e.Curve.Location
+                        edges.append({"type": "arc", "centre": [c.x, c.y], "radius": e.Curve.Radius,
+                                      "a": [e.Vertexes[0].X, e.Vertexes[0].Y], "b": [e.Vertexes[-1].X, e.Vertexes[-1].Y],
+                                      "closed": e.isClosed()})
+                    else:
+                        edges.append({"type": type(e.Curve).__name__})
+                loops.append(edges)
+            cuts.append({
+                "zRanges": [sorted((zsheet(a), zsheet(b))) for a, b in zr_ranges],
+                "zrRanges": zr_ranges, "area": filled.Area, "loops": loops, "holesFilled": len(face.Wires) > 1 and ok,
+            })
+    cells_out = [{"area": c["area"], "slabs": sorted(c["slabs"])} for c in cells]
+
+# ---------------------------------------------------------------- 6. views with hidden lines
+def project(shape, right, up):
+    toward = right.cross(up)
+    m = rot_matrix((right, up, toward))
+    s = moved(shape, m)
+    r = TechDraw.projectEx(s, V(0, 0, 1))
+    names = ["visHard", "visSmooth", "visSeam", "visOutline", "visIso",
+             "hidHard", "hidSmooth", "hidSeam", "hidOutline", "hidIso"]
+    out = {}
+    for name, comp in zip(names, r):
+        lines = []
+        for e in comp.Edges:
+            if isinstance(e.Curve, Part.Line):
+                pts = [e.Vertexes[0].Point, e.Vertexes[-1].Point]
+            else:
+                pts = e.discretize(Deflection=0.02)
+            lines.append([[p.x, p.y] for p in pts])
+        out[name] = lines
+    # the shape's own extent in the view, to check the projection's coordinates
+    vb = s.optimalBoundingBox(False, False)
+    out["extent"] = [vb.XMin, vb.YMin, vb.XMax, vb.YMax]
+    return out
+
+
+X, Y, Z = V(1, 0, 0), V(0, 1, 0), V(0, 0, 1)
+views = {}
+# Working frame has the face side at zr = 0 (or at zr = T when face_side_up). The front view looks at
+# the face edge (y = 0) from outside; first angle: the view from above goes below it, the view from
+# the left (the datum end) goes to its right.
+views["front"] = project(s1, X, Z)
+views["plan"] = project(s1, X, Y)  # from above: toward the viewer is +zr
+views["endLeft"] = project(s1, Y * -1, Z)  # from the datum end: toward the viewer is -x
+views["endRight"] = project(s1, Y, Z)  # from the far end: toward the viewer is +x
+views["under"] = project(s1, X, Y * -1)  # from below: toward the viewer is -zr; goes above the front view
+# Pictorial from the datum end, the face edge side, and the face side's side, so both marked faces show.
+iso_t = unit(V(-1, -1.3, 1.1 if face_side_up else -1.1))
+iso_up = unit(Z - iso_t * Z.dot(iso_t))
+views["pictorial"] = project(s1, iso_up.cross(iso_t), iso_up)
+views["pictorial"]["basis"] = [vec(iso_up.cross(iso_t)), vec(iso_up), vec(iso_t)]
+
+# Section A-A at mid-length, seen from the datum end (as the end view): points (y, zr).
+section_mid = []
+for w in s1.slice(V(1, 0, 0), Ls / 2):
+    pts = [p for p in w.discretize(Deflection=0.02)]
+    section_mid.append([[p.y, p.z] for p in pts])
+
+# The material column around each hole (just outside its wall): which z the hole has to pass.
+for h in holes_out:
+    probe_pt = (h["centre"][0] + h["diameter"] / 2 + 0.05, h["centre"][1])
+    col = []
+    for sl in slabs:
+        zm = (sl["zr"][0] + sl["zr"][1]) / 2
+        if s1.isInside(V(probe_pt[0], probe_pt[1], zm), 1e-6, True):
+            col.append(sl["z"])
+    h["materialAround"] = col
+
+# probe: which side does projectEx look from? A box with a blind hole in its top face.
+probe = Part.makeBox(20, 20, 10).cut(Part.makeCylinder(3, 5, V(10, 10, 5)))
+pr = TechDraw.projectEx(probe, V(0, 0, 1))
+probe_vis_curves = sum(1 for e in pr[0].Edges if not isinstance(e.Curve, Part.Line))
+
+out = {
+    "crafterId": JOB["crafterId"], "label": obj.Label, "objectName": obj.Name,
+    "material": getattr(obj, "CrafterMaterial", ""), "note": getattr(obj, "CrafterNote", ""),
+    "freecad": App.Version()[:3],
+    "finishedSize": fs["sizesMm"], "method": fs["method"],
+    "blank": [Ls, Ws, Ts], "volume": s1.Volume, "faceCount": len(s1.Faces), "solids": len(s1.Solids),
+    "references": {
+        "faceSide": face_side, "faceEdge": face_edge, "datumEnd": datum, "blankEndDatum": blank_end_datum,
+        "faceSideUp": face_side_up, "rules": rule_trace, "blankFaces": blank_faces,
+    },
+    "census": census, "prismatic": prismatic, "slabs": slabs, "cells": cells_out, "cuts": cuts, "holes": holes_out,
+    "views": views, "sectionMid": section_mid, "projectExProbe": {"blindHoleCircleVisibleFromPlusZ": probe_vis_curves},
+}
+App.closeDocument(doc.Name)
+json.dump(out, open(JOB["out"], "w"), indent=1)
