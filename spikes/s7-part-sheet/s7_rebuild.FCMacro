@@ -1,0 +1,133 @@
+# Spike S7: rebuild a part from its sheet alone, and compare it with the model.
+#
+# Headless (freecadcmd 26.3). Env: S7_REBUILD  a JSON file:
+#   {"svg": the sheet, "brep": the part from s7_extract (the model, used ONLY for the comparison),
+#    "faceSideUp": from the extract (only to turn the model into sheet coordinates for the comparison),
+#    "extract": the extract JSON (only for the "exact" rebuild that separates rounding from omissions),
+#    "out": a JSON file to write}
+#
+# The rebuild reads nothing but the text printed on the sheet: the blank from the title block, and
+# every cut and hole row of the table (z bands, x/y ranges or corner points, diameters, centres).
+# It builds blank minus cuts minus holes, in sheet coordinates (x from the datum end, y from the face
+# edge, z from the face side), and compares: volume, the volume of the symmetric difference, and for
+# every face of the model whether it lies on a surface of the rebuilt part ("located").
+import sys
+
+sys.dont_write_bytecode = True
+import json, os, re  # noqa: E402
+import xml.etree.ElementTree as ET  # noqa: E402
+
+import FreeCAD as App  # noqa: E402
+import Part  # noqa: E402
+
+V = App.Vector
+JOB = json.load(open(os.environ["S7_REBUILD"]))
+NS = "{http://www.w3.org/2000/svg}"
+NUM = r"-?\d+(?:\.\d+)?"
+DASH = "[–-]"
+
+
+def sheet_data(svg_path):
+    root = ET.parse(svg_path).getroot()
+    texts = ["".join(t.itertext()) for t in root.iter(NS + "text")]
+    blank = None
+    for s in texts:
+        m = re.search(r"blank (%s) × (%s) × (%s)" % (NUM, NUM, NUM), s)
+        if m:
+            blank = [float(g) for g in m.groups()]
+    cuts, holes = [], []
+    for t in root.iter(NS + "text"):
+        if t.get("class") != "cutrow":
+            continue
+        spans = ["".join(sp.itertext()) for sp in t.iter(NS + "tspan")]
+        tag, zs, shape = spans[0], spans[1], spans[2]
+        zr = [(float(a), float(b)) for a, b in re.findall(r"(%s)%s(%s)" % (NUM, DASH, NUM), zs)]
+        if shape.startswith("Ø"):
+            m = re.match(r"Ø(%s) at x (%s)\s+y (%s)" % (NUM, NUM, NUM), shape)
+            d, x, y = (float(g) for g in m.groups())
+            holes.append({"tag": tag, "d": d, "x": x, "y": y, "z": zr[0]})
+        else:
+            m = re.match(r"x (%s)%s(%s)\s+y (%s)%s(%s)" % (NUM, DASH, NUM, NUM, DASH, NUM), shape)
+            if m:
+                x0, x1, y0, y1 = (float(g) for g in m.groups())
+                pts = [(x0, y0), (x1, y0), (x1, y1), (x0, y1)]
+            else:
+                pts = [(float(a), float(b)) for a, b in re.findall(r"(%s),(%s)" % (NUM, NUM), shape)]
+            cuts.append({"tag": tag, "pts": pts, "z": zr})
+    return blank, cuts, holes
+
+
+def exact_data(extract):
+    d = json.load(open(extract))
+    cuts = []
+    for c in d["cuts"]:
+        pts = [tuple(e["a"]) for e in c["loops"][0] if e["type"] == "line"]
+        cuts.append({"tag": "?", "pts": pts, "z": [tuple(r) for r in c["zRanges"]]})
+    holes = [{"tag": "?", "d": h["diameter"], "x": h["centre"][0], "y": h["centre"][1], "z": tuple(h["z"])}
+             for h in d["holes"]]
+    return d["blank"], cuts, holes
+
+
+def build(blank, cuts, holes):
+    L, W, T = blank
+    solid = Part.makeBox(L, W, T)
+    tools = []
+    for c in cuts:
+        wire = Part.makePolygon([V(x, y, 0) for x, y in c["pts"]] + [V(c["pts"][0][0], c["pts"][0][1], 0)])
+        face = Part.Face(wire)
+        for z0, z1 in c["z"]:
+            # a cut that reaches a face of the blank is run 1 mm past it, as a cutter would be
+            a = z0 - (1.0 if abs(z0) < 1e-9 else 0.0)
+            b = z1 + (1.0 if abs(z1 - T) < 1e-9 else 0.0)
+            p = face.extrude(V(0, 0, b - a))
+            p.translate(V(0, 0, a))
+            tools.append(p)
+    for h in holes:
+        z0, z1 = h["z"]
+        a = z0 - (1.0 if abs(z0) < 1e-9 else 0.0)
+        b = z1 + (1.0 if abs(z1 - T) < 1e-9 else 0.0)
+        tools.append(Part.makeCylinder(h["d"] / 2, b - a, V(h["x"], h["y"], a)))
+    if tools:
+        solid = solid.cut(Part.makeCompound(tools)).removeSplitter()
+    return solid
+
+
+def compare(model, rebuilt, tol):
+    only_model = model.cut(rebuilt).Volume
+    only_rebuilt = rebuilt.cut(model).Volume
+    shell = Part.makeCompound(rebuilt.Faces)
+    located, not_located, worst = 0, [], 0.0
+    for i, f in enumerate(model.Faces):
+        # points that are certainly on the face: its mesh vertices and the centroid of every triangle
+        # (the middle of the parameter range can fall in a hole that interrupts the face)
+        verts, tris = f.tessellate(0.5)
+        pts = list(verts) + [(verts[t[0]] + verts[t[1]] + verts[t[2]]) * (1.0 / 3) for t in tris]
+        dmax = max(shell.distToShape(Part.Vertex(p))[0] for p in pts)
+        worst = max(worst, dmax)
+        if dmax <= tol:
+            located += 1
+        else:
+            bb = f.BoundBox
+            not_located.append({"face": i + 1, "surface": type(f.Surface).__name__, "area": f.Area, "maxDistMm": dmax,
+                                "box": [bb.XMin, bb.YMin, bb.ZMin, bb.XMax, bb.YMax, bb.ZMax]})
+    return {
+        "modelVolume": model.Volume, "rebuiltVolume": rebuilt.Volume,
+        "volumeDiff": rebuilt.Volume - model.Volume,
+        "onlyInModel": only_model, "onlyInRebuilt": only_rebuilt,
+        "symmetricDiffFraction": (only_model + only_rebuilt) / model.Volume,
+        "modelFaces": len(model.Faces), "rebuiltFaces": len(rebuilt.Faces), "rebuiltValid": rebuilt.isValid(),
+        "rebuiltSolids": len(rebuilt.Solids),
+        "facesLocated": located, "facesNotLocated": not_located, "worstFaceDistMm": worst,
+    }
+
+
+model = Part.Shape()
+model.importBrep(JOB["brep"])
+blank, cuts, holes = sheet_data(JOB["svg"])
+if JOB["faceSideUp"]:
+    model = model.mirror(V(0, 0, blank[2] / 2), V(0, 0, 1))  # working z up -> z from the face side (top)
+out = {"sheet": {"blank": blank, "cuts": cuts, "holes": holes}}
+out["fromSheet"] = compare(model, build(blank, cuts, holes), 0.08)
+eb, ec, eh = exact_data(JOB["extract"])
+out["exact"] = compare(model, build(eb, ec, eh), 0.01)  # 0.01: mesh points on curved faces sit off the surface by the chord sag
+json.dump(out, open(JOB["out"], "w"), indent=1)
