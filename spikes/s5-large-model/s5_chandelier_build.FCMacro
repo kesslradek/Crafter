@@ -1,0 +1,419 @@
+"""Spike S5: build a chandelier of a chosen size headless, for the performance measurements.
+
+Run (headless only, never with FreeCAD's interface; spike S1 rules):
+  S5_OUT=<absolute folder> S5_ARMS=<arm count> freecadcmd s5_chandelier_build.FCMacro
+Writes s5_chandelier_<parts>.FCStd, s5_chandelier_<parts>.manifest.json and build-<arms>.log into
+S5_OUT. The log ends "OK" or "FAIL". It is a .FCMacro so it runs as __main__ (spike S1).
+
+The model is one light fitting hung from a ceiling face at Z = 0, millimetres, Z up, every
+physical piece one solid with its own CrafterId, on five layers:
+  a fixed core of 38 parts: ceiling plate, bracket, screws and washers, a turned canopy, the
+  mains cable, a 16-link chain, a hook, the turned hub with one mortise per arm, a finial, a
+  threaded rod with its nuts and washers, a strain relief, a safety wire and an earth terminal;
+  and S5_ARMS arms of 24 parts each, ten to a tier: a lap-jointed root block with two holes, a
+  bent-laminated arm (straight over the lap, then a 70 degree bend), two dowels, four screws, a
+  turned cup, a lamp holder, a bulb, a spherical glass shade, the cable along the arm, a gland,
+  two wire connectors, a bracket with two M3 screws, nuts and washers, and an earth tag.
+So 9 arms give 254 parts, 24 give 614, 82 give 2006.
+
+How the pieces are modelled, which matters for file size and import time:
+  joinery and fasteners are Part-workbench primitives sized by expressions on Params and
+  combined by booleans, with cutters as helpers (as in the hex pendant fixture);
+  curved and turned pieces (arm, cup, shade, bulb, canopy, hub blank, cable) are shapes made in
+  Python and stored as Part::Feature objects, the "simple copy" the import supports; their sizes
+  come from the same parameter values but do not follow a later change of Params.
+"""
+import json
+import math
+import os
+import sys
+import time
+import traceback
+
+sys.dont_write_bytecode = True
+
+import FreeCAD as App
+import Part
+
+OUT = os.environ["S5_OUT"]
+ARMS = int(os.environ["S5_ARMS"])
+PER_TIER = 10
+LOG = open(os.path.join(OUT, f"build-{ARMS}.log"), "w", encoding="utf-8")
+V = App.Vector
+
+
+def say(*parts):
+    LOG.write(" ".join(str(p) for p in parts) + "\n")
+    LOG.flush()
+
+
+PARAMS = [
+    ("hub_r", 70, "Hub: radius of the turned centre post"),
+    ("tier_drop", 90, "Hub: vertical distance between two tiers of arms"),
+    ("arm_r", 250, "Arm: radius of the bend, to the arm's centre line"),
+    ("arm_sweep", 70, "Arm: angle of the bend, degrees"),
+    ("arm_t", 20, "Arm: thickness of the lamination"),
+    ("arm_w", 30, "Arm: width"),
+    ("block_l", 70, "Root block: length, 10 mm of it in the hub's mortise"),
+    ("block_h", 40, "Root block: height; the lap takes the top half"),
+    ("lap_l", 40, "Root block: length of the lap the arm sits in"),
+    ("dowel_d", 8, "Dowels through the lap: diameter"),
+    ("dowel_l", 40, "Dowels through the lap: length"),
+    ("screw_d", 4, "Wood screws in the lap: shank diameter"),
+    ("screw_l", 30, "Wood screws in the lap: length under the head"),
+    ("screw_head_d", 8, "Wood screws: countersunk head diameter"),
+    ("screw_head_h", 2, "Wood screws: head height"),
+    ("m3_d", 3, "Bracket screws: M3 shank"),
+    ("m3_l", 12, "Bracket screws: length under the head"),
+    ("m3_head_d", 5.5, "Bracket screws: head diameter"),
+    ("m3_head_h", 1.7, "Bracket screws: head height"),
+    ("cup_r", 35, "Cup: outer radius of the turned cup at the arm's tip"),
+    ("cup_h", 28, "Cup: height"),
+    ("holder_r", 14, "Lamp holder: E14 body radius"),
+    ("holder_h", 45, "Lamp holder: body length"),
+    ("shade_r", 70, "Shade: outer radius of the glass sphere"),
+    ("shade_t", 3, "Shade: glass thickness"),
+    ("cable_d", 6, "Cable: outer diameter of each arm's cable"),
+    ("link_r", 9, "Chain: ring radius of a link, to the wire's centre"),
+    ("link_wire", 2, "Chain: wire radius of a link"),
+    ("link_pitch", 14, "Chain: centre distance between two links"),
+]
+P = {alias: value for alias, value, _ in PARAMS}
+
+
+def rot_to(direction):
+    return App.Rotation(V(0, 0, 1), direction)
+
+
+class Builder:
+    def __init__(self):
+        self.doc = App.newDocument("s5_chandelier")
+        self.sheet = self.doc.addObject("Spreadsheet::Sheet", "Params")
+        self.sheet.set("A1", "Parameter")
+        self.sheet.set("B1", "Value")
+        self.sheet.set("C1", "What it sets")
+        for row, (alias, value, comment) in enumerate(PARAMS, start=2):
+            self.sheet.set(f"A{row}", alias)
+            unit = "" if alias == "arm_sweep" else " mm"
+            self.sheet.set(f"B{row}", f"={value}{unit}")
+            self.sheet.setAlias(f"B{row}", alias)
+            self.sheet.set(f"C{row}", comment)
+        self.parts = []
+        self.serial = 0
+
+    # ---------------------------------------------------------------- objects
+    def obj(self, type_id, name, **expressions):
+        o = self.doc.addObject(type_id, name)
+        for prop, expr in expressions.items():
+            o.setExpression(prop, expr)
+        return o
+
+    def feature(self, name, shape):
+        o = self.doc.addObject("Part::Feature", name)
+        o.Shape = shape
+        return o
+
+    def part(self, o, label, layer, kind, material=None, note=""):
+        self.serial += 1
+        o.Label = label
+        props = [("CrafterId", f"P-{self.serial:03d}"), ("CrafterLayer", layer), ("CrafterKind", kind)]
+        if material is not None:
+            props.append(("CrafterMaterial", material))
+        if note:
+            props.append(("CrafterNote", note))
+        for prop, value in props:
+            o.addProperty("App::PropertyString", prop, "Crafter", prop)
+            setattr(o, prop, value)
+        self.parts.append(o)
+        return o
+
+    def cyl(self, name, radius_expr, height_expr, placement):
+        c = self.obj("Part::Cylinder", name, Radius=radius_expr, Height=height_expr)
+        c.Placement = placement
+        return c
+
+    def boxo(self, name, l, w, h, placement):
+        b = self.obj("Part::Box", name)
+        b.Length, b.Width, b.Height = l, w, h
+        b.Placement = placement
+        return b
+
+    def cut(self, name, base, tools):
+        if len(tools) == 1:
+            tool = tools[0]
+        else:
+            tool = self.doc.addObject("Part::MultiFuse", name + "Tools")
+            tool.Shapes = tools
+        c = self.doc.addObject("Part::Cut", name)
+        c.Base, c.Tool = base, tool
+        return c
+
+    def screw(self, name, placement, d, l, hd, hh):
+        """Countersunk screw: shank along local +Z from 0 to l, head below, from -hh to 0."""
+        shank = self.cyl(name + "Shank", f"Params.{d} / 2", f"Params.{l}", placement)
+        head = self.obj("Part::Cone", name + "Head", Radius1=f"Params.{hd} / 2", Radius2=f"Params.{d} / 2",
+                        Height=f"Params.{hh} + 0.2 mm")
+        head.Placement = placement.multiply(App.Placement(V(0, 0, -P[hh]), App.Rotation()))
+        fused = self.doc.addObject("Part::MultiFuse", name)
+        fused.Shapes = [shank, head]
+        return fused
+
+    def washer(self, name, placement, r_out, r_in, t):
+        outer = self.obj("Part::Cylinder", name + "Outer")
+        outer.Radius, outer.Height, outer.Placement = r_out, t, placement
+        inner = self.obj("Part::Cylinder", name + "Bore")
+        inner.Radius, inner.Height = r_in, t + 2
+        inner.Placement = placement.multiply(App.Placement(V(0, 0, -1), App.Rotation()))
+        return self.cut(name, outer, [inner])
+
+    def nut(self, name, placement, circumradius, r_in, h):
+        prism = self.obj("Part::Prism", name + "Hex")
+        prism.Polygon, prism.Circumradius, prism.Height, prism.Placement = 6, circumradius, h, placement
+        bore = self.obj("Part::Cylinder", name + "Bore")
+        bore.Radius, bore.Height = r_in, h + 2
+        bore.Placement = placement.multiply(App.Placement(V(0, 0, -1), App.Rotation()))
+        return self.cut(name, prism, [bore])
+
+    # ---------------------------------------------------------------- shapes made once, then placed
+    def shapes(self):
+        """Curved and turned pieces in their own frames; each placed copy is a separate solid."""
+        s = {}
+        r, t, w = P["arm_r"], P["arm_t"], P["arm_w"]
+        x0 = P["hub_r"] + 20
+        straight = Part.makeBox(P["lap_l"], w, t, V(x0, -w / 2, 0))
+        xs = x0 + P["lap_l"]
+        profile = Part.Face(Part.makePolygon([V(xs, -w / 2, 0), V(xs, w / 2, 0), V(xs, w / 2, t),
+                                              V(xs, -w / 2, t), V(xs, -w / 2, 0)]))
+        axis_base = V(xs, 0, t / 2 + r)
+        bend = profile.revolve(axis_base, V(0, -1, 0), P["arm_sweep"])
+        arm = straight.fuse(bend).removeSplitter()
+        for hx in (P["hub_r"] + 30, P["hub_r"] + 50):
+            arm = arm.cut(Part.makeCylinder(P["dowel_d"] / 2, t + 2, V(hx, 0, -1)))
+        s["arm"] = arm.Solids[0]
+        # the cable beside the arm: straight from the hub, then the same bend
+        cr = P["cable_d"] / 2
+        cy = w / 2 + cr + 1
+        cable_straight = Part.makeCylinder(cr, xs - P["hub_r"], V(P["hub_r"], cy, t / 2), V(1, 0, 0))
+        circle = Part.Face(Part.Wire(Part.makeCircle(cr, V(xs, cy, t / 2), V(1, 0, 0))))
+        cable_bend = circle.revolve(V(xs, cy, t / 2 + r), V(0, -1, 0), P["arm_sweep"])
+        s["cable"] = cable_straight.fuse(cable_bend).removeSplitter().Solids[0]
+        a = math.radians(P["arm_sweep"])
+        tip = V(xs + r * math.sin(a), 0, t / 2 + r - r * math.cos(a))
+        tangent = V(math.cos(a), 0, math.sin(a))
+        s["socket"] = App.Placement(tip, rot_to(tangent))
+        # turned cup, in the socket frame (Z along the arm's end)
+        cup = Part.makeCylinder(P["cup_r"], P["cup_h"])
+        cup = cup.makeFillet(6, [e for e in cup.Edges if isinstance(e.Curve, Part.Circle)])
+        cup = cup.cut(Part.makeCylinder(P["holder_r"] + 2, 20, V(0, 0, P["cup_h"] - 20 + 0.01)))
+        cup = cup.cut(Part.makeCylinder(4, P["cup_h"], V(0, 0, -1)))
+        s["cup"] = cup.Solids[0]
+        bulb_z = 8 + P["holder_h"] + 22
+        bulb = Part.makeSphere(22, V(0, 0, bulb_z)).fuse(Part.makeCylinder(7, 18, V(0, 0, bulb_z - 30)))
+        s["bulb"] = bulb.removeSplitter().Solids[0]
+        sr = P["shade_r"]
+        shade = Part.makeSphere(sr, V(0, 0, bulb_z)).cut(Part.makeSphere(sr - P["shade_t"], V(0, 0, bulb_z)))
+        shade = shade.cut(Part.makeBox(4 * sr, 4 * sr, 2 * sr, V(-2 * sr, -2 * sr, bulb_z - 35 - 2 * sr)))
+        shade = shade.cut(Part.makeCylinder(P["holder_r"] + 6, 2 * sr, V(0, 0, bulb_z)))
+        s["shade"] = shade.Solids[0]
+        return s
+
+    # ---------------------------------------------------------------- the fixed core
+    def core(self, hub_top, hub_bottom, mortises):
+        I = App.Rotation()
+        plate = Part.makeCylinder(90, 20, V(0, 0, -20))
+        plate = plate.makeFillet(6, [e for e in plate.Edges if isinstance(e.Curve, Part.Circle)
+                                     and e.BoundBox.ZMin < -19])
+        plate_blank = self.feature("CeilingPlateBlank", plate)
+        holes = [self.cyl(f"CeilingHole{i}", "3 mm", "22 mm",
+                          App.Placement(V(60 * math.cos(i * 2.094), 60 * math.sin(i * 2.094), -21), I))
+                 for i in range(3)]
+        self.part(self.cut("CeilingPlate", plate_blank, holes), "Ceiling plate", "wood", "made", "Oak, European")
+        bracket_box = self.boxo("CeilingBracketBlank", 120, 20, 3, App.Placement(V(-60, -10, -23.5), I))
+        bh = [self.cyl(f"CeilingBracketHole{i}", "2.5 mm", "5 mm", App.Placement(V(x, 0, -24.5), I))
+              for i, x in enumerate((-45, 45))]
+        self.part(self.cut("CeilingBracket", bracket_box, bh), "Ceiling bracket", "stone", "bought")
+        for i in range(3):
+            at = V(60 * math.cos(i * 2.094), 60 * math.sin(i * 2.094), -P["screw_l"])
+            self.part(self.screw(f"CeilingScrew{i}", App.Placement(at, I), "screw_d", "screw_l", "screw_head_d",
+                                 "screw_head_h"), f"Ceiling screw {i + 1}", "base", "bought")
+            self.part(self.washer(f"CeilingWasher{i}", App.Placement(at + V(0, 0, -P["screw_head_h"] - 1), I), 6, 2.2, 1),
+                      f"Ceiling washer {i + 1}", "base", "bought")
+        canopy = Part.makeCylinder(70, 60, V(0, 0, -84))
+        canopy = canopy.makeFillet(15, [e for e in canopy.Edges if isinstance(e.Curve, Part.Circle)
+                                        and e.BoundBox.ZMin < -83])
+        canopy = canopy.cut(Part.makeCylinder(62, 60, V(0, 0, -76))).cut(Part.makeCylinder(8, 20, V(0, 0, -90)))
+        self.part(self.feature("Canopy", canopy.Solids[0]), "Canopy", "wood", "made", "Oak, European")
+        self.part(self.boxo("TerminalBlock", 30, 15, 12, App.Placement(V(-15, 20, -50), I)), "Terminal block",
+                  "electrical", "bought")
+        self.part(self.cyl("MainsCable", "4 mm", f"{-24 - hub_top} mm", App.Placement(V(0, 0, hub_top), I)),
+                  "Mains cable", "electrical", "bought")
+        self.part(self.cyl("SafetyWire", "1 mm", f"{-24 - hub_top} mm", App.Placement(V(14, 0, hub_top), I)),
+                  "Safety suspension wire", "safety", "bought", note="Carries the fitting if the chain fails")
+        self.part(self.boxo("EarthTerminal", 12, 10, 8, App.Placement(V(-6, -32, -50), I)), "Earth terminal",
+                  "safety", "bought")
+        z = -84 - 6
+        self.part(self.feature("Hook", Part.makeTorus(10, 3, V(0, 0, z), V(1, 0, 0))), "Ceiling hook", "stone",
+                  "bought")
+        for k in range(16):
+            z -= P["link_pitch"]
+            axis = V(1, 0, 0) if k % 2 == 0 else V(0, 1, 0)
+            self.part(self.feature(f"ChainLink{k + 1}", Part.makeTorus(P["link_r"], P["link_wire"], V(0, 0, z), axis)),
+                      f"Chain link {k + 1}", "stone", "bought")
+        height = hub_top - hub_bottom
+        hub = Part.makeCylinder(P["hub_r"], height, V(0, 0, hub_bottom))
+        hub = hub.makeFillet(10, [e for e in hub.Edges if isinstance(e.Curve, Part.Circle)])
+        hub_blank = self.feature("HubBlank", hub)
+        bore = self.cyl("HubBore", "6 mm", f"{height + 2} mm", App.Placement(V(0, 0, hub_bottom - 1), I))
+        self.part(self.cut("Hub", hub_blank, [bore] + mortises), "Hub", "wood", "made", "Oak, European")
+        finial = Part.makeSphere(25, V(0, 0, hub_bottom - 30)).fuse(
+            Part.makeCylinder(8, 12, V(0, 0, hub_bottom - 10))).removeSplitter()
+        self.part(self.feature("Finial", finial.Solids[0]), "Finial", "wood", "made", "Oak, European")
+        self.part(self.cyl("ThreadedRod", "5 mm", f"{height + 24} mm", App.Placement(V(30, 0, hub_bottom - 12), I)),
+                  "Threaded rod", "stone", "bought")
+        for i, zz in enumerate((hub_top + 1, hub_bottom - 12)):
+            self.part(self.nut(f"RodNut{i}", App.Placement(V(30, 0, zz + (2 if i == 0 else -5)), I), 9, 5, 4),
+                      f"Rod nut {i + 1}", "stone", "bought")
+            self.part(self.washer(f"RodWasher{i}", App.Placement(V(30, 0, zz if i == 0 else zz - 1), I), 10, 5.3, 1),
+                      f"Rod washer {i + 1}", "stone", "bought")
+        relief = Part.makeCylinder(9, 14, V(0, 0, hub_top)).cut(Part.makeCylinder(4.2, 16, V(0, 0, hub_top - 1)))
+        self.part(self.feature("StrainRelief", relief.Solids[0]), "Strain relief", "electrical", "bought")
+
+    # ---------------------------------------------------------------- one arm
+    def arm(self, n, frame, shapes):
+        I = App.Rotation()
+        hr, w = P["hub_r"], P["arm_w"]
+        L = lambda pl: frame.multiply(pl)  # local to world
+        at = lambda x, y, z: L(App.Placement(V(x, y, z), I))
+
+        def placed(shape, extra=None):
+            s = shape.copy()
+            s.Placement = frame.multiply(extra) if extra is not None else frame
+            return s
+
+        block = self.boxo(f"Arm{n}BlockBlank", P["block_l"], w, P["block_h"], at(hr - 10, -w / 2, -P["block_h"] / 2))
+        lap = self.boxo(f"Arm{n}Lap", P["lap_l"] + 1, w + 2, P["block_h"] / 2 + 1, at(hr + 20, -w / 2 - 1, 0))
+        holes = [self.cyl(f"Arm{n}Hole{i}", "Params.dowel_d / 2", "Params.block_h + 2 mm",
+                          at(hx, 0, -P["block_h"] / 2 - 1)) for i, hx in enumerate((hr + 30, hr + 50))]
+        self.part(self.cut(f"Arm{n}Block", block, [lap] + holes), f"Arm {n} root block", "wood", "made",
+                  "Oak, European")
+        self.part(self.feature(f"Arm{n}", placed(shapes["arm"])), f"Arm {n}", "wood", "made", "Ash, European",
+                  note="Bent lamination, 5 layers of 4 mm")
+        for i, hx in enumerate((hr + 30, hr + 50)):
+            self.part(self.cyl(f"Arm{n}Dowel{i}", "Params.dowel_d / 2", "Params.dowel_l", at(hx, 0, -P["block_h"] / 2)),
+                      f"Arm {n} dowel {i + 1}", "wood", "made", "Beech, European")
+        for i, (sx, sy) in enumerate(((hr + 25, -8), (hr + 25, 8), (hr + 55, -8), (hr + 55, 8))):
+            self.part(self.screw(f"Arm{n}Screw{i}", at(sx, sy, -P["block_h"] / 2 + P["screw_head_h"]), "screw_d",
+                                 "screw_l", "screw_head_d", "screw_head_h"),
+                      f"Arm {n} lap screw {i + 1}", "stone", "bought")
+        sock = shapes["socket"]
+        S = lambda x, y, z, r=I: frame.multiply(sock).multiply(App.Placement(V(x, y, z), r))
+        self.part(self.feature(f"Arm{n}Cup", placed(shapes["cup"], sock)), f"Arm {n} cup", "wood", "made",
+                  "Oak, European")
+        self.part(self.cyl(f"Arm{n}Holder", "Params.holder_r", "Params.holder_h", S(0, 0, 8)),
+                  f"Arm {n} lamp holder E14", "electrical", "bought")
+        self.part(self.feature(f"Arm{n}Bulb", placed(shapes["bulb"], sock)), f"Arm {n} bulb", "electrical", "bought")
+        self.part(self.feature(f"Arm{n}Shade", placed(shapes["shade"], sock)), f"Arm {n} shade", "stone", "bought",
+                  note="Opal glass")
+        self.part(self.feature(f"Arm{n}Cable", placed(shapes["cable"])), f"Arm {n} cable", "electrical", "bought")
+        gland_outer = self.cyl(f"Arm{n}GlandBody", "6 mm", "10 mm",
+                               L(App.Placement(V(hr + 1, w / 2 + 4, P["arm_t"] / 2), rot_to(V(-1, 0, 0)))))
+        gland_bore = self.cyl(f"Arm{n}GlandBore", "3.5 mm", "12 mm",
+                              L(App.Placement(V(hr + 2, w / 2 + 4, P["arm_t"] / 2), rot_to(V(-1, 0, 0)))))
+        self.part(self.cut(f"Arm{n}Gland", gland_outer, [gland_bore]), f"Arm {n} cable gland", "electrical",
+                  "bought")
+        for i in range(2):
+            wb = self.boxo(f"Arm{n}WagoBlank{i}", 20, 13, 8, at(hr + 2, -w / 2 - 15 - 14 * i, -40))
+            wh = [self.cyl(f"Arm{n}WagoHole{i}{j}", "1.2 mm", "10 mm",
+                           L(App.Placement(V(hr + 1, -w / 2 - 11 - 14 * i + 4 * j, -36), rot_to(V(1, 0, 0)))))
+                  for j in range(2)]
+            self.part(self.cut(f"Arm{n}Wago{i}", wb, wh), f"Arm {n} wire connector {i + 1}", "electrical", "bought")
+        top = P["cup_h"]
+        bb = self.boxo(f"Arm{n}BracketBlank", 50, 20, 2, S(-25, -10, top))
+        bh = [self.cyl(f"Arm{n}BracketHole{i}", "1.7 mm", "4 mm", S(x, 0, top - 1)) for i, x in enumerate((-18, 18))]
+        self.part(self.cut(f"Arm{n}Bracket", bb, bh), f"Arm {n} holder bracket", "stone", "bought")
+        flip = App.Rotation(V(1, 0, 0), 180)
+        for i, x in enumerate((-18, 18)):
+            self.part(self.screw(f"Arm{n}M3Screw{i}", S(x, 0, top + 2 + 2.6 + P["m3_head_h"], flip), "m3_d", "m3_l",
+                                 "m3_head_d", "m3_head_h"), f"Arm {n} bracket screw {i + 1}", "stone", "bought")
+            self.part(self.washer(f"Arm{n}M3Washer{i}", S(x, 0, top + 2), 3.5, 1.7, 0.6),
+                      f"Arm {n} bracket washer {i + 1}", "stone", "bought")
+            self.part(self.nut(f"Arm{n}M3Nut{i}", S(x, 0, top - 8), 3.2, 1.6, 2.4),
+                      f"Arm {n} bracket nut {i + 1}", "stone", "bought")
+        tag = self.boxo(f"Arm{n}EarthTagBlank", 15, 8, 1, S(20, -4, top + 2))
+        tag_hole = self.cyl(f"Arm{n}EarthTagHole", "1.7 mm", "3 mm", S(24, 0, top + 1))
+        self.part(self.cut(f"Arm{n}EarthTag", tag, [tag_hole]), f"Arm {n} earth tag", "safety", "bought")
+
+    # ---------------------------------------------------------------- the whole fitting
+    def build(self):
+        tiers = math.ceil(ARMS / PER_TIER)
+        hub_top = -84 - 6 - 16 * P["link_pitch"] - 12
+        first_tier = hub_top - 40
+        hub_bottom = first_tier - (tiers - 1) * P["tier_drop"] - 40
+        shapes = self.shapes()
+        frames, mortises = [], []
+        for n in range(ARMS):
+            tier, k = divmod(n, PER_TIER)
+            in_tier = min(PER_TIER, ARMS - tier * PER_TIER)
+            phi = 360.0 * k / in_tier + 18.0 * tier
+            frame = App.Placement(V(0, 0, first_tier - tier * P["tier_drop"]), App.Rotation(V(0, 0, 1), phi))
+            frames.append(frame)
+            m = self.boxo(f"Mortise{n + 1}", 12, P["arm_w"], P["block_h"],
+                          frame.multiply(App.Placement(V(P["hub_r"] - 10, -P["arm_w"] / 2, -P["block_h"] / 2),
+                                                       App.Rotation())))
+            mortises.append(m)
+        self.core(hub_top, hub_bottom, mortises)
+        for n, frame in enumerate(frames, start=1):
+            self.arm(n, frame, shapes)
+        return tiers
+
+
+try:
+    started = time.time()
+    say("freecad", ".".join(App.Version()[:3]), "| arms", ARMS)
+    b = Builder()
+    tiers = b.build()
+    built = time.time()
+    say("objects created in s", round(built - started, 2), "| objects", len(b.doc.Objects), "| parts", len(b.parts))
+    b.doc.recompute()
+    recomputed = time.time()
+    say("recompute s", round(recomputed - built, 2))
+    bad = []
+    for o in b.parts:
+        s = o.Shape
+        if s.isNull() or len(s.Solids) != 1 or not s.isValid():
+            bad.append((o.CrafterId, o.Name, 0 if s.isNull() else len(s.Solids)))
+    stale = [o.Name for o in b.doc.Objects if "Touched" in o.State or "Invalid" in o.State or "Error" in o.State]
+    say("parts that are not one valid solid", bad[:20], "| count", len(bad))
+    say("stale objects", stale[:20], "| count", len(stale))
+    count = len(b.parts)
+    name = f"s5_chandelier_{count}"
+    path = os.path.join(OUT, name + ".FCStd")
+    b.doc.saveAs(path)
+    saved = time.time()
+    by_layer, by_kind = {}, {}
+    for o in b.parts:
+        by_layer[o.CrafterLayer] = by_layer.get(o.CrafterLayer, 0) + 1
+        by_kind[o.CrafterKind] = by_kind.get(o.CrafterKind, 0) + 1
+    zmin = min(o.Shape.BoundBox.ZMin for o in b.parts)
+    zmax = max(o.Shape.BoundBox.ZMax for o in b.parts)
+    manifest = {
+        "file": name + ".FCStd", "arms": ARMS, "tiers": tiers, "parts": count,
+        "objects": len(b.doc.Objects),
+        "helpers": len([o for o in b.doc.Objects if o.isDerivedFrom("Part::Feature")
+                        and "CrafterId" not in o.PropertiesList]),
+        "expressions": sum(len(o.ExpressionEngine) for o in b.doc.Objects),
+        "byLayer": by_layer, "byKind": by_kind,
+        "zRangeMm": [round(zmin, 3), round(zmax, 3)],
+        "fileBytes": os.path.getsize(path),
+        "seconds": {"create": round(built - started, 2), "recompute": round(recomputed - built, 2),
+                    "save": round(saved - recomputed, 2)},
+    }
+    with open(os.path.join(OUT, name + ".manifest.json"), "w", encoding="utf-8") as f:
+        json.dump(manifest, f, indent=1)
+    say("manifest", json.dumps(manifest))
+    say("OK" if not bad and not stale else "FAIL")
+except Exception:
+    say(traceback.format_exc())
+    say("FAIL")
+LOG.close()
+sys.exit(0)
