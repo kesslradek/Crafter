@@ -6,7 +6,7 @@
 # Job input (job["input"]):
 #   modelPath     absolute path of the .FCStd; opened, never saved
 #   outputDir     absolute path of the folder to write into; created when missing
-#   tessellation  {"linearDeflectionMm": number > 0}, for parts.glb; set by the caller, never
+#   tessellation  {"linearDeflectionMm": number > 0, "angularDeflectionRad": number > 0}, for parts.glb; set by the caller, never
 #                 taken from a FreeCAD preference
 #
 # What is a part, an unlinked solid, an unsupported object or a helper: crafter_model.classify.
@@ -43,15 +43,15 @@ def _write_json(path, data):
         handle.write("\n")
 
 
-def _deflection(spec):
-    """The tessellation deflection from the job input, which must be a positive number of mm."""
+def _deflection(spec, field):
+    """One tessellation deflection from the job input, which must be a positive number."""
     try:
-        value = float(spec["tessellation"]["linearDeflectionMm"])
+        value = float(spec["tessellation"][field])
     except (KeyError, TypeError, ValueError):
         value = 0.0
     if not value > 0:
         raise crafter_common.JobFailure(
-            "invalid-input", "tessellation.linearDeflectionMm must be a positive number.", {"field": "tessellation.linearDeflectionMm"}
+            "invalid-input", f"tessellation.{field} must be a positive number.", {"field": f"tessellation.{field}"}
         )
     return value
 
@@ -192,7 +192,8 @@ def run(job):
     spec = job["input"]
     model_path = spec["modelPath"]
     output_dir = spec["outputDir"]
-    deflection = _deflection(spec)
+    deflection = _deflection(spec, "linearDeflectionMm")
+    angular = _deflection(spec, "angularDeflectionRad")
     if not os.path.isfile(model_path):
         raise crafter_common.JobFailure("model-not-found", f"No model file at {model_path}.", {"modelPath": model_path})
     sha_before = crafter_common.sha256_of_file(model_path)
@@ -210,7 +211,7 @@ def run(job):
         read = time.monotonic()
         os.makedirs(output_dir, exist_ok=True)
         glb_tmp = os.path.join(output_dir, GLB_FILE + ".tmp")
-        mesh = crafter_glb.write_glb(glb_tmp, mesh_parts, deflection, mesh_unlinked)
+        mesh = crafter_glb.write_glb(glb_tmp, mesh_parts, deflection, mesh_unlinked, angular_deflection_rad=angular)
     finally:
         App.closeDocument(doc.Name)
     meshed = time.monotonic()
@@ -232,7 +233,12 @@ def run(job):
             "objectCount": object_count,
         },
         "freecad": {"version": version, "majorMinor": f"{version[0]}.{version[1]}"},
-        "mesh": {"file": GLB_FILE, "linearDeflectionMm": deflection, "nodeCount": mesh["nodeCount"]},
+        "mesh": {
+            "file": GLB_FILE,
+            "linearDeflectionMm": deflection,
+            "angularDeflectionRad": angular,
+            "nodeCount": mesh["nodeCount"],
+        },
     }
     geometry.update(content)
     geometry_tmp = os.path.join(output_dir, GEOMETRY_FILE + ".tmp")

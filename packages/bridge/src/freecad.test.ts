@@ -276,7 +276,12 @@ describe.skipIf(skipFreecad)('FreeCAD bridge', { timeout: freecadTimeoutMs }, ()
         const count = position === undefined ? 0 : (read.gltf.accessors?.[position]?.count ?? 0);
         expect(count, node.name).toBeGreaterThan(0);
       }
-      expect(geometry.mesh).toEqual({ file: 'parts.glb', linearDeflectionMm: 0.1, nodeCount: 28 });
+      expect(geometry.mesh).toEqual({
+        file: 'parts.glb',
+        linearDeflectionMm: 0.1,
+        angularDeflectionRad: 0.5,
+        nodeCount: 28,
+      });
     });
 
     test('parts.glb: metres, Y up; P-001 bounds are its box, (x, y, z) mm -> (x, z, -y) / 1000', async () => {
@@ -305,13 +310,39 @@ describe.skipIf(skipFreecad)('FreeCAD bridge', { timeout: freecadTimeoutMs }, ()
       }
     });
 
-    test('parts.glb: triangles face outwards (mesh volume equals solid volume)', async () => {
+    test('parts.glb: triangles face outwards (mesh volume close to solid volume)', async () => {
+      // A mesh facing inwards has a volume near -100 % of the solid's. A curved face is drawn
+      // with facets at most 0.5 rad apart (spike S5), so a thin round part's mesh is a polygon a
+      // little smaller than its circle: the 1.5 mm suspension cables lose about 1 %. Flat parts
+      // stay exact. 3 % allows the polygon and nothing else.
       const read = await readGlb(path.join(out, 'parts.glb'));
+      const deviations: [string, number][] = [];
       for (const part of geometry.parts) {
         const volumeM3 = meshVolume(read, part.crafterId);
         const solidM3 = (part.measures?.volumeMm3 ?? Number.NaN) / 1e9;
-        expect(Math.abs(volumeM3 / solidM3 - 1), part.crafterId).toBeLessThan(0.002);
+        const deviation = Math.abs(volumeM3 / solidM3 - 1);
+        deviations.push([part.crafterId, deviation]);
+        expect(deviation, part.crafterId).toBeLessThan(0.03);
       }
+      // The ring segments are flat-faced apart from one 5 mm hole: their meshes stay exact.
+      for (const [id, deviation] of deviations.filter(([id]) => ids(1, 6).includes(id))) {
+        expect(deviation, id).toBeLessThan(0.002);
+      }
+    });
+
+    test('parts.glb: curved faces are not over-tessellated (spike S5)', async () => {
+      // Before the angular deflection the 28 parts were 4,992 triangles, almost all of them on
+      // the round cables, grippers and holes. The count must not creep back.
+      const { gltf } = await readGlb(path.join(out, 'parts.glb'));
+      let triangles = 0;
+      for (const mesh of gltf.meshes ?? []) {
+        for (const primitive of mesh.primitives) {
+          const indices = primitive.indices === undefined ? undefined : gltf.accessors?.[primitive.indices];
+          triangles += (indices?.count ?? 0) / 3;
+        }
+      }
+      expect(triangles).toBeGreaterThan(0);
+      expect(triangles).toBeLessThan(4992);
     });
 
     test('import leaves the model byte-identical', async () => {

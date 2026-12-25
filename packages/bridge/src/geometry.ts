@@ -225,6 +225,8 @@ export const geometrySchema = z.object({
   mesh: z.object({
     file: z.literal('parts.glb'),
     linearDeflectionMm: z.number().positive(),
+    /** Absent in a file written before spike S5; FreeCAD then used about 0.05 rad. */
+    angularDeflectionRad: z.number().positive().optional(),
     nodeCount: z.number().int(),
   }),
   parts: z.array(partSchema),

@@ -1,6 +1,6 @@
 # Spike results
 
-Last true on 25 December 2026. Written up so far: S1, `S1-bridge-on-macos.md`; S2, `S2-finished-size.md`; S6, `S6-stamp-while-open.md` (the headless half only); S7, `S7-part-sheet-from-geometry.md`, which also answers S3, with its generated sheets in `S7-part-sheets/`.
+Last true on 25 December 2026. Written up so far: S1, `S1-bridge-on-macos.md`; S2, `S2-finished-size.md`; S6, `S6-stamp-while-open.md` (the headless half only); S5, `S5-large-model.md`; S7, `S7-part-sheet-from-geometry.md`, which also answers S3, with its generated sheets in `S7-part-sheets/`.
 
 One file per spike, named `S<n>-<short-name>.md`. The list of spikes and the status of each are in `../guidelines.md` section 13; this folder holds the evidence.
 

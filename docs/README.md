@@ -17,6 +17,7 @@ One line per document: what it is for and when it changes. The rules for keeping
 | [`../settings.example.json`](../settings.example.json) | The shape of a library's `settings.json`: FreeCAD path and expected version | A setting is added or renamed |
 | [`../spikes/s1-bridge-on-macos/README.md`](../spikes/s1-bridge-on-macos/README.md) | Scripts that repeat spike S1 | FreeCAD is updated and the spike is run again |
 | [`../spikes/s2-finished-size/README.md`](../spikes/s2-finished-size/README.md) | Scripts that repeat spike S2 and print its table | The finished-size method changes |
+| [`../spikes/s5-large-model/README.md`](../spikes/s5-large-model/README.md) | Scripts that generate the large models of spike S5 and measure them (about 75 minutes) | The application's performance needs measuring again |
 | [`../spikes/s7-part-sheet/README.md`](../spikes/s7-part-sheet/README.md) | Scripts that repeat spike S7 and redraw its part sheets | The method changes |
 | [`../spikes/glb-writer-choice/README.md`](../spikes/glb-writer-choice/README.md) | The measurement behind writing `parts.glb` ourselves | Not expected to change |
 | [`../roadmap/V0.md`](../roadmap/V0.md) | Plan and record of V0, the foundation. Built | One of its open points for the owner closes |

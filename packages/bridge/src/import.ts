@@ -17,6 +17,13 @@ export const glbFileName = 'parts.glb';
 /** Default tessellation for `parts.glb`, as S1 measured it: 0.1 mm linear deflection. */
 export const defaultLinearDeflectionMm = 0.1;
 
+/**
+ * Default largest angle between neighbouring facets of a curved face: 0.5 rad, FreeCAD's own
+ * on-screen default. Without it every circle got about 126 segments, which made a model with
+ * round hardware five times heavier and froze the model view (spike S5).
+ */
+export const defaultAngularDeflectionRad = 0.5;
+
 export interface ImportInput {
   /** Absolute path of the model. Opened, never saved. */
   readonly modelPath: string;
@@ -24,6 +31,8 @@ export interface ImportInput {
   readonly outputDir: string;
   /** Tessellation of `parts.glb`. Default {@link defaultLinearDeflectionMm}. */
   readonly linearDeflectionMm?: number;
+  /** Tessellation of `parts.glb`. Default {@link defaultAngularDeflectionRad}. */
+  readonly angularDeflectionRad?: number;
   readonly timeoutMs?: number;
 }
 
@@ -134,7 +143,10 @@ export async function importModel(runner: JobRunner, input: ImportInput): Promis
     input: {
       modelPath: input.modelPath,
       outputDir: input.outputDir,
-      tessellation: { linearDeflectionMm: input.linearDeflectionMm ?? defaultLinearDeflectionMm },
+      tessellation: {
+        linearDeflectionMm: input.linearDeflectionMm ?? defaultLinearDeflectionMm,
+        angularDeflectionRad: input.angularDeflectionRad ?? defaultAngularDeflectionRad,
+      },
     },
     valueSchema: importValueSchema,
     ...(input.timeoutMs !== undefined ? { timeoutMs: input.timeoutMs } : {}),

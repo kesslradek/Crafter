@@ -44,14 +44,30 @@ def to_gltf(x, y, z, scale):
     return (x * scale, z * scale, -y * scale)
 
 
-def part_mesh(shape, linear_deflection_mm):
+def part_mesh(shape, linear_deflection_mm, angular_deflection_rad=None):
     """Triangulate a shape and return (positions, normals, indices) as flat lists in glTF axes.
 
     Works on a copy without any triangulation stored in the file, so the result depends only on
-    the shape and the deflection. Vertices are not shared between B-rep faces.
+    the shape and the deflections. Vertices are not shared between B-rep faces.
+
+    angular_deflection_rad: the largest angle, in radians, between neighbouring facets of a curved
+    face. Part.Shape.tessellate cannot be given one and uses about 0.05 rad, so every circle gets
+    about 126 segments however small it is (spike S5: a 9 mm chain link was 31,752 triangles).
+    When given, MeshPart triangulates the copy with both deflections, and face.tessellate below
+    returns that stored triangulation (S5 checked the counts agree). None keeps the old behaviour.
     """
     work = shape.copy()  # copyMesh defaults to False: no stored triangulation comes along
-    work.tessellate(linear_deflection_mm)
+    if angular_deflection_rad is None:
+        work.tessellate(linear_deflection_mm)
+    else:
+        import MeshPart  # FreeCAD's own module; imported here so the rest stays plain Python
+
+        MeshPart.meshFromShape(
+            Shape=work,
+            LinearDeflection=linear_deflection_mm,
+            AngularDeflection=angular_deflection_rad,
+            Relative=False,
+        )
     positions, normals, indices = [], [], []
     for face in work.Faces:
         points, triangles = face.tessellate(linear_deflection_mm)
@@ -113,7 +129,7 @@ class _Buffer:
 UNLINKED_PREFIX = "unlinked:"
 
 
-def write_glb(path, parts, linear_deflection_mm, unlinked=()):
+def write_glb(path, parts, linear_deflection_mm, unlinked=(), angular_deflection_rad=None):
     """Write a GLB file at path. parts: list of (crafter_id, shape); unlinked: list of
     (object_name, shape). Nodes are the parts in that order, then the unlinked solids in theirs.
 
@@ -127,7 +143,7 @@ def write_glb(path, parts, linear_deflection_mm, unlinked=()):
     entries = [(crafter_id, {"kind": "part", "crafterId": crafter_id}, shape) for crafter_id, shape in parts]
     entries += [(UNLINKED_PREFIX + name, {"kind": "unlinked", "objectName": name}, shape) for name, shape in unlinked]
     for name, extras, shape in entries:
-        positions, normals, indices = part_mesh(shape, linear_deflection_mm)
+        positions, normals, indices = part_mesh(shape, linear_deflection_mm, angular_deflection_rad)
         if not indices:
             continue
         vertex_count = len(positions) // 3
