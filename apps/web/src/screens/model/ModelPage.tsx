@@ -18,19 +18,13 @@ import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { useAttachModel, useReconciliation } from '../../api/designs.ts';
 import { useDesignParts, usePartsGlb } from '../../api/parts.ts';
 import type { DesignView } from '../../app/DesignShell.tsx';
-import { count, modelFilePath } from '../../app/format.ts';
 import { navigate } from '../../app/navigation.ts';
 import { useSelectionInAddress } from '../../app/selection-address.ts';
 import { ReadFailure } from '../../app/notices.tsx';
 import { settleSummary } from '../../app/settle.ts';
 import { reconcilePath } from '../../pages.ts';
 import { useSelection } from '../../state/selection.ts';
-import {
-  hasVisibilityControl,
-  hiddenParts,
-  hiddenSummary,
-  type HiddenSummary,
-} from '../../state/visibility.ts';
+import { hiddenParts, hideableCodes, hiddenSummary, type HiddenSummary } from '../../state/visibility.ts';
 import { readPageViewerColours } from '../../viewer/colours.ts';
 import type { ViewerModel } from '../../viewer/model.ts';
 import { pointsOfShown } from '../../viewer/framing.ts';
@@ -40,6 +34,7 @@ import { groupByLayer, type ListedPart } from './part-list.ts';
 import { PartList } from './PartList.tsx';
 import { PartPanel } from './PartPanel.tsx';
 import { hiddenSentence } from './visibility-wording.ts';
+import { count, modelFilePath } from '../../app/format.ts';
 
 /** The gestures of the orbit controls, every one named (roadmap V1.8). */
 export const viewerHint =
@@ -255,20 +250,20 @@ function ImportedModel({ design }: { design: DesignView }) {
   const importedAt = detail.draft?.importedAt ?? null;
   useSelectionInAddress(code);
 
-  // A selection made in the viewer brings its row into view in the list.
+  // A selection made in the viewer brings its row into view in the list, and so does a change of
+  // the selected part's layer, which moves its row to another group.
+  const selectedLayerCode = partsValue?.parts.find((p) => p.code === selectedId)?.layerCode;
   useEffect(() => {
     list.current?.querySelector('.cr-row-selected')?.scrollIntoView({ block: 'nearest' });
-  }, [selectedId]);
+  }, [selectedId, selectedLayerCode]);
 
   // After an import, a part no longer drawn leaves the hidden set, so it is not hidden when it
-  // comes back; a part new to the drawing was never in it, so it is shown.
+  // comes back; a part new to the drawing was never in it, so it is shown. A part moved onto the
+  // safety layer leaves it too (`hideableCodes`).
   const plannedParts = partsValue?.parts;
   useEffect(() => {
     if (plannedParts === undefined) return;
-    keepHidden(
-      code,
-      plannedParts.filter(hasVisibilityControl).map((part) => part.code),
-    );
+    keepHidden(code, hideableCodes(plannedParts));
   }, [code, plannedParts, keepHidden]);
 
   const openReconcile = () => {

@@ -8,7 +8,7 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { createBridge, defaultExpectedMajorMinor, readGlbJson, resolveFreecadcmdPath } from '@crafter/bridge';
-import { eq, revision } from '@crafter/schema';
+import { eq, fixedLayers, planObject, revision } from '@crafter/schema';
 import {
   adoptPartsResponseSchema,
   apiFailureSchema,
@@ -489,6 +489,86 @@ describe.skipIf(skipFreecad)('the part record (V1.9)', { timeout: freecadTimeout
     expect((await recordOf(app, 'P-004')).group).toMatchObject({ role: 'follower', leaderCode: 'P-003' });
   });
 
+  test('layer (FR-31, FR-37): set from the six; a follower is on its leader’s layer, the group moves together', async () => {
+    const app = await hexDesign();
+    const layersOf = async () =>
+      new Map(
+        okAs(designPartsResponseSchema, await get(app, '/api/designs/HX-001/parts')).parts.map((p) => [
+          p.code,
+          p.layerCode,
+        ]),
+      );
+    const before = await layersOf();
+    expect(before.get('P-002')).toBe('wood');
+
+    // Any of the six, answered as the part's record and read by the parts list.
+    const moved = okAs(
+      partRecordResponseSchema,
+      await onPart(app, 'setPartLayer', 'P-001', { layerCode: 'stone' }),
+    );
+    expect(moved.part.layerCode).toBe('stone');
+    expect((await layersOf()).get('P-001')).toBe('stone');
+    for (const { code: layerCode } of fixedLayers) {
+      okAs(partRecordResponseSchema, await onPart(app, 'setPartLayer', 'P-007', { layerCode }));
+      expect((await recordOf(app, 'P-007')).layerCode).toBe(layerCode);
+    }
+    // Only those: an unknown layer is a 404 naming it, a code that is no lookup code a 400.
+    expect(refusal(await onPart(app, 'setPartLayer', 'P-001', { layerCode: 'glass' }))).toMatchObject({
+      status: 404,
+      body: { reason: 'layer-not-found', message: expect.stringContaining('glass') as unknown },
+    });
+    expect(refusal(await onPart(app, 'setPartLayer', 'P-001', { layerCode: 'Stone' }))).toMatchObject({
+      status: 400,
+    });
+    expect((await layersOf()).get('P-001')).toBe('stone');
+
+    // A part on its own layer joins a group: it goes onto the leader's.
+    okAs(partRecordResponseSchema, await onPart(app, 'setPartLayer', 'P-004', { layerCode: 'finish' }));
+    okAs(confirmIdenticalGroupResponseSchema, await confirmGroup(app, codes(2, 6)));
+    let layers = await layersOf();
+    expect(codes(2, 6).map((c) => layers.get(c))).toEqual(Array(5).fill('wood'));
+    // A follower's layer is not its own to set; the leader's moves the whole group, rows included.
+    expect(refusal(await onPart(app, 'setPartLayer', 'P-004', { layerCode: 'base' }))).toMatchObject({
+      status: 409,
+      body: { reason: 'part-is-follower' },
+    });
+    const leader = okAs(
+      partRecordResponseSchema,
+      await onPart(app, 'setPartLayer', 'P-002', { layerCode: 'electrical' }),
+    );
+    expect(leader.part.layerCode).toBe('electrical');
+    layers = await layersOf();
+    expect(codes(2, 6).map((c) => layers.get(c))).toEqual(Array(5).fill('electrical'));
+    expect((await recordOf(app, 'P-005')).layerCode).toBe('electrical');
+    const storedLayerIds = app.library.db
+      .select({ code: planObject.code, layerId: planObject.layerId })
+      .from(planObject)
+      .all()
+      .filter((row) => codes(2, 6).includes(row.code))
+      .map((row) => row.layerId);
+    expect(new Set(storedLayerIds).size).toBe(1);
+    // Nothing else moved.
+    expect(layers.get('P-001')).toBe('stone');
+    expect(layers.get('P-008')).toBe(before.get('P-008'));
+
+    // A follower split out keeps the group's layer and from then on has its own.
+    okAs(splitFromIdenticalGroupResponseSchema, await onPart(app, 'splitFromIdenticalGroup', 'P-004'));
+    okAs(partRecordResponseSchema, await onPart(app, 'setPartLayer', 'P-002', { layerCode: 'base' }));
+    layers = await layersOf();
+    expect(layers.get('P-004')).toBe('electrical');
+    expect(['P-002', 'P-003', 'P-005', 'P-006'].map((c) => layers.get(c))).toEqual(Array(4).fill('base'));
+    // The leader leaves: the group, now led by P-003, stays on the layer it was on.
+    okAs(splitFromIdenticalGroupResponseSchema, await onPart(app, 'splitFromIdenticalGroup', 'P-002'));
+    layers = await layersOf();
+    expect(['P-002', 'P-003', 'P-005', 'P-006'].map((c) => layers.get(c))).toEqual(Array(4).fill('base'));
+
+    // A follower whose own row says otherwise (a group confirmed before this rule) reads its leader's.
+    const finish = fixedLayers.find((l) => l.code === 'finish')?.id ?? '';
+    app.library.db.update(planObject).set({ layerId: finish }).where(eq(planObject.code, 'P-006')).run();
+    expect((await layersOf()).get('P-006')).toBe('base');
+    expect((await recordOf(app, 'P-006')).layerCode).toBe('base');
+  });
+
   test('design details (D21) and the author (D20)', async () => {
     const app = await hexDesign();
     const details = okAs(
@@ -565,6 +645,7 @@ describe.skipIf(skipFreecad)('the part record (V1.9)', { timeout: freecadTimeout
     const commands: [string, object][] = [
       ['setPartMaterial', { code: 'P-008', materialCode: 'oak' }],
       ['setPartKind', { code: 'P-008', kind: 'bought' }],
+      ['setPartLayer', { code: 'P-008', layerCode: 'stone' }],
       ['setGrainDirection', { code: 'P-007', direction: [1, 0, 0] }],
       ['setRoughSize', { code: 'P-002', roughSize: { thicknessMm: 50, widthMm: 65, lengthMm: 500 } }],
       ['setLengthSource', { code: 'P-020', source: { kind: 'parameter', parameterName: 'led_len' } }],

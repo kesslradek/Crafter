@@ -11,6 +11,11 @@ export type SelectProps<Value extends string> = {
   value: Value;
   onChange: (value: Value) => void;
   disabled?: boolean;
+  /**
+   * Show the label to screen readers only, as in a table cell under a column head that already
+   * names the choice. An extension: absent, the markup is the preview's.
+   */
+  labelHidden?: boolean;
 };
 
 /** Picks one option from a long list: the design system's Select, a native `<select>`. */
@@ -20,10 +25,11 @@ export function Select<Value extends string>({
   value,
   onChange,
   disabled = false,
+  labelHidden = false,
 }: SelectProps<Value>) {
   return (
     <label className="cr-field">
-      <span className="cr-field-label">{label}</span>
+      <span className={labelHidden ? 'cr-sr-only' : 'cr-field-label'}>{label}</span>
       <span className="cr-select">
         <select
           value={value}

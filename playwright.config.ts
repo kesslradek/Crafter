@@ -77,7 +77,10 @@ export default defineConfig({
   ],
   webServer: [
     {
-      command: 'node apps/server/src/main.ts',
+      // `pnpm start`'s own entry: it builds the web app (about a second) and the server serves
+      // that build beside the API, so `e2e/built-app.spec.ts` opens the app as it runs for real,
+      // on this port alone. Every other test goes through Vite below, which proxies `/api` here.
+      command: 'node apps/server/src/start.ts',
       url: `http://127.0.0.1:${serverPort}/api/health`,
       // A throwaway library: browser tests never open a real one (guidelines 10.7).
       env: { CRAFTER_SERVER_PORT: String(serverPort), CRAFTER_DEV_ROUTES: '1', CRAFTER_TEMP_LIBRARY: '1' },

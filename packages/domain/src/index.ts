@@ -38,12 +38,15 @@ export {
 export {
   followersByLeader,
   planConfirmGroup,
+  planLayerChange,
   planSplit,
   planSuccession,
   proposeIdenticalGroups,
   type ConfirmGroupPlan,
   type GroupMember,
   type IdenticalProposal,
+  type LayerChangePlan,
   type SplitPlan,
 } from './identical-groups.ts';
+export { groupName } from './group-name.ts';
 export { buildCutList, codesLabelOf, type CutListInput, type CutListPart } from './cut-list.ts';

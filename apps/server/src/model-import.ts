@@ -43,7 +43,12 @@ import {
   type Failure,
   type RevisionRow,
 } from './designs.ts';
-import { parameterValueOf, type ParameterRow } from './parameter-values.ts';
+import {
+  parameterValueOf,
+  previousParametersFileName,
+  readPreviousParameters,
+  type ParameterRow,
+} from './parameter-values.ts';
 import { rollStoredGeometryForward } from './part-geometry.ts';
 
 /** What the import needs from the bridge; tests pass a stand-in. */
@@ -322,7 +327,13 @@ export function acceptImport(
     const previous = lastRecordedImport(options.paths, draft);
     if (previous !== null) rollStoredGeometryForward(tx, draft.id, previous, options.now);
   }
-  const changes = parameterChanges(before, staged.rows);
+  // The first import after a new file was attached has no rows to compare with: attaching
+  // deleted them. It compares with the last import of the file it replaced, which the attach kept.
+  const kept = before.length === 0 ? readPreviousParameters(options.paths.derived) : null;
+  const changes = parameterChanges(
+    kept !== null && kept.attachedSha256 === draft.modelSha256 ? kept.parameters : before,
+    staged.rows,
+  );
   recordImport(tx, draft.id, modelSha256, staged.freecadVersion, staged.rows, options.now);
   return { isModelUnchanged, parameterChanges: changes };
 }
@@ -336,6 +347,7 @@ export function moveIntoDerived(staged: StagedImport, paths: DesignPaths): void 
     renameSync(file, path.join(paths.derived, path.basename(file)));
   }
   rmSync(path.join(paths.derived, importStopFileName), { force: true });
+  rmSync(path.join(paths.derived, previousParametersFileName), { force: true });
 }
 
 export interface ModelImports {

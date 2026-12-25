@@ -114,6 +114,15 @@ describe('viewer paints', () => {
     expect(colours.width).toEqual({ seam: 0.5, edge: 1, line: 1.25, selected: 2.5 });
   });
 
+  test('a width as a production build writes it is read the same: ".5px" is 0.5', () => {
+    // Vite's CSS minifier drops the leading zero; the built app's viewer refused to draw before this.
+    const read = tokensReader();
+    const minified = (property: string) => read(property).replace(/^0\./, '.');
+    expect(minified('--viewer-seam')).toBe('.5px');
+    expect(readViewerColours(minified).width).toEqual({ seam: 0.5, edge: 1, line: 1.25, selected: 2.5 });
+    expect(() => readViewerColours((p) => (p === '--viewer-seam' ? '.px' : read(p)))).toThrow(/not a size/);
+  });
+
   test('a missing token is refused, not guessed', () => {
     expect(() => readViewerColours(() => '')).toThrow(/not defined/);
   });

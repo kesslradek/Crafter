@@ -1,15 +1,17 @@
 import { Notice, type ButtonProps } from '@crafter/ui';
 import { useEffect, useRef, type ReactNode } from 'react';
-import type { NoticeContent } from './wording.ts';
+import type { NoticeContent } from './import-failure.ts';
 
 export type NoticeActions = {
   /** Runs `importModel`; the page shows the result. */
   readonly onImportAgain: () => void;
   /** Reads the screen's data again. */
   readonly onReadAgain: () => void;
+  /** Opens the reconcile screen, where a stopped import is settled; absent on that screen itself. */
+  readonly onOpenReconcile?: () => void;
 };
 
-/** A notice from `wording.ts`, with its one action wired to the page's callbacks. */
+/** A notice as `import-failure.ts` and the reconcile screen's `wording.ts` word it, with its one action wired to the page's callbacks. */
 export function FeedbackNotice({
   content,
   actions,
@@ -29,6 +31,10 @@ export function FeedbackNotice({
       break;
     case 'read-again':
       own.push({ variant: 'secondary', label: 'Read again', onClick: actions.onReadAgain });
+      break;
+    case 'open-reconcile':
+      if (actions.onOpenReconcile !== undefined)
+        own.push({ variant: 'secondary', label: 'Open reconcile', onClick: actions.onOpenReconcile });
       break;
   }
   const all = [...own, ...extra];

@@ -120,6 +120,8 @@ export const apiFailureReasons = [
   'not-grouped',
   /** The library's `settings.json` cannot be read or does not have the expected shape (422). */
   'settings-invalid',
+  /** No layer has the code in the request: it is none of the six fixed layers (404). */
+  'layer-not-found',
   /** A bug in the server (500). */
   'internal',
 ] as const;
@@ -741,13 +743,24 @@ const modelWriteSchema = {
  * `POST /api/commands/confirmUnlinkedSolids`: give unlinked solids part codes, in the order of
  * the list (D10). The codes are the next the design has never handed out.
  */
-export const confirmUnlinkedSolidsRequestSchema = z.object({
-  designCode: designCodeSchema,
-  objectNames: z
-    .array(objectNameSchema)
-    .min(1)
-    .refine((names) => new Set(names).size === names.length, 'each object may be named once'),
-});
+export const confirmUnlinkedSolidsRequestSchema = z
+  .object({
+    designCode: designCodeSchema,
+    objectNames: z
+      .array(objectNameSchema)
+      .min(1)
+      .refine((names) => new Set(names).size === names.length, 'each object may be named once'),
+    /**
+     * The layer each new part goes on, by object name (FR-31, FR-37): the owner's choice on the
+     * reconcile screen. A solid not named here goes where its import hint maps, else on `wood`, as
+     * `adoptParts` places a part. Every key must be one of `objectNames`.
+     */
+    layerCodes: z.record(objectNameSchema, lookupCodeSchema).optional(),
+  })
+  .refine(
+    (request) => Object.keys(request.layerCodes ?? {}).every((name) => request.objectNames.includes(name)),
+    'a layer may be given only for a solid being confirmed',
+  );
 export type ConfirmUnlinkedSolidsRequest = z.infer<typeof confirmUnlinkedSolidsRequestSchema>;
 
 /** A part an import hint did not map onto, and what was stored instead (as `adoptParts`). */
@@ -1025,7 +1038,7 @@ export const cutListRowSchema = z.object({
   codes: z.array(z.string()),
   codesLabel: codesLabelSchema,
   quantity: z.number().int().min(1),
-  /** The leader's name in the model (its label now, or when last seen). */
+  /** The group's name: what its members' names in the model share, else the leader's with a count (`groupName` in `@crafter/domain`). */
   name: z.string(),
   material: materialRefSchema.nullable(),
   dimensions: finishedDimensionsSchema,
@@ -1302,6 +1315,14 @@ export type SetPartMaterialRequest = z.infer<typeof setPartMaterialRequestSchema
 /** `POST /api/commands/setPartKind`. */
 export const setPartKindRequestSchema = z.object({ ...partRef, kind: partKindSchema });
 export type SetPartKindRequest = z.infer<typeof setPartKindRequestSchema>;
+
+/**
+ * `POST /api/commands/setPartLayer` (FR-31, FR-37): the layer the part is on, one of the six fixed
+ * layers by code. A follower in an identical group is on its leader's layer: the command is
+ * refused on a follower (`part-is-follower`), and on a leader moves the whole group.
+ */
+export const setPartLayerRequestSchema = z.object({ ...partRef, layerCode: lookupCodeSchema });
+export type SetPartLayerRequest = z.infer<typeof setPartLayerRequestSchema>;
 
 const finite = z.number().refine(Number.isFinite, 'must be a finite number');
 

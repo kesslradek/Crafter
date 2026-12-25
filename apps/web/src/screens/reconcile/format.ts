@@ -1,90 +1,12 @@
-// How figures, codes and times are written on the reconcile and cut-list screens and on paper
-// (design system README, "Voice and wording"): figures, the × sign, a space and the unit;
-// millimetres throughout. Pure functions, tested in format.test.ts.
+// What only the reconcile screen writes: a finished size or its absence, how far a part moved,
+// a parameter change (design system README, "Voice and wording"). The figures, codes, times and
+// lists every screen shares are in `app/format.ts`. Pure functions, tested in format.test.ts.
 import type { FinishedSize, ParameterChange, Shift } from '@crafter/schema/api';
-
-/** One decimal place, without a trailing ".0": 45, 473.4. */
-export function formatMm(valueMm: number): string {
-  const tenths = Math.round(valueMm * 10);
-  const text = (tenths / 10).toFixed(tenths % 10 === 0 ? 0 : 1);
-  return text === '-0' ? '0' : text;
-}
-
-/** "45 × 60 × 473.4 mm". */
-export function formatSizesMm(sizesMm: readonly number[]): string {
-  return `${sizesMm.map(formatMm).join(' × ')} mm`;
-}
+import { formatMm, formatSizesMm } from '../../app/format.ts';
 
 /** A finished size, smallest to largest as the bridge sorts it; "No size" without one. */
 export function formatFinishedSize(size: FinishedSize | null): string {
   return size === null ? 'No size' : formatSizesMm(size.sizesMm);
-}
-
-/** "1,050,109 mm³": whole cubic millimetres with thousands separated. */
-export function formatVolumeMm3(volumeMm3: number): string {
-  return `${Math.round(volumeMm3).toLocaleString('en-GB')} mm³`;
-}
-
-const pad = (n: number) => String(n).padStart(2, '0');
-const months = [
-  'January',
-  'February',
-  'March',
-  'April',
-  'May',
-  'June',
-  'July',
-  'August',
-  'September',
-  'October',
-  'November',
-  'December',
-] as const;
-
-/** "24 December 2026, 16:42", in the browser's time zone. The time itself was made by the server. */
-export function formatDateTime(iso: string): string {
-  const date = new Date(iso);
-  return `${date.getDate()} ${months[date.getMonth()] ?? ''} ${date.getFullYear()}, ${formatTime(iso)}`;
-}
-
-/** "16:42". */
-export function formatTime(iso: string): string {
-  const date = new Date(iso);
-  return `${pad(date.getHours())}:${pad(date.getMinutes())}`;
-}
-
-/** ISO 8601 to the minute, for paper: "2026-12-24 16:42". */
-export function formatIsoMinute(iso: string): string {
-  const date = new Date(iso);
-  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())} ${formatTime(iso)}`;
-}
-
-const partCode = /^P-(\d+)$/;
-
-/**
- * Codes as a person reads them: "P-029", "P-029 and P-030", "P-001 to P-006" for three or more
- * consecutive codes, else "P-001, P-003 and P-007". In the order given.
- */
-export function formatCodes(codes: readonly string[]): string {
-  const numbers = codes.map((code) => partCode.exec(code)?.[1]);
-  const consecutive =
-    codes.length >= 3 &&
-    numbers.every(
-      (n, i) => n !== undefined && (i === 0 || Number(n) === Number(numbers[i - 1] ?? Number.NaN) + 1),
-    );
-  if (consecutive) return `${codes[0] ?? ''} to ${codes[codes.length - 1] ?? ''}`;
-  return formatList(codes);
-}
-
-/** "a", "a and b", "a, b and c". */
-export function formatList(items: readonly string[]): string {
-  if (items.length <= 1) return items[0] ?? '';
-  return `${items.slice(0, -1).join(', ')} and ${items[items.length - 1] ?? ''}`;
-}
-
-/** "1 part", "2 parts". */
-export function count(n: number, one: string, many = `${one}s`): string {
-  return `${n} ${n === 1 ? one : many}`;
 }
 
 /**

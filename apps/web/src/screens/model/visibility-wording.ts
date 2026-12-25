@@ -1,8 +1,8 @@
 // The words of showing and hiding parts in the model view (FR-38, FR-43): each control says what
 // it will do and names what it acts on; the list and the viewer say what is hidden.
-import { joinList } from '../../app/format.ts';
 import { layerOf } from '../../app/labels.ts';
 import type { HiddenSummary, LayerVisibility } from '../../state/visibility.ts';
+import { formatList } from '../../app/format.ts';
 
 /** A layer's name inside a sentence: "the electrical layer", "the shared base layer". */
 const layerWord = (layerCode: string): string => (layerOf(layerCode)?.name ?? layerCode).toLowerCase();
@@ -54,7 +54,7 @@ export function layerCaption(state: LayerVisibility): string | null {
  */
 export function hiddenSentence(summary: HiddenSummary): string {
   const layers = summary.layerCodes.map(layerWord);
-  const from = `from the ${joinList(layers)} ${layers.length === 1 ? 'layer' : 'layers'}`;
+  const from = `from the ${formatList(layers)} ${layers.length === 1 ? 'layer' : 'layers'}`;
   if (summary.hidden === summary.drawn && summary.hidden > 1)
     return `All ${summary.hidden} parts are hidden, ${from}.`;
   if (summary.hidden === summary.drawn) return `The one part is hidden, ${from}.`;

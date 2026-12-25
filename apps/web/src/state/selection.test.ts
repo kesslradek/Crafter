@@ -1,5 +1,6 @@
 import { beforeEach, expect, test } from 'vitest';
 import { useSelection } from './selection.ts';
+import { hiddenParts, hideableCodes, layerAction, layerVisibility } from './visibility.ts';
 
 const store = () => useSelection.getState();
 const hiddenIn = (design: string) => store().hiddenByDesign[design] ?? [];
@@ -91,4 +92,43 @@ test('selecting a hidden part shows it again, in the design whose page is open',
   const before = store();
   store().select('P-002');
   expect(store()).toBe(before);
+});
+
+test('a part moved to another layer keeps its own state; into a wholly hidden layer, that layer is mixed', () => {
+  // The electrical layer wholly hidden; P-002, selected, so shown, moves onto it.
+  store().enterDesign('HX-001');
+  store().hide('HX-001', [electrical('P-008'), electrical('P-009')]);
+  store().select('P-002');
+  const moved = [
+    { code: 'P-001', layerCode: 'wood', hasMesh: true },
+    { code: 'P-002', layerCode: 'electrical', hasMesh: true },
+    { code: 'P-008', layerCode: 'electrical', hasMesh: true },
+    { code: 'P-009', layerCode: 'electrical', hasMesh: true },
+  ];
+  store().keepHidden('HX-001', hideableCodes(moved));
+  const hidden = new Set(hiddenIn('HX-001'));
+  expect(hiddenParts(moved, hidden).map((p) => p.code)).toEqual(['P-008', 'P-009']);
+  expect(store().selectedId).toBe('P-002');
+  const state = layerVisibility('electrical', moved, hidden);
+  expect(state).toEqual({ kind: 'mixed', drawn: 3, hidden: 2 });
+  // One press of the head shows the whole layer, as for any mixed layer.
+  expect(layerAction(state)).toBe('show');
+  // A hidden part moved with its group to another ordinary layer stays hidden.
+  const again = moved.map((p) => (p.code === 'P-008' ? { ...p, layerCode: 'base' } : p));
+  store().keepHidden('HX-001', hideableCodes(again));
+  expect(hiddenParts(again, new Set(hiddenIn('HX-001'))).map((p) => p.code)).toEqual(['P-008', 'P-009']);
+});
+
+test('a hidden part moved onto the safety layer is shown, and stays shown when moved off again', () => {
+  store().hide('HX-001', [wood('P-001'), wood('P-002')]);
+  const onSafety = [
+    { code: 'P-001', layerCode: 'safety', hasMesh: true },
+    { code: 'P-002', layerCode: 'wood', hasMesh: true },
+  ];
+  store().keepHidden('HX-001', hideableCodes(onSafety));
+  expect(hiddenIn('HX-001')).toEqual(['P-002']);
+  expect(hiddenParts(onSafety, new Set(hiddenIn('HX-001'))).map((p) => p.code)).toEqual(['P-002']);
+  const offAgain = onSafety.map((p) => (p.code === 'P-001' ? { ...p, layerCode: 'wood' } : p));
+  store().keepHidden('HX-001', hideableCodes(offAgain));
+  expect(hiddenParts(offAgain, new Set(hiddenIn('HX-001'))).map((p) => p.code)).toEqual(['P-002']);
 });

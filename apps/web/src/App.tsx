@@ -1,14 +1,36 @@
-import { useEffect } from 'react';
+import { lazy, Suspense, useEffect, type ReactNode } from 'react';
 import { DesignShell } from './app/DesignShell.tsx';
 import { followLinksInApp, useAppLocation } from './app/navigation.ts';
 import { UiTestPage } from './dev/UiTestPage.tsx';
-import { ViewerTestPage } from './dev/ViewerTestPage.tsx';
 import { designsPath, devUiPath, devViewerPath, routeFor } from './pages.ts';
 import { CutListPage, CutListPrintPage } from './screens/cut-list/index.ts';
 import { DesignsPage } from './screens/designs/DesignsPage.tsx';
 import { NewDesignPage } from './screens/designs/NewDesignPage.tsx';
-import { ModelPage } from './screens/model/ModelPage.tsx';
 import { ReconcilePage } from './screens/reconcile/index.ts';
+
+// The model view and the viewer test page carry three.js, the heaviest part of the client: they
+// are loaded when first opened, as their own chunks of the build, so the other pages do not wait
+// for it.
+const ModelPage = lazy(() =>
+  import('./screens/model/ModelPage.tsx').then((module) => ({ default: module.ModelPage })),
+);
+const ViewerTestPage = lazy(() =>
+  import('./dev/ViewerTestPage.tsx').then((module) => ({ default: module.ViewerTestPage })),
+);
+
+function Loading({ children }: { children: ReactNode }) {
+  return (
+    <Suspense
+      fallback={
+        <p className="cr-t-body cr-muted" role="status">
+          Loading the 3D view.
+        </p>
+      }
+    >
+      {children}
+    </Suspense>
+  );
+}
 
 function NotFound({ pathname }: { pathname: string }) {
   return (
@@ -47,7 +69,11 @@ export function App({ pathname: initialPathname }: { pathname: string }) {
     case 'model':
       return (
         <DesignShell key={route.code} code={route.code} current="model">
-          {(design) => <ModelPage design={design} />}
+          {(design) => (
+            <Loading>
+              <ModelPage design={design} />
+            </Loading>
+          )}
         </DesignShell>
       );
     case 'reconcile':
@@ -67,7 +93,11 @@ export function App({ pathname: initialPathname }: { pathname: string }) {
     case 'dev-ui':
       return <UiTestPage />;
     case 'dev-viewer':
-      return <ViewerTestPage />;
+      return (
+        <Loading>
+          <ViewerTestPage />
+        </Loading>
+      );
     case 'not-found':
       return <NotFound pathname={pathname} />;
   }

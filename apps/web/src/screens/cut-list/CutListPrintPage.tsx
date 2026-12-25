@@ -29,14 +29,12 @@ import {
 import { useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { useCutListPrint } from '../../api/cut-list.ts';
 import { useSetAuthor } from '../../api/settings.ts';
-import { formatIsoMinute, formatMm } from '../reconcile/format.ts';
 import { readFailureNotice } from '../reconcile/wording.ts';
-import { FeedbackNotice } from '../reconcile/FeedbackNotice.tsx';
+import { FeedbackNotice } from '../../app/FeedbackNotice.tsx';
 import { draftSentence, paginate, type PaginationInput, type SheetLayout } from './paginate.ts';
 import { navigate } from '../../app/navigation.ts';
 import { cutListPath } from '../../pages.ts';
 import {
-  codesText,
   dimensionsView,
   grainView,
   groupTitle,
@@ -45,6 +43,7 @@ import {
   type CutListGroup,
 } from './rows.ts';
 import './cut-list-print.css';
+import { formatCodesLabel, formatIsoMinute, formatMm } from '../../app/format.ts';
 
 const columns: readonly PaperColumn[] = [
   { label: 'Cut', widthPercent: 4 },
@@ -322,10 +321,10 @@ function PaperRow({ row }: { row: CutListRow }) {
       </Cell>
       <Cell header="row">
         <CellStack>
-          <Text style="code-md">{codesText(row.codesLabel)}</Text>
+          <Text style="code-md">{formatCodesLabel(row.codesLabel)}</Text>
           <Text style="body">{row.name}</Text>
           {other === undefined ? null : (
-            <Text style="caption">Same blank as {codesText(other.codesLabel)}, other shape</Text>
+            <Text style="caption">Same blank as {formatCodesLabel(other.codesLabel)}, other shape</Text>
           )}
         </CellStack>
       </Cell>

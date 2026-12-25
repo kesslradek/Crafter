@@ -166,3 +166,23 @@ export function planSuccession(
   if (next === undefined) return null;
   return { newLeaderCode: next, followerCodes: rest };
 }
+
+export type LayerChangePlan =
+  | { readonly ok: true; readonly codes: readonly string[] }
+  | { readonly ok: false; readonly reason: 'part-not-found' }
+  | { readonly ok: false; readonly reason: 'part-is-follower'; readonly leaderCode: string };
+
+/**
+ * Which parts a change of layer moves (FR-31, FR-37). A group is one specification and one row of
+ * the cut list, so one trade's layer: a follower is on its leader's layer and has none to set of
+ * its own (`part-is-follower`), and a leader's change moves the whole group, the leader first, then
+ * its followers in code order. A part in no group moves alone. A part split out of a group keeps
+ * the layer it had and from then on has its own.
+ */
+export function planLayerChange(members: readonly GroupMember[], code: string): LayerChangePlan {
+  const member = members.find((m) => m.code === code);
+  if (member === undefined) return { ok: false, reason: 'part-not-found' };
+  if (member.sameAsCode !== null)
+    return { ok: false, reason: 'part-is-follower', leaderCode: member.sameAsCode };
+  return { ok: true, codes: [code, ...(followersByLeader(members).get(code) ?? [])] };
+}

@@ -15,7 +15,7 @@ import {
   Text,
 } from '@crafter/ui';
 import { useState } from 'react';
-import { formatList } from './format.ts';
+import { formatList } from '../../app/format.ts';
 
 const fileName = 'model.FCStd';
 

@@ -89,7 +89,16 @@ const selectedPaint = (page: Page) =>
     getComputedStyle(document.documentElement).getPropertyValue('--part-selected').trim().toLowerCase(),
   );
 const rowOf = (page: Page, objectName: string) => page.locator(`tr[data-rc-row="${objectName}"]`);
-const willGet = (page: Page, objectName: string) => rowOf(page, objectName).locator('td').nth(4);
+const willGet = (page: Page, objectName: string) => rowOf(page, objectName).locator('td').nth(3);
+/** The model view's list as it groups the parts: each layer's name with the codes under it, in order. */
+const listGroups = (page: Page) =>
+  page.getByRole('region', { name: /^Parts, / }).evaluate((list) =>
+    [...list.querySelectorAll('.cr-table-group')].map((head) => {
+      const table = head.nextElementSibling;
+      const codes = [...(table?.querySelectorAll('tbody td.cr-t-code') ?? [])].map((td) => td.textContent);
+      return `${head.querySelector('.cr-layer')?.textContent ?? ''}: ${codes.join(' ')}`;
+    }),
+  );
 const cutListRow = (page: Page, codes: RegExp) =>
   page.locator('.rc-anchor tbody tr').filter({ has: page.locator('td.cr-t-code', { hasText: codes }) });
 
@@ -160,6 +169,10 @@ test('the pinwheel lamp, from an empty library to a printed cut list, through th
     }
   }
   for (const [i, name] of order.entries()) await expect(willGet(page, name)).toHaveText(`P-00${i + 1}`);
+  // Each new part's layer (FR-31, FR-37): every row starts on Wood; the base and the globe are not wood.
+  for (const name of order) await expect(page.getByLabel(`Layer of ${name}`)).toHaveValue('wood');
+  await page.getByLabel('Layer of StoneBase').selectOption({ label: 'Stone and metal' });
+  await page.getByLabel('Layer of Globe').selectOption({ label: 'Electrical' });
   await shot(page, testInfo, '05-reconcile-reordered');
 
   await page.getByRole('button', { name: 'Add 6 as new parts…' }).click();
@@ -167,7 +180,10 @@ test('the pinwheel lamp, from an empty library to a printed cut list, through th
   await expect(write).toBeVisible();
   await expect(write.getByText('Close model.FCStd in FreeCAD first')).toBeVisible();
   await expect(write.locator('tbody tr').first()).toContainText('StoneBase');
+  await expect(write.locator('tbody tr').first()).toContainText('Stone and metal');
+  await expect(write.locator('tbody tr').nth(1)).toContainText('Wood');
   await expect(write.locator('tbody tr').last()).toContainText('Globe');
+  await expect(write.locator('tbody tr').last()).toContainText('Electrical');
   await shot(page, testInfo, '06-reconcile-write-dialog', false);
   await write.getByRole('button', { name: 'Write 6 IDs' }).click();
   await expect(page.getByText('P-001 to P-006 are written into model.FCStd')).toBeVisible({
@@ -198,6 +214,12 @@ test('the pinwheel lamp, from an empty library to a printed cut list, through th
     page.getByRole('region', { name: 'Parts, 6' }).getByRole('button', { name: notAToggle }),
   ).toHaveCount(6);
   expect(await partNames(page)).toEqual(['P-001', 'P-002', 'P-003', 'P-004', 'P-005', 'P-006']);
+  // The list groups them by the layers chosen on the reconcile screen.
+  expect(await listGroups(page)).toEqual([
+    'Stone and metal: P-001',
+    'Wood: P-002 P-003 P-004 P-005',
+    'Electrical: P-006',
+  ]);
   await shot(page, testInfo, '08-model-six-parts');
   const point = await visiblePointOf(page, 'P-002');
   expect(point).not.toBeNull();
@@ -248,6 +270,40 @@ test('the pinwheel lamp, from an empty library to a printed cut list, through th
     panel(page).getByText('4 parts, counted as one row with quantity 4 in the cut list.'),
   ).toBeVisible();
   await shot(page, testInfo, '12-model-group-confirmed');
+
+  // The panel sets a layer, at once: the leader takes its group with it, its row stays selected
+  // and the panel open; then back to wood.
+  await panel(page).getByRole('button', { name: 'Edit record' }).click();
+  const layerSelect = panel(page).getByRole('combobox', { name: 'Layer', exact: true });
+  await expect(layerSelect).toHaveValue('wood');
+  await expect(panel(page).getByText('Its 3 identical parts move with it.', { exact: false })).toBeVisible();
+  await layerSelect.focus();
+  await layerSelect.selectOption({ label: 'Shared base' });
+  await expect
+    .poll(() => listGroups(page))
+    .toEqual(['Stone and metal: P-001', 'Shared base: P-002 P-003 P-004 P-005', 'Electrical: P-006']);
+  await expect(listButton(page, 'Oak plank 1').or(listButton(page, 'Plank 1'))).toHaveAttribute(
+    'aria-pressed',
+    'true',
+  );
+  await expect(page).toHaveURL('/designs/PW-001?part=P-002');
+  await expect(layerSelect).toHaveValue('base');
+  await expect(layerSelect).toBeFocused();
+  await shot(page, testInfo, '12b-model-layer-changed');
+  await page.reload();
+  await expect(panel(page)).toBeVisible();
+  expect(await listGroups(page)).toEqual([
+    'Stone and metal: P-001',
+    'Shared base: P-002 P-003 P-004 P-005',
+    'Electrical: P-006',
+  ]);
+  await panel(page).getByRole('button', { name: 'Edit record' }).click();
+  await panel(page).getByRole('combobox', { name: 'Layer', exact: true }).selectOption({ label: 'Wood' });
+  await expect
+    .poll(() => listGroups(page))
+    .toEqual(['Stone and metal: P-001', 'Wood: P-002 P-003 P-004 P-005', 'Electrical: P-006']);
+  await panel(page).getByRole('button', { name: 'Done' }).click();
+  await expect(panel(page).locator('.cr-layer', { hasText: 'Wood' })).toBeVisible();
 
   // 4. The cut list, reached from the panel with the same part selected (FR-55).
   await panel(page).getByRole('button', { name: 'Show in cut list' }).click();

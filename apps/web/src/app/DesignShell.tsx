@@ -26,11 +26,13 @@ import {
 } from '../pages.ts';
 import { useSelection } from '../state/selection.ts';
 import { DesignDetailsDialog } from './DesignDetailsDialog.tsx';
-import { formatDateTime, modelFilePath, theImportOf } from './format.ts';
 import { modelStateBadge, revisionBadge, revisionLabel } from './labels.ts';
 import { navigate, useAppLocation } from './navigation.ts';
-import { importFailureNotice, isImportStop, ReadFailure } from './notices.tsx';
+import { FeedbackNotice } from './FeedbackNotice.tsx';
+import { importFailureWording } from './import-failure.ts';
+import { ReadFailure } from './notices.tsx';
 import { settleSummary } from './settle.ts';
+import { formatDateTime, modelFilePath, theImportOf } from './format.ts';
 
 export interface DesignShellProps {
   readonly code: string;
@@ -123,7 +125,8 @@ export function DesignShell({ code, current, children }: DesignShellProps) {
     showsImport && lastImport.state === 'done' && !lastImport.result.ok
       ? lastImport.result.failure
       : undefined;
-  const failureNotice = failure === undefined ? undefined : importFailureNotice(failure);
+  // The one wording of an import failure, the reconcile screen's too (`import-failure.ts`).
+  const failureNotice = failure === undefined ? undefined : importFailureWording(code, failure);
 
   const designBar: DesignBarProps = {
     name: detail.design.name,
@@ -197,27 +200,19 @@ export function DesignShell({ code, current, children }: DesignShellProps) {
             seconds.
           </Notice>
         ) : null}
-        {failure === undefined || failureNotice === undefined ? null : (
-          <Notice
-            tone="danger"
-            badge={failureNotice.badge}
-            title={failureNotice.title}
-            {...(isImportStop(failure)
-              ? {
-                  actions: [
-                    {
-                      variant: 'secondary',
-                      label: 'Open reconcile',
-                      onClick: () => {
-                        navigate(reconcilePath(code));
-                      },
-                    },
-                  ] as const,
-                }
-              : {})}
-          >
-            {failureNotice.message}
-          </Notice>
+        {failureNotice === undefined ? null : (
+          <FeedbackNotice
+            content={failureNotice}
+            actions={{
+              onImportAgain: importModel,
+              onReadAgain: () => {
+                void reconciliation.refetch();
+              },
+              onOpenReconcile: () => {
+                navigate(reconcilePath(code));
+              },
+            }}
+          />
         )}
         {children({ detail, importModel, importing })}
       </main>

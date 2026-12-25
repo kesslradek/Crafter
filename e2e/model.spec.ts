@@ -104,6 +104,30 @@ test('after adoption the 28 parts are in the list and in the scene', async ({ pa
   expect(await colourOf(page, 'P-001')).toBe(paint.rest);
   await expect(page.getByRole('link', { name: 'Reconcile' })).not.toContainText(/\d/);
   await saveScreenshot(page, testInfo, 'C-model-nothing-selected');
+
+  // A row's show or hide button adds no height of its own, and sits level with the part's name:
+  // the row is no taller than its name with the cell's padding, or the button where that is
+  // taller, and their centres are within a pixel or two.
+  const geometry = await page.getByRole('row', { name: /^P-001 / }).evaluate((row) => {
+    const box = (el: Element | null) => el?.getBoundingClientRect() ?? null;
+    const name = box(row.querySelector('.cr-rowbtn'));
+    const button = box(row.querySelector('.cr-iconbtn'));
+    const css = getComputedStyle(document.documentElement);
+    const control = parseFloat(css.getPropertyValue('--control-md'));
+    const padding = parseFloat(css.getPropertyValue('--space-2'));
+    const border = parseFloat(css.getPropertyValue('--border-thin'));
+    return {
+      rowHeight: row.getBoundingClientRect().height,
+      withoutButton: Math.max(control, (name?.height ?? 0) + 2 * padding) + border,
+      control,
+      buttonHeight: button?.height ?? 0,
+      offset:
+        name === null || button === null ? 99 : button.top + button.height / 2 - (name.top + name.height / 2),
+    };
+  });
+  expect(geometry.buttonHeight).toBe(geometry.control);
+  expect(geometry.rowHeight).toBeLessThanOrEqual(geometry.withoutButton + 0.5);
+  expect(Math.abs(geometry.offset)).toBeLessThanOrEqual(2);
 });
 
 test('the list and the viewer share one selection, and the panel shows the part', async ({
@@ -205,7 +229,9 @@ test('the LED strip takes its length from led_len', async ({ page }, testInfo) =
   await panel(page)
     .getByRole('radio', { name: /From a parameter of the model/ })
     .click();
-  await panel(page).getByRole('combobox').selectOption({ label: 'led_len · 2068.1 mm' });
+  await panel(page)
+    .getByRole('combobox', { name: /^Parameter/ })
+    .selectOption({ label: 'led_len · 2068.1 mm' });
   await expect(panel(page).getByText('Length only, from parameter').first()).toBeVisible();
   await expect(panel(page).getByText('2068.1 mm', { exact: true }).first()).toBeVisible();
   await saveScreenshot(page, testInfo, 'F-led-strip');

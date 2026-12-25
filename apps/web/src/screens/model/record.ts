@@ -2,9 +2,8 @@
 // (D13 to D17) are the server's and `packages/domain`'s; this file only words their results.
 import type { Material, PartRecordResponse } from '@crafter/schema/api';
 import { woodNames, type MaterialOption, type PlainMaterialOption, type WoodName } from '@crafter/ui';
-import { formatLengthMm, formatTwlMm } from '../../app/format.ts';
 import { kindName } from '../../app/labels.ts';
-import { formatSizeMm } from '../../viewer/format.ts';
+import { formatLengthMm, formatSizesMm, formatTwlMm } from '../../app/format.ts';
 
 export type PartRecord = PartRecordResponse['part'];
 
@@ -54,7 +53,7 @@ export function dimensionsText(record: PartRecord['resolved']['dimensions']): st
     case 'measured':
       return formatTwlMm(record.thicknessMm, record.widthMm, record.lengthMm);
     case 'unordered':
-      return formatSizeMm(record.sizesMm);
+      return formatSizesMm(record.sizesMm);
     case 'length-only':
       return formatLengthMm(record.lengthMm);
     case 'no-length':

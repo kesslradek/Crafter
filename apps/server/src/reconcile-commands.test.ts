@@ -40,6 +40,7 @@ import {
   confirmUnlinkedSolidsResponseSchema,
   deletePartResponseSchema,
   designDetailSchema,
+  designPartsResponseSchema,
   importModelResponseSchema,
   reassignPartResponseSchema,
   reconciliationResponseSchema,
@@ -288,6 +289,59 @@ describe.skipIf(skipFreecad)('confirmUnlinkedSolids (V1.7)', { timeout: freecadT
       body: { reason: 'not-unlinked', issues: ['Globe'] },
     });
     expect(peekCodes(design.library.db, designId(design.library), 'part', 1)).toEqual(['P-007']);
+  });
+
+  test('each new part goes on the layer chosen for it (FR-31, FR-37); a solid with none on wood', async () => {
+    const original = bytesOf(fixtures.pinwheel);
+    const design = await designWith(original);
+    await importModel(design);
+    const order = ['StoneBase', 'Plank1', 'Plank2', 'Plank3', 'Plank4', 'Globe'];
+    const counter = counterOf(design.library);
+
+    // Refused before anything is written: a layer that is none of the six, a layer for a solid
+    // not being confirmed, a code that is no lookup code.
+    expect(
+      refusal(
+        await post(design.app, 'confirmUnlinkedSolids', {
+          objectNames: order,
+          layerCodes: { StoneBase: 'stone', Globe: 'glass' },
+        }),
+      ),
+    ).toMatchObject({ status: 404, body: { reason: 'layer-not-found', issues: ['glass'] } });
+    for (const layerCodes of [{ Box: 'stone' }, { Globe: 'Electrical' }]) {
+      expect(
+        (await post(design.app, 'confirmUnlinkedSolids', { objectNames: order, layerCodes })).status,
+        JSON.stringify(layerCodes),
+      ).toBe(400);
+    }
+    expect(sha256Of(readFileSync(design.modelPath))).toBe(sha256Of(original));
+    expect(counterOf(design.library)).toEqual(counter);
+    expect(partCount(design.library)).toBe(0);
+
+    const body = okAs(
+      confirmUnlinkedSolidsResponseSchema,
+      await post(design.app, 'confirmUnlinkedSolids', {
+        objectNames: order,
+        layerCodes: { StoneBase: 'stone', Globe: 'electrical', Plank1: 'wood' },
+      }),
+    );
+    // A chosen layer is not a hint that failed to map; the three planks with none still are.
+    expect(body.unmapped.filter((u) => u.field === 'layer').map((u) => u.code)).toEqual([
+      'P-003',
+      'P-004',
+      'P-005',
+    ]);
+    const parts = designPartsResponseSchema.parse(
+      await (await design.app.request('/api/designs/PW-001/parts')).json(),
+    ).parts;
+    expect(parts.map((p) => [p.code, p.objectName, p.layerCode])).toEqual([
+      ['P-001', 'StoneBase', 'stone'],
+      ['P-002', 'Plank1', 'wood'],
+      ['P-003', 'Plank2', 'wood'],
+      ['P-004', 'Plank3', 'wood'],
+      ['P-005', 'Plank4', 'wood'],
+      ['P-006', 'Globe', 'electrical'],
+    ]);
   });
 
   test('another confirmed order gives another assignment', async () => {

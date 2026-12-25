@@ -59,8 +59,17 @@ test('the hex pendant on screen: groups and rows as the server orders them, inco
   await expect(page.getByText('An incomplete list can be printed')).toBeVisible();
   await saveScreenshot(page, testInfo, 'cut-list-incomplete');
 
+  // A group's row is named by what its members share (FR-05): not "Ring segment 2", not "LED profile 1".
+  await expect(five.getByRole('button', { name: 'Ring segment', exact: true })).toBeVisible();
+  await expect(first.getByRole('button', { name: 'Ring segment 1', exact: true })).toBeVisible();
+  const profiles = page
+    .locator('tbody tr')
+    .filter({ has: page.locator('td.cr-t-code', { hasText: /^P-008 to P-013$/ }) });
+  await expect(profiles.getByRole('button', { name: 'LED profile', exact: true })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'LED profile 1', exact: true })).toHaveCount(0);
+
   // Selecting a row marks it, keeps it in the address and offers the model view with the same part.
-  await five.getByRole('button', { name: 'Ring segment 2' }).click();
+  await five.getByRole('button', { name: 'Ring segment', exact: true }).click();
   await expect(five).toHaveClass(/cr-row-selected/);
   await expect(page).toHaveURL(/\?part=P-002$/);
   await expect(five.getByRole('link', { name: 'Show in model' })).toHaveAttribute(
@@ -183,6 +192,14 @@ test('on paper: A4 landscape sheets, "1 of 2" and "2 of 2", the title block, Dra
       true,
     );
   }
+  // On paper too, a group's row is named by what its members share.
+  const paperRows = await page
+    .locator('.clp-sheets .cr-ptable tbody tr')
+    .evaluateAll((rows) => rows.map((r) => r.textContent));
+  expect(paperRows.some((text) => text.includes('LED profile') && !text.includes('LED profile 1'))).toBe(
+    true,
+  );
+  expect(paperRows.filter((text) => text.includes('Ring segment 2'))).toEqual([]);
   // Every row whole on one sheet; the quantities on the sheets and the closing line make 28.
   const quantities = await page
     .locator('.clp-sheets .cr-ptable tbody tr td.cr-num')

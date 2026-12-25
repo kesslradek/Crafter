@@ -30,9 +30,7 @@ import {
   type Property,
 } from '@crafter/ui';
 import { useState } from 'react';
-import { formatLengthMm, formatTwlMm } from '../../app/format.ts';
-import { kindDescription, kindName, layerOf } from '../../app/labels.ts';
-import { formatSizeMm } from '../../viewer/format.ts';
+import { kindDescription, kindName, layerChoices, layerOf } from '../../app/labels.ts';
 import {
   dimensionsText,
   grainChoices,
@@ -42,10 +40,11 @@ import {
   woodOption,
   type PartRecord,
 } from './record.ts';
+import { formatLengthMm, formatSizesMm, formatTwlMm } from '../../app/format.ts';
 
 /** A command the server refused, kept to show beside the field it was about. */
 export interface Refusal {
-  readonly field: 'material' | 'kind' | 'grain' | 'rough-size' | 'length';
+  readonly field: 'material' | 'kind' | 'layer' | 'grain' | 'rough-size' | 'length';
   readonly message: string;
   readonly conflicts?: readonly RoughSizeConflict[];
 }
@@ -53,6 +52,7 @@ export interface Refusal {
 export interface RecordCallbacks {
   readonly onMaterial: (materialCode: string | null) => void;
   readonly onKind: (kind: PartKind) => void;
+  readonly onLayer: (layerCode: string) => void;
   readonly onGrain: (direction: readonly [number, number, number] | null) => void;
   readonly onRoughSize: (size: RoughSize | null) => void;
   readonly onLengthSource: (source: SetLengthSourceRequest['source']) => void;
@@ -78,6 +78,7 @@ export interface RecordSectionProps extends RecordCallbacks {
 export const fieldIds = {
   material: 'part-field-material',
   kind: 'part-field-kind',
+  layer: 'part-field-layer',
   grain: 'part-field-grain',
   roughSize: 'part-field-rough',
   length: 'part-field-length',
@@ -310,6 +311,38 @@ function MaterialField({
       {refusal?.field === 'material' ? <ErrorLine>{refusal.message}</ErrorLine> : null}
       <Text style="caption" muted>
         The 18 woods, then the materials you added. A material you add is never a wood, so it has no grain.
+      </Text>
+    </div>
+  );
+}
+
+/**
+ * The layer, chosen from the six (FR-31, FR-37). Six options are a select in the design system; a
+ * native select can show only words, so the chosen layer is also named below it with its swatch
+ * and icon, as the design system wants a layer always shown. It saves when chosen.
+ */
+function LayerField({
+  part,
+  onLayer,
+  refusal,
+}: Pick<RecordSectionProps, 'part' | 'onLayer'> & { refusal: Refusal | null }) {
+  const layer = layerOf(part.layerCode);
+  return (
+    <div id={fieldIds.layer} className="app-field-stack">
+      <Select
+        label="Layer"
+        value={part.layerCode}
+        options={layerChoices.map((choice) => ({ value: choice.code, label: choice.name }))}
+        onChange={onLayer}
+      />
+      {layer === undefined ? null : <LayerLabel layer={layer.layer} name={layer.name} />}
+      {refusal?.field === 'layer' ? <ErrorLine>{refusal.message}</ErrorLine> : null}
+      <Text style="caption" muted>
+        {part.group.role === 'leader'
+          ? `The trade's layer it belongs to. Its ${part.group.memberCodes.length - 1} identical parts move with it.`
+          : part.layerCode === 'safety'
+            ? 'The trade’s layer it belongs to. The safety layer is always shown in the model view.'
+            : 'The trade’s layer it belongs to.'}
       </Text>
     </div>
   );
@@ -594,6 +627,7 @@ export function RecordSection(props: RecordSectionProps) {
             {refusal?.field === 'kind' ? <ErrorLine>{refusal.message}</ErrorLine> : null}
           </RadioGroup>
         </div>
+        <LayerField part={part} onLayer={props.onLayer} refusal={refusal} />
         {!resolved.lengthSource.isBoxTheSize ? (
           <LengthField
             part={part}
@@ -616,7 +650,7 @@ export function RecordSection(props: RecordSectionProps) {
         ) : null}
         {box == null ? null : (
           <Text style="caption" muted as="p">
-            {`Measured box: ${formatSizeMm(box.sizesMm)}. Sizes come from the model and cannot be typed here.`}
+            {`Measured box: ${formatSizesMm(box.sizesMm)}. Sizes come from the model and cannot be typed here.`}
           </Text>
         )}
         <div className="cr-panel-foot">

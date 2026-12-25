@@ -1,4 +1,5 @@
 import { describe, expect, test } from 'vitest';
+import { codesInOrder, keptOrder, moved } from './order.ts';
 import {
   count,
   formatCodes,
@@ -6,13 +7,10 @@ import {
   formatIsoMinute,
   formatList,
   formatMm,
-  formatParameterChange,
-  formatShift,
   formatSizesMm,
   formatVolumeMm3,
-  shiftParts,
-} from './format.ts';
-import { codesInOrder, keptOrder, moved } from './order.ts';
+} from '../../app/format.ts';
+import { formatParameterChange, formatShift, shiftParts } from './format.ts';
 
 describe('figures', () => {
   test('millimetres to one place, without a trailing zero; sizes with the × sign and the unit', () => {

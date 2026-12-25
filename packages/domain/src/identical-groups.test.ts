@@ -2,6 +2,7 @@
 import { describe, expect, test } from 'vitest';
 import {
   planConfirmGroup,
+  planLayerChange,
   planSplit,
   planSuccession,
   proposeIdenticalGroups,
@@ -166,5 +167,38 @@ describe('splitting out and succession (D22)', () => {
       followerCodes: ['P-004', 'P-005'],
     });
     expect(planSuccession(group, 'P-003')).toBeNull();
+  });
+});
+
+describe('a change of layer (FR-31, FR-37)', () => {
+  // P-002 leads P-003 to P-006 (P-004 split out and standing alone); P-001 is in no group.
+  const grouped = [
+    m('P-001', 'hole'),
+    m('P-002', 'seg'),
+    m('P-003', 'seg', { sameAsCode: 'P-002' }),
+    m('P-004', 'seg', { isStandingAlone: true }),
+    m('P-006', 'seg', { sameAsCode: 'P-002' }),
+    m('P-005', 'seg', { sameAsCode: 'P-002' }),
+  ];
+
+  test('a leader moves its whole group, leader first, then its followers in code order', () => {
+    expect(planLayerChange(grouped, 'P-002')).toEqual({
+      ok: true,
+      codes: ['P-002', 'P-003', 'P-005', 'P-006'],
+    });
+  });
+
+  test('a part in no group, and one split out of a group, move alone', () => {
+    expect(planLayerChange(grouped, 'P-001')).toEqual({ ok: true, codes: ['P-001'] });
+    expect(planLayerChange(grouped, 'P-004')).toEqual({ ok: true, codes: ['P-004'] });
+  });
+
+  test('a follower has no layer of its own to set: refused, naming its leader', () => {
+    expect(planLayerChange(grouped, 'P-005')).toEqual({
+      ok: false,
+      reason: 'part-is-follower',
+      leaderCode: 'P-002',
+    });
+    expect(planLayerChange(grouped, 'P-099')).toEqual({ ok: false, reason: 'part-not-found' });
   });
 });

@@ -17,6 +17,7 @@ import type { FixtureImports } from './fixture-import.ts';
 import { fail, validInput } from './http.ts';
 import type { ModelImports } from './model-import.ts';
 import type { StampModel } from './reconcile-commands.ts';
+import { registerWebApp } from './web-app.ts';
 
 export interface AppOptions {
   readonly library: Library;
@@ -35,6 +36,11 @@ export interface AppOptions {
   readonly now?: () => Date;
   /** The largest model upload accepted, in bytes. */
   readonly maxUploadBytes?: number;
+  /**
+   * The folder of the built web app (`apps/web/dist`), absolute, to serve beside the API
+   * (`web-app.ts`); null or absent: the API only, as in development, where Vite serves the app.
+   */
+  readonly webAppFolder?: string | null;
 }
 
 const fixtureParam = z.object({ fixture: devFixtureNameSchema });
@@ -93,6 +99,8 @@ export function createApp(options: AppOptions): Hono {
     modelImports: options.modelImports,
     stampModel: options.stampModel ?? null,
   });
+
+  if (options.webAppFolder != null) registerWebApp(app, options.webAppFolder);
 
   app.notFound((c) =>
     fail(c, 404, {

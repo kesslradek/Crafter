@@ -1,7 +1,6 @@
 // How a cut-list row is written, on screen and on paper (DT.5, FR-05, D13 to D18, D25). Pure
 // functions over the server's cut list, which already holds every rule (`@crafter/domain`).
 import type {
-  CodesLabel,
   CutList,
   CutListRow,
   FinishedDimensions,
@@ -10,21 +9,9 @@ import type {
   PartCompletenessReason,
   RoughSizeState,
 } from '@crafter/schema/api';
-import { count, formatList, formatMm, formatSizesMm } from '../reconcile/format.ts';
+import { count, formatCodesLabel, formatList, formatMm, formatSizesMm } from '../../app/format.ts';
 
 export type CutListGroup = CutList['groups'][number];
-
-/** "P-001", "P-002 to P-006", "P-008, P-010 and P-011". */
-export function codesText(label: CodesLabel): string {
-  switch (label.kind) {
-    case 'single':
-      return label.code;
-    case 'range':
-      return `${label.firstCode} to ${label.lastCode}`;
-    case 'list':
-      return formatList(label.codes);
-  }
-}
 
 /** A group's heading: "Oak, European, 45 mm thick", "Aluminium, anodised", "No material yet". */
 export function groupTitle(group: CutListGroup): {
@@ -220,7 +207,7 @@ export function fixLabel(reason: PartCompletenessReason): string {
 /** "Same blank as P-002 to P-006, other shape." (D25). */
 export function sameSizeOtherShape(row: CutListRow): string | null {
   if (row.sameSizeOtherShapeAs.length === 0) return null;
-  return `Same blank as ${formatList(row.sameSizeOtherShapeAs.map((s) => codesText(s.codesLabel)))}, other shape.`;
+  return `Same blank as ${formatList(row.sameSizeOtherShapeAs.map((s) => formatCodesLabel(s.codesLabel)))}, other shape.`;
 }
 
 /** Why a part is not on the cut list (D13). */
@@ -235,7 +222,7 @@ export function notOnListSentence(list: CutList, where: 'list' | `${number} shee
   const { counts } = list;
   const parts = list.notOnList.map(
     (p) =>
-      `${codesText(p.codesLabel)} ${p.name}${p.quantity > 1 ? ` (${p.quantity} pieces)` : ''}, ${p.kind === 'bought' ? 'bought' : 'natural'}`,
+      `${formatCodesLabel(p.codesLabel)} ${p.name}${p.quantity > 1 ? ` (${p.quantity} pieces)` : ''}, ${p.kind === 'bought' ? 'bought' : 'natural'}`,
   );
   const on = where === 'list' ? 'on the list' : `on ${where === '1 sheet' ? 'this sheet' : `these ${where}`}`;
   if (list.notOnList.length === 0)

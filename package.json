@@ -12,7 +12,8 @@
     "test": "pnpm test:unit && pnpm test:e2e",
     "test:unit": "vitest run",
     "test:e2e": "node e2e/run.ts",
-    "format": "prettier --write ."
+    "format": "prettier --write .",
+    "start": "node apps/server/src/start.ts"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",

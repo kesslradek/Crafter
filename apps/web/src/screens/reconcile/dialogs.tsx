@@ -6,6 +6,7 @@ import {
   Cell,
   CellStack,
   Dialog,
+  LayerLabel,
   Notice,
   Radio,
   Table,
@@ -15,7 +16,9 @@ import {
   Text,
 } from '@crafter/ui';
 import { useState } from 'react';
-import { count, formatCodes, formatFinishedSize, formatTime } from './format.ts';
+import { layerOf } from '../../app/labels.ts';
+import { count, formatCodes, formatTime } from '../../app/format.ts';
+import { formatFinishedSize } from './format.ts';
 
 const fileName = 'model.FCStd';
 
@@ -70,7 +73,7 @@ export function ConfirmSolidsDialog({
   onConfirm,
   onClose,
 }: WriteDialogFrame & {
-  rows: readonly { solid: UnlinkedSolidFinding; code: string }[];
+  rows: readonly { solid: UnlinkedSolidFinding; code: string; layerCode: string }[];
 }) {
   const codes = rows.map((row) => row.code);
   const ids = count(rows.length, 'ID');
@@ -88,11 +91,11 @@ export function ConfirmSolidsDialog({
             <Table compact>
               <TableHead>
                 <TableRow>
-                  <Cell header="col" widthPercent={44}>
+                  <Cell header="col" widthPercent={40}>
                     Object
                   </Cell>
-                  <Cell header="col" widthPercent={32}>
-                    FreeCAD type
+                  <Cell header="col" widthPercent={36}>
+                    Layer, in the plan
                   </Cell>
                   <Cell header="col" widthPercent={24}>
                     Gets
@@ -100,28 +103,34 @@ export function ConfirmSolidsDialog({
                 </TableRow>
               </TableHead>
               <tbody>
-                {rows.map(({ solid, code }) => (
-                  <TableRow key={solid.objectName}>
-                    <Cell header="row">
-                      <CellStack>
-                        <Text style="code">{solid.objectName}</Text>
-                        <Text style="body">{solid.label}</Text>
-                      </CellStack>
-                    </Cell>
-                    <Cell>
-                      <Text style="code" muted>
-                        {solid.typeId}
-                      </Text>
-                    </Cell>
-                    <Cell kind="code">{code}</Cell>
-                  </TableRow>
-                ))}
+                {rows.map(({ solid, code, layerCode }) => {
+                  const layer = layerOf(layerCode);
+                  return (
+                    <TableRow key={solid.objectName}>
+                      <Cell header="row">
+                        <CellStack>
+                          <Text style="code">{solid.objectName}</Text>
+                          <Text style="body">{solid.label}</Text>
+                        </CellStack>
+                      </Cell>
+                      <Cell>
+                        {layer === undefined ? (
+                          layerCode
+                        ) : (
+                          <LayerLabel layer={layer.layer} name={layer.name} />
+                        )}
+                      </Cell>
+                      <Cell kind="code">{code}</Cell>
+                    </TableRow>
+                  );
+                })}
               </tbody>
             </Table>
           </TableWrap>
           <Text style="caption" muted as="p">
             {formatCodes(codes)} {codes.length === 1 ? 'is the next free code' : 'are the next free codes'},
-            in the order of the list. A code is never given out twice, even after its part is deleted.
+            in the order of the list. A code is never given out twice, even after its part is deleted. The
+            layer is kept in the plan only, not in the file.
           </Text>
           <HowCrafterWrites importedAt={importedAt} />
         </>
