@@ -5,10 +5,10 @@ import { designCodePattern } from '@crafter/schema/closed-sets';
 import { Button, FileField, Notice, Shell, Text, TextField } from '@crafter/ui';
 import { useRef, useState, type SyntheticEvent } from 'react';
 import { useAttachModel, useCreateDesign, useImportModel } from '../../api/designs.ts';
-import { modelFilePath } from '../../app/format.ts';
 import { navigate } from '../../app/navigation.ts';
-import { importFailureNotice } from '../../app/notices.tsx';
+import { importFailureWording } from '../../app/import-failure.ts';
 import { designPath, designsPath } from '../../pages.ts';
+import { modelFilePath } from '../../app/format.ts';
 
 type Phase = 'idle' | 'creating' | 'attaching' | 'importing';
 
@@ -94,12 +94,13 @@ export function NewDesignPage() {
     setPhase('importing');
     const imported = await importer.mutateAsync({ designCode });
     if (!imported.ok) {
-      const notice = importFailureNotice(imported.failure);
+      // The one wording of an import failure, as the shell and the reconcile screen say it.
+      const notice = importFailureWording(designCode, imported.failure);
       navigate(designPath(designCode), {
         tone: 'danger',
-        badge: notice.badge,
+        badge: notice.badge ?? 'Import failed',
         title: notice.title,
-        message: `${designCode} was created and ${file.name} copied into the library as ${modelPath}. ${notice.message}`,
+        message: `${designCode} was created and ${file.name} copied into the library as ${modelPath}. ${notice.body}`,
       });
       return;
     }

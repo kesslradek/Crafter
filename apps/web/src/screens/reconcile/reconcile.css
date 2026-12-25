@@ -124,9 +124,18 @@
 }
 
 .rc-order {
-  display: flex;
-  flex-wrap: wrap;
+  /* Two slots, up above down, each a control high, so the buttons of every row line up; a slot
+     whose control can never act holds the row's position in words instead. */
+  display: grid;
+  grid-auto-rows: var(--control-md);
+  justify-items: start;
+  align-items: center;
   gap: var(--space-1);
+}
+/* The words stand where the button's label would, inside the same padding, on one line. */
+.rc-order > .cr-t-caption {
+  padding-inline: var(--space-4);
+  white-space: nowrap;
 }
 
 .rc-steps {

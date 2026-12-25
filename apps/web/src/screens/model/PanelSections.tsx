@@ -25,18 +25,19 @@ import {
   type WoodName,
 } from '@crafter/ui';
 import { useState } from 'react';
+import { missingReason } from '../../app/labels.ts';
+import { dimensionsText, type PartRecord } from './record.ts';
 import {
   count,
   formatCodesLabel,
   formatDateTime,
   formatLengthMm,
+  formatList,
+  formatMm,
+  formatSizesMm,
   formatVolumeMm3,
-  joinList,
   theImportOf,
 } from '../../app/format.ts';
-import { missingReason } from '../../app/labels.ts';
-import { formatMm, formatSizeMm } from '../../viewer/format.ts';
-import { dimensionsText, type PartRecord } from './record.ts';
 
 const isWoodName = (code: string): code is WoodName => (woodNames as readonly string[]).includes(code);
 
@@ -66,7 +67,7 @@ export function FromModelSection({ part }: { part: PartRecord }) {
             kind: 'plain',
             value: (
               <ValueStack>
-                <Text style="dimension">{formatSizeMm(model.finishedSize.sizesMm)}</Text>
+                <Text style="dimension">{formatSizesMm(model.finishedSize.sizesMm)}</Text>
                 <Text style="caption" muted>
                   Measured along the part, not along the model&apos;s axes
                 </Text>
@@ -78,7 +79,7 @@ export function FromModelSection({ part }: { part: PartRecord }) {
             kind: 'plain',
             value: (
               <span className="cr-val-row">
-                <Text style="dimension">{formatSizeMm(model.finishedSize.sizesMm)}</Text>
+                <Text style="dimension">{formatSizesMm(model.finishedSize.sizesMm)}</Text>
                 <Badge status="neutral" label="Box only" />
               </span>
             ),
@@ -122,7 +123,10 @@ export function WhatChangedSection({
         term: 'Finished size',
         kind: 'plain',
         value: (
-          <WasValue value={formatSizeMm(changed.after.sizesMm)} was={formatSizeMm(changed.before.sizesMm)} />
+          <WasValue
+            value={formatSizesMm(changed.after.sizesMm)}
+            was={formatSizesMm(changed.before.sizesMm)}
+          />
         ),
       });
     if (changed.volumeAfterMm3 !== null && changed.volumeBeforeMm3 !== null)
@@ -197,7 +201,7 @@ export function LastSeenSection({ part }: { part: PartRecord }) {
           },
           seen.finishedSize === null
             ? { term: 'Finished size', kind: 'missing', value: 'No size recorded' }
-            : { term: 'Finished size', kind: 'dimension', value: formatSizeMm(seen.finishedSize.sizesMm) },
+            : { term: 'Finished size', kind: 'dimension', value: formatSizesMm(seen.finishedSize.sizesMm) },
           {
             term: 'Recorded',
             kind: 'plain',
@@ -223,7 +227,7 @@ export function ToSettleSection({
         {`The record is kept until you reassign it to a solid or delete it, on the reconcile screen.${
           suggestedSolids.length === 0
             ? ''
-            : ` ${suggestedSolids.length === 1 ? 'A solid with no ID' : 'Solids with no ID'}, ${joinList(suggestedSolids)}, ${
+            : ` ${suggestedSolids.length === 1 ? 'A solid with no ID' : 'Solids with no ID'}, ${formatList(suggestedSolids)}, ${
                 suggestedSolids.length === 1 ? 'has' : 'have'
               } the same shape.`
         }`}
@@ -271,6 +275,7 @@ export function IdenticalSection({
 
   if (group.role === 'leader' || group.role === 'follower') {
     const members = group.memberCodes;
+    const groupRowName = part.cutListRow?.name ?? part.notOnCutList?.name ?? null;
     return (
       <PanelGroup title="Identical parts">
         <div className="cr-val-row">
@@ -279,6 +284,11 @@ export function IdenticalSection({
         <Text style="body" as="p">
           {`${members.length} parts, counted as one row with quantity ${members.length} in the cut list.`}
         </Text>
+        {groupRowName === null ? null : (
+          <Text style="caption" muted as="p">
+            {`Named “${groupRowName}” on the cut list, on screen and on paper.`}
+          </Text>
+        )}
         <Table compact fixed>
           <TableHead>
             <tr>
@@ -352,7 +362,7 @@ export function IdenticalSection({
         </div>
         <Text style="body" as="p">
           {proposal.joinsLeaderCode === null
-            ? `${joinList(others)} ${others.length === 1 ? 'has' : 'have'} the same shape. Confirmed, the cut list counts ${proposal.codes.length} and one record is used for all of them.`
+            ? `${formatList(others)} ${others.length === 1 ? 'has' : 'have'} the same shape. Confirmed, the cut list counts ${proposal.codes.length} and one record is used for all of them.`
             : `It has the same shape as the group ${proposal.joinsLeaderCode} leads. Confirmed, it joins that group and uses its record.`}
         </Text>
         <div className="app-inline-actions">
@@ -585,7 +595,7 @@ export function CutListSection({ part, onFix, onShowCutList }: CutListSectionPro
       {items.length === 0 ? null : <PropertyList items={items} />}
       {row !== null && row.sameSizeOtherShapeAs.length > 0 ? (
         <Text style="caption" muted as="p">
-          {`Same size as ${joinList(row.sameSizeOtherShapeAs.map((other) => formatCodesLabel(other.codesLabel)))}, other shape.`}
+          {`Same size as ${formatList(row.sameSizeOtherShapeAs.map((other) => formatCodesLabel(other.codesLabel)))}, other shape.`}
         </Text>
       ) : null}
       {missing.length === 0 ? null : (

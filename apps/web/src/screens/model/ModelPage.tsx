@@ -18,7 +18,6 @@ import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { useAttachModel, useReconciliation } from '../../api/designs.ts';
 import { useDesignParts, usePartsGlb } from '../../api/parts.ts';
 import type { DesignView } from '../../app/DesignShell.tsx';
-import { count, modelFilePath } from '../../app/format.ts';
 import { navigate } from '../../app/navigation.ts';
 import { useSelectionInAddress } from '../../app/selection-address.ts';
 import { ReadFailure } from '../../app/notices.tsx';
@@ -35,6 +34,7 @@ import { groupByLayer, type ListedPart } from './part-list.ts';
 import { PartList } from './PartList.tsx';
 import { PartPanel } from './PartPanel.tsx';
 import { hiddenSentence } from './visibility-wording.ts';
+import { count, modelFilePath } from '../../app/format.ts';
 
 /** The gestures of the orbit controls, every one named (roadmap V1.8). */
 export const viewerHint =

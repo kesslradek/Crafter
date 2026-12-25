@@ -17,7 +17,8 @@ import {
 } from '@crafter/ui';
 import { useState } from 'react';
 import { layerOf } from '../../app/labels.ts';
-import { count, formatCodes, formatFinishedSize, formatTime } from './format.ts';
+import { count, formatCodes, formatTime } from '../../app/format.ts';
+import { formatFinishedSize } from './format.ts';
 
 const fileName = 'model.FCStd';
 

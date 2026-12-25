@@ -38,11 +38,9 @@ import { navigate } from '../../app/navigation.ts';
 import { useSelectionInAddress } from '../../app/selection-address.ts';
 import { cutListPrintPath, designPath, modelPartPath, reconcilePath } from '../../pages.ts';
 import { useSelection } from '../../state/selection.ts';
-import { FeedbackNotice, type NoticeActions } from '../reconcile/FeedbackNotice.tsx';
-import { count, formatDateTime, formatMm } from '../reconcile/format.ts';
+import { FeedbackNotice, type NoticeActions } from '../../app/FeedbackNotice.tsx';
 import { commandFailureNotice, readFailureNotice } from '../reconcile/wording.ts';
 import {
-  codesText,
   dimensionsView,
   fixLabels,
   grainView,
@@ -56,6 +54,7 @@ import {
 } from './rows.ts';
 import '../reconcile/reconcile.css';
 import './cut-list.css';
+import { count, formatCodesLabel, formatDateTime, formatMm } from '../../app/format.ts';
 
 const fileName = 'model.FCStd';
 
@@ -470,7 +469,7 @@ function Row({
       <Cell numeric>
         <Text style="dimension">{row.quantity}</Text>
       </Cell>
-      <Cell kind="code">{codesText(row.codesLabel)}</Cell>
+      <Cell kind="code">{formatCodesLabel(row.codesLabel)}</Cell>
       <Cell header="row">
         <CellStack>
           <RowButton
@@ -617,7 +616,7 @@ function NotOnList({ designCode, list }: { designCode: string; list: CutList }) 
                       <Cell numeric>
                         <Text style="dimension">{part.quantity}</Text>
                       </Cell>
-                      <Cell kind="code">{codesText(part.codesLabel)}</Cell>
+                      <Cell kind="code">{formatCodesLabel(part.codesLabel)}</Cell>
                       <Cell header="row">{part.name}</Cell>
                       <Cell>{part.kind === 'bought' ? 'Bought' : 'Natural'}</Cell>
                       <Cell kind="dimension">

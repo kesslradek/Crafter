@@ -23,7 +23,12 @@ import {
   type CrafterWriter,
   type Library,
 } from '@crafter/schema';
-import { parameterValueOf } from './parameter-values.ts';
+import {
+  parameterValueOf,
+  previousParametersFileName,
+  readPreviousParameters,
+  type PreviousParameters,
+} from './parameter-values.ts';
 import type {
   ApiFailure,
   AttachModelResponse,
@@ -391,9 +396,33 @@ export function attachModel(
       if (previousSha256 === modelSha256 && draft.revision.modelSha256 === modelSha256) {
         return { ...answer, replacedModelPath: null };
       }
+      // The parameters of the last import, so the new file's first import can say what changed:
+      // the rows, or, when the replaced file was never imported, what the attach before it kept.
+      const rows = tx
+        .select({
+          name: parameter.name,
+          valueMm: parameter.valueMm,
+          valueDeg: parameter.valueDeg,
+          valueNumber: parameter.valueNumber,
+          comment: parameter.comment,
+        })
+        .from(parameter)
+        .where(eq(parameter.revisionId, draft.revision.id))
+        .all();
+      const earlier = rows.length === 0 ? readPreviousParameters(paths.derived) : null;
+      const keptParameters: PreviousParameters | null =
+        rows.length > 0 && draft.revision.modelSha256 !== null
+          ? { importedSha256: draft.revision.modelSha256, attachedSha256: modelSha256, parameters: rows }
+          : earlier === null
+            ? null
+            : { ...earlier, attachedSha256: modelSha256 };
       recordAttachedModel(tx, draft.revision.id, modelSha256);
       kept.backup = previousSha256 === null ? null : keepModelBackup(paths, now);
       rmSync(paths.derived, { recursive: true, force: true });
+      if (keptParameters !== null) {
+        mkdirSync(paths.derived, { recursive: true });
+        writeFileSync(path.join(paths.derived, previousParametersFileName), JSON.stringify(keptParameters));
+      }
       renameSync(upload, paths.model);
       return { ...answer, replacedModelPath: kept.backup === null ? null : relative(kept.backup) };
     });

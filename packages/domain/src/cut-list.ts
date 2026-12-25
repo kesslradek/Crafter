@@ -6,7 +6,8 @@
  * - **D13.** Every part of kind "made" is on the list, whatever the stock. Bought and natural parts
  *   are listed once, as not on the list, so that the rows' quantities plus those parts equal the
  *   parts of the design.
- * - **One row per identical group**, with the group's quantity, using the leader's record. The codes
+ * - **One row per identical group**, with the group's quantity, using the leader's record, named
+ *   with what the members' names share (`groupName`). The codes
  *   are a range when there are three or more, all consecutive and all in the row; otherwise listed.
  * - **Sizes** come from the model and the record (`resolvePart`): T × W × L with the length along
  *   the grain; a rough size, or "not entered", which is not incomplete.
@@ -30,6 +31,7 @@ import type {
   NotOnCutList,
   PartCompletenessReason,
 } from '@crafter/schema/api';
+import { groupName } from './group-name.ts';
 import { followersByLeader } from './identical-groups.ts';
 import {
   orderedReasons,
@@ -189,13 +191,18 @@ export function buildCutList(input: CutListInput): CutList {
     const record = leader.sameAsCode === null ? (leader.record ?? noRecord) : noRecord;
     const members = [leader.code, ...(followers.get(leader.code) ?? [])].sort(compareCodes);
     const codesLabel = codesLabelOf(members);
+    // A name true of every member, not the leader's own (`groupName`).
+    const name = groupName(
+      leader.name,
+      members.filter((code) => code !== leader.code).map((code) => byCode.get(code)?.name ?? code),
+    );
     if (record.kind === 'bought' || record.kind === 'natural') {
       notOnList.push({
         leaderCode: leader.code,
         codes: members,
         codesLabel,
         quantity: members.length,
-        name: leader.name,
+        name,
         kind: record.kind,
         sizesMm: leader.model?.finishedSize?.sizesMm ?? null,
       });
@@ -218,7 +225,7 @@ export function buildCutList(input: CutListInput): CutList {
         codes: members,
         codesLabel,
         quantity: members.length,
-        name: leader.name,
+        name,
         material: record.material,
         dimensions: resolved.dimensions,
         roughSize: resolved.roughSize,

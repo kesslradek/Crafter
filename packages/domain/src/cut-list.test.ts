@@ -99,6 +99,14 @@ describe('the hex pendant, partly recorded', () => {
     ]);
   });
 
+  test('a row of a group is named by what its members’ names share, not by its leader’s (FR-05)', () => {
+    expect(row('P-002')?.name).toBe('Ring segment');
+    expect(row('P-008')?.name).toBe('LED profile');
+    expect(row('P-001')?.name).toBe('Ring segment 1');
+    expect(row('P-007')?.name).toBe('Canopy');
+    expect(list.notOnList.map((n) => n.name)).toEqual(['Driver (placeholder)', 'Cable gripper']);
+  });
+
   test('five identical segments are one row of 5; the sixth stands apart as same size, other shape', () => {
     expect(row('P-002')).toMatchObject({
       quantity: 5,

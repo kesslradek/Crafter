@@ -36,22 +36,13 @@ import {
   WasValue,
 } from '@crafter/ui';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
-import {
-  count,
-  formatCodes,
-  formatDateTime,
-  formatFinishedSize,
-  formatList,
-  formatParameterChange,
-  formatShift,
-  shiftParts,
-  formatVolumeMm3,
-} from './format.ts';
 import { defaultLayerCode, layerChoices, layerOf } from '../../app/labels.ts';
 import { planPartCount, settleSummary } from '../../app/settle.ts';
 import { modelPartPath } from '../../pages.ts';
 import { codesInOrder, keptOrder, moved } from './order.ts';
 import { findingSentence, findingSubject, problemWords, unsupportedSentence } from './wording.ts';
+import { count, formatCodes, formatDateTime, formatList, formatVolumeMm3 } from '../../app/format.ts';
+import { formatFinishedSize, formatParameterChange, formatShift, shiftParts } from './format.ts';
 
 type Reconciled = Extract<ReconciliationResponse['reconciliation'], { status: 'reconciled' }>;
 
@@ -473,7 +464,7 @@ export function UnlinkedSection({
   const byName = new Map(unlinked.map((solid) => [solid.objectName, solid]));
 
   // After a move, focus stays on the moved row: on the same button, or on the other one when the
-  // row reached the end and the button it was on is now switched off.
+  // row reached the end and the button it was on is gone.
   useEffect(() => {
     if (lastMove === null) return;
     const row = body.current?.querySelector(`[data-rc-row="${CSS.escape(lastMove.name)}"]`);
@@ -482,7 +473,7 @@ export function UnlinkedSection({
     const down = buttons.find((button) => button.textContent === 'Move down');
     const wanted = lastMove.by === -1 ? up : down;
     const other = lastMove.by === -1 ? down : up;
-    (wanted !== undefined && !wanted.disabled ? wanted : other)?.focus();
+    (wanted ?? other)?.focus();
   }, [lastMove]);
 
   const move = (name: string, by: -1 | 1) => {
@@ -525,7 +516,7 @@ export function UnlinkedSection({
                     }}
                   />
                 </Cell>
-                <Cell header="col" widthPercent={20}>
+                <Cell header="col" widthPercent={19}>
                   Object
                 </Cell>
                 <Cell header="col" widthPercent={14}>
@@ -537,10 +528,10 @@ export function UnlinkedSection({
                 <Cell header="col" widthPercent={8}>
                   Will get
                 </Cell>
-                <Cell header="col" widthPercent={16}>
+                <Cell header="col" widthPercent={21}>
                   Layer
                 </Cell>
-                <Cell header="col" widthPercent={18}>
+                <Cell header="col" widthPercent={14}>
                   Order
                 </Cell>
               </TableRow>
@@ -600,23 +591,39 @@ export function UnlinkedSection({
                       />
                     </Cell>
                     <Cell>
+                      {/* A control that can never act on this row is not drawn: in its place the
+                          row's position, in words. A disabled button would be the design system's
+                          sunken ground, heavy in a column of them, for something that is never
+                          possible here rather than not possible yet. */}
                       <span className="rc-order">
-                        <Button
-                          variant="quiet"
-                          label="Move up"
-                          disabled={i === 0}
-                          onClick={() => {
-                            move(name, -1);
-                          }}
-                        />
-                        <Button
-                          variant="quiet"
-                          label="Move down"
-                          disabled={i === shown.length - 1}
-                          onClick={() => {
-                            move(name, 1);
-                          }}
-                        />
+                        {i === 0 ? (
+                          <Text style="caption" muted>
+                            {shown.length === 1 ? 'The only one' : `First of ${shown.length}`}
+                          </Text>
+                        ) : (
+                          <Button
+                            variant="quiet"
+                            label="Move up"
+                            onClick={() => {
+                              move(name, -1);
+                            }}
+                          />
+                        )}
+                        {i === shown.length - 1 ? (
+                          shown.length === 1 ? null : (
+                            <Text style="caption" muted>
+                              {`Last of ${shown.length}`}
+                            </Text>
+                          )
+                        ) : (
+                          <Button
+                            variant="quiet"
+                            label="Move down"
+                            onClick={() => {
+                              move(name, 1);
+                            }}
+                          />
+                        )}
                       </span>
                     </Cell>
                   </tr>

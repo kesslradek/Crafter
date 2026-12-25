@@ -191,6 +191,14 @@
 .app-model-list tr.cr-muted .cr-rowbtn {
   color: var(--ink-muted);
 }
+/* A row's show or hide button is the design system's icon button at its one desk size,
+   `control-md`, taller than a line of the row's text. It reaches into the cell's padding above and
+   below instead of adding to it, so the row is no taller than the button, and its centre is level
+   with the part's name, as the head's button is with the layer's name. The button keeps its size
+   and its hit area; only the room around it is shared. */
+.app-model-list .cr-table td .cr-iconbtn {
+  margin-block: calc(var(--space-2) * -1);
+}
 /* A part's code never breaks at its hyphen, now that the row has a third column for its control. */
 .app-model-list .cr-table td.cr-t-code {
   white-space: nowrap;

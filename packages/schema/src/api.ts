@@ -1038,7 +1038,7 @@ export const cutListRowSchema = z.object({
   codes: z.array(z.string()),
   codesLabel: codesLabelSchema,
   quantity: z.number().int().min(1),
-  /** The leader's name in the model (its label now, or when last seen). */
+  /** The group's name: what its members' names in the model share, else the leader's with a count (`groupName` in `@crafter/domain`). */
   name: z.string(),
   material: materialRefSchema.nullable(),
   dimensions: finishedDimensionsSchema,

@@ -30,9 +30,7 @@ import {
   type Property,
 } from '@crafter/ui';
 import { useState } from 'react';
-import { formatLengthMm, formatTwlMm } from '../../app/format.ts';
 import { kindDescription, kindName, layerChoices, layerOf } from '../../app/labels.ts';
-import { formatSizeMm } from '../../viewer/format.ts';
 import {
   dimensionsText,
   grainChoices,
@@ -42,6 +40,7 @@ import {
   woodOption,
   type PartRecord,
 } from './record.ts';
+import { formatLengthMm, formatSizesMm, formatTwlMm } from '../../app/format.ts';
 
 /** A command the server refused, kept to show beside the field it was about. */
 export interface Refusal {
@@ -651,7 +650,7 @@ export function RecordSection(props: RecordSectionProps) {
         ) : null}
         {box == null ? null : (
           <Text style="caption" muted as="p">
-            {`Measured box: ${formatSizeMm(box.sizesMm)}. Sizes come from the model and cannot be typed here.`}
+            {`Measured box: ${formatSizesMm(box.sizesMm)}. Sizes come from the model and cannot be typed here.`}
           </Text>
         )}
         <div className="cr-panel-foot">

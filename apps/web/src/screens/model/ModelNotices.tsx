@@ -1,9 +1,9 @@
 // The notices above the model view (artboards C, H3, H4): what the last import left to settle,
 // with its counts and the way to the reconcile screen; and that the drawing is older than the file.
 import { Badge, Notice, Text } from '@crafter/ui';
-import { count, formatImportTime, joinList, theImportOf } from '../../app/format.ts';
 import { notLinkedBadge, partStateBadge, toAdoptBadge } from '../../app/labels.ts';
 import type { SettleSummary } from '../../app/settle.ts';
+import { count, formatImportTime, formatList, theImportOf } from '../../app/format.ts';
 
 export interface SettleNoticeProps {
   readonly summary: SettleSummary;
@@ -23,7 +23,7 @@ function sentence({ summary, missingNames }: Pick<SettleNoticeProps, 'summary' |
   if (summary.missing > 0)
     parts.push(
       missingNames.length > 0 && missingNames.length <= 3
-        ? `${joinList(missingNames)} ${missingNames.length === 1 ? 'is' : 'are'} no longer in the model, so not drawn here.`
+        ? `${formatList(missingNames)} ${missingNames.length === 1 ? 'is' : 'are'} no longer in the model, so not drawn here.`
         : `${count(summary.missing, 'part is', 'parts are')} no longer in the model, so not drawn here.`,
     );
   if (summary.unlinked > 0)

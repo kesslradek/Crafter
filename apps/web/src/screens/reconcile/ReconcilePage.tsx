@@ -25,8 +25,7 @@ import { navigate } from '../../app/navigation.ts';
 import { planPartCount } from '../../app/settle.ts';
 import { designPath } from '../../pages.ts';
 import { ConfirmSolidsDialog, DeleteDialog, ReassignDialog, ResolveDialog } from './dialogs.tsx';
-import { FeedbackNotice, FocusedRegion, type NoticeActions } from './FeedbackNotice.tsx';
-import { count, formatCodes, formatList, formatTime } from './format.ts';
+import { FeedbackNotice, FocusedRegion, type NoticeActions } from '../../app/FeedbackNotice.tsx';
 import {
   ChangedSection,
   ImportHead,
@@ -45,6 +44,7 @@ import {
   type NoticeContent,
 } from './wording.ts';
 import './reconcile.css';
+import { count, formatCodes, formatList, formatTime } from '../../app/format.ts';
 
 const fileName = 'model.FCStd';
 

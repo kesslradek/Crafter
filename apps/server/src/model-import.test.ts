@@ -180,6 +180,67 @@ describe('importModel', () => {
     expect(newRowIds.some((row) => oldRowIds.some((old) => old.id === row.id))).toBe(false);
   });
 
+  test('a new file attached: its first import says which parameters changed since the last import of the file it replaced', async () => {
+    let parameters = [cell('ring_af', 700, 'mm'), cell('drop', 600, 'mm'), cell('old', 1, null)];
+    const bridge = standIn(() => parameters);
+    const { app, designFolder } = await designWithModel({ importModel: bridge.importModel });
+    await importRequest(app);
+    const fileOf = (text: string) => zipOf([{ name: 'Document.xml', text }]);
+
+    // Attaching deletes the parameter rows and derived/, and keeps only what the next import needs.
+    expect((await attachRequest(app, 'HX-001', fileOf('<Document second="1"/>'))).status).toBe(200);
+    expect(readdirSync(path.join(designFolder, 'derived'))).toEqual(['parameters-before-attach.json']);
+    parameters = [cell('ring_af', 800, 'mm'), cell('drop', 600, 'mm'), cell('new', 2, 'deg')];
+    const body = importModelResponseSchema.parse(await (await importRequest(app)).json());
+    expect(body.parameterChanges).toEqual([
+      { name: 'ring_af', before: { value: 700, unit: 'mm' }, after: { value: 800, unit: 'mm' } },
+      { name: 'new', before: null, after: { value: 2, unit: 'deg' } },
+      { name: 'old', before: { value: 1, unit: null }, after: null },
+    ]);
+    // Recorded: the kept parameters are gone; derived/ is the import's alone again.
+    expect(readdirSync(path.join(designFolder, 'derived')).sort()).toEqual(['geometry.json', 'parts.glb']);
+
+    // Two files attached in a row before an import: the third's import compares with the second's.
+    expect((await attachRequest(app, 'HX-001', fileOf('<Document third="1"/>'))).status).toBe(200);
+    expect((await attachRequest(app, 'HX-001', fileOf('<Document fourth="1"/>'))).status).toBe(200);
+    parameters = [cell('ring_af', 900, 'mm'), cell('drop', 600, 'mm'), cell('new', 2, 'deg')];
+    const later = importModelResponseSchema.parse(await (await importRequest(app)).json());
+    expect(later.parameterChanges).toEqual([
+      { name: 'ring_af', before: { value: 800, unit: 'mm' }, after: { value: 900, unit: 'mm' } },
+    ]);
+  });
+
+  test('the attached file saved again before its first import still compares with the file it replaced', async () => {
+    let parameters = [cell('ring_af', 700, 'mm')];
+    const bridge = standIn(() => parameters);
+    const { app, designFolder, modelPath } = await designWithModel({ importModel: bridge.importModel });
+    await importRequest(app);
+    expect(
+      (await attachRequest(app, 'HX-001', zipOf([{ name: 'Document.xml', text: '<Document b="1"/>' }])))
+        .status,
+    ).toBe(200);
+    // The attached file is saved again in FreeCAD before its first import: other bytes.
+    writeFileSync(modelPath, zipOf([{ name: 'Document.xml', text: '<Document b="2"/>' }]));
+    parameters = [cell('ring_af', 750, 'mm')];
+    const body = importModelResponseSchema.parse(await (await importRequest(app)).json());
+    expect(body.parameterChanges).toEqual([
+      { name: 'ring_af', before: { value: 700, unit: 'mm' }, after: { value: 750, unit: 'mm' } },
+    ]);
+    // A kept file left by an attach that did not go through is never read: the revision holds
+    // another file, and its parameter rows are there.
+    writeFileSync(
+      path.join(designFolder, 'derived', 'parameters-before-attach.json'),
+      JSON.stringify({ importedSha256: 'a', attachedSha256: 'not-this-file', parameters: [] }),
+    );
+    writeFileSync(modelPath, zipOf([{ name: 'Document.xml', text: '<Document b="3"/>' }]));
+    parameters = [cell('ring_af', 760, 'mm')];
+    const next = importModelResponseSchema.parse(await (await importRequest(app)).json());
+    expect(next.parameterChanges).toEqual([
+      { name: 'ring_af', before: { value: 750, unit: 'mm' }, after: { value: 760, unit: 'mm' } },
+    ]);
+    expect(readdirSync(path.join(designFolder, 'derived')).sort()).toEqual(['geometry.json', 'parts.glb']);
+  });
+
   test('the same model again changes nothing in the database', async () => {
     const bridge = standIn(() => [cell('ring_af', 700, 'mm')]);
     const { app, library } = await designWithModel({ importModel: bridge.importModel });

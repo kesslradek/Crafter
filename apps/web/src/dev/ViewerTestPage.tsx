@@ -9,8 +9,8 @@ import { useState } from 'react';
 import { useDevModel, useDevPartList } from '../api/dev-fixtures.ts';
 import { useSelection } from '../state/selection.ts';
 import { readPageViewerColours } from '../viewer/colours.ts';
-import { formatSizeMm } from '../viewer/format.ts';
 import { PartViewer } from '../viewer/PartViewer.tsx';
+import { formatSizesMm } from '../app/format.ts';
 
 const fixture = 'hex-pendant';
 
@@ -57,7 +57,7 @@ export function SelectionReadout({
         <div>
           <dt className="cr-t-overline">Finished size</dt>
           <dd className="cr-t-dimension" data-testid="selected-size">
-            {part?.finishedSizeMm == null ? 'No solid, so no size' : formatSizeMm(part.finishedSizeMm)}
+            {part?.finishedSizeMm == null ? 'No solid, so no size' : formatSizesMm(part.finishedSizeMm)}
           </dd>
         </div>
       </dl>

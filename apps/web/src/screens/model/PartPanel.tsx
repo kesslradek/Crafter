@@ -24,7 +24,6 @@ import {
   type PartCommand,
 } from '../../api/parts.ts';
 import type { CommandFailure } from '../../api/command.ts';
-import { theImportOf } from '../../app/format.ts';
 import { partStateBadge } from '../../app/labels.ts';
 import { navigate } from '../../app/navigation.ts';
 import { ReadFailure } from '../../app/notices.tsx';
@@ -42,6 +41,7 @@ import {
 } from './PanelSections.tsx';
 import { recordSummary, type PartRecord } from './record.ts';
 import { fieldIds, RecordSection, type Refusal } from './RecordSection.tsx';
+import { theImportOf } from '../../app/format.ts';
 
 export interface PartPanelProps {
   readonly designCode: string;

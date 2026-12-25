@@ -48,4 +48,5 @@ export {
   type LayerChangePlan,
   type SplitPlan,
 } from './identical-groups.ts';
+export { groupName } from './group-name.ts';
 export { buildCutList, codesLabelOf, type CutListInput, type CutListPart } from './cut-list.ts';
