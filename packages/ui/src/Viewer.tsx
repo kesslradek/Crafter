@@ -150,7 +150,8 @@ export function readViewerColours(read: (property: string) => string): ViewerCol
   };
   const pixels = (token: string): number => {
     const value = colour(token);
-    const match = /^(\d+(?:\.\d+)?)px$/.exec(value);
+    // A production build drops the leading zero of a fraction (the seam width).
+    const match = /^(\d*\.?\d+)px$/.exec(value);
     if (match?.[1] === undefined) throw new Error(`The token --${token} is not a size in pixels: ${value}`);
     return Number(match[1]);
   };

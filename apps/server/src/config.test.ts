@@ -4,11 +4,17 @@ import { defaultServerPort, readConfig } from './config.ts';
 test('loopback only, the default port, development routes off unless CRAFTER_DEV_ROUTES=1', () => {
   expect(readConfig({})).toEqual({
     ok: true,
-    config: { hostname: '127.0.0.1', port: defaultServerPort, devRoutes: false, demoDesigns: false },
+    config: {
+      hostname: '127.0.0.1',
+      port: defaultServerPort,
+      devRoutes: false,
+      demoDesigns: false,
+      webAppFolder: null,
+    },
   });
   expect(readConfig({ CRAFTER_SERVER_PORT: '47310', CRAFTER_DEV_ROUTES: '1' })).toEqual({
     ok: true,
-    config: { hostname: '127.0.0.1', port: 47310, devRoutes: true, demoDesigns: false },
+    config: { hostname: '127.0.0.1', port: 47310, devRoutes: true, demoDesigns: false, webAppFolder: null },
   });
   expect(readConfig({ CRAFTER_DEV_ROUTES: 'true' })).toMatchObject({
     ok: true,

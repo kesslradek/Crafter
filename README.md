@@ -33,10 +33,19 @@ The first version, V0, is the foundation: the workspace, the database schema, th
 
 ## Getting started
 
+**To use Crafter:**
+
 1. `pnpm install`, on Node 26.
-2. `pnpm lint`, `pnpm typecheck` and `pnpm test` must all pass. The tests start FreeCAD.
-3. Open the folder in VS Code and start Claude Code. It reads `CLAUDE.md` first.
-4. Work from `roadmap/V1.md`: section 3 lists the decisions, section 4 the tasks and their status.
+2. Name your library folder once, outside this repository and inside something that is backed up: write `{ "libraryFolder": "/absolute/path/to/your/library" }` into `crafter.local.json` at the repository root (git ignores that file), or set `CRAFTER_LIBRARY` to the same path. A missing or empty folder becomes a new library.
+3. `pnpm start`. It builds the web app (about a second), starts the server on `127.0.0.1:4310` and prints the one address to open: `http://127.0.0.1:4310/`. Ctrl-C stops it. Without a library set it refuses and says what to set; `CRAFTER_TEMP_LIBRARY=1 pnpm start` gives a throwaway library instead, deleted at the stop, and is the only kind in which Crafter writes IDs into model files for now (`apps/server/README.md`). `CRAFTER_SERVER_PORT` chooses another port.
+
+**To work on Crafter:**
+
+1. `pnpm install`, on Node 26.
+2. `pnpm lint`, `pnpm typecheck` and `pnpm test` must all pass. The tests start FreeCAD and Google Chrome.
+3. In development the server and Vite run as two processes, with Vite reloading the client as it changes (`apps/web/README.md`, "Running it").
+4. Open the folder in VS Code and start Claude Code. It reads `CLAUDE.md` first.
+5. Work from `roadmap/V1.md`: section 3 lists the decisions, section 4 the tasks and their status.
 
 ## Requirements on the machine
 

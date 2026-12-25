@@ -2,6 +2,7 @@
  * The server's settings from the environment, parsed once at start. Documented in README.md.
  */
 import { z } from 'zod';
+import { entryFileName, isWebAppBuild } from './web-app.ts';
 
 /** Port when `CRAFTER_SERVER_PORT` is not set. Vite's development server proxies `/api` here. */
 export const defaultServerPort = 4310;
@@ -13,6 +14,8 @@ const envSchema = z.object({
   /** `1` adds the reference fixtures as designs at start (`demo-designs.ts`). Only with a temporary library. */
   CRAFTER_DEMO_DESIGNS: z.string().optional(),
   CRAFTER_TEMP_LIBRARY: z.string().optional(),
+  /** The built web app to serve beside the API (`web-app.ts`); `pnpm start` sets it. */
+  CRAFTER_WEB_APP_FOLDER: z.string().optional(),
 });
 
 export interface ServerConfig {
@@ -22,6 +25,8 @@ export interface ServerConfig {
   readonly devRoutes: boolean;
   /** Add the reference fixtures as designs at start. Never true without a temporary library. */
   readonly demoDesigns: boolean;
+  /** The built web app's folder, absolute, holding `index.html`; null: the API only. */
+  readonly webAppFolder: string | null;
 }
 
 export type ConfigResult = { ok: true; config: ServerConfig } | { ok: false; message: string };
@@ -43,6 +48,13 @@ export function readConfig(env: Readonly<Record<string, string | undefined>>): C
         'Set CRAFTER_TEMP_LIBRARY=1 as well, or leave CRAFTER_DEMO_DESIGNS unset to open your own library.',
     };
   }
+  const webAppFolder = parsed.data.CRAFTER_WEB_APP_FOLDER;
+  if (webAppFolder !== undefined && webAppFolder !== '' && !isWebAppBuild(webAppFolder)) {
+    return {
+      ok: false,
+      message: `CRAFTER_WEB_APP_FOLDER must be the absolute path of a build of the web app, a folder holding ${entryFileName}; "${webAppFolder}" is not. Build it with \`pnpm --filter @crafter/web build\`, or start with \`pnpm start\`, which builds it.`,
+    };
+  }
   return {
     ok: true,
     config: {
@@ -50,6 +62,7 @@ export function readConfig(env: Readonly<Record<string, string | undefined>>): C
       port: parsed.data.CRAFTER_SERVER_PORT,
       devRoutes: parsed.data.CRAFTER_DEV_ROUTES === '1',
       demoDesigns,
+      webAppFolder: webAppFolder === undefined || webAppFolder === '' ? null : webAppFolder,
     },
   };
 }

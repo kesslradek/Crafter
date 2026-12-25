@@ -20,7 +20,7 @@ import {
   type SplitFromIdenticalGroupResponse,
 } from '@crafter/schema/api';
 import { useMutation, useQuery, useQueryClient, type QueryClient } from '@tanstack/react-query';
-import { parsePartsGlb, type ViewerModel } from '../viewer/model.ts';
+import type { ViewerModel } from '../viewer/model.ts';
 import { getBytes, getJson, type ApiResult } from './client.ts';
 import { postCommand, type CommandResult } from './command.ts';
 import { designKeys, designUrl, invalidateDesign, isStaleAfterCommand } from './designs.ts';
@@ -51,6 +51,8 @@ export function usePartsGlb(code: string, importedSha256: string | undefined) {
     queryFn: async () => {
       const bytes = await getBytes(`${designUrl(code)}/parts.glb`, glbMediaType);
       if (!bytes.ok) return bytes;
+      // three.js is loaded with the model view, not with every page (the build's own chunk).
+      const { parsePartsGlb } = await import('../viewer/model.ts');
       const parsed = await parsePartsGlb(bytes.value);
       if (!parsed.ok) return { ok: false, reason: 'unexpected-response', message: parsed.message };
       return { ok: true, value: parsed.model };

@@ -102,6 +102,7 @@ const app = createApp({
   devFixtures,
   modelImports,
   stampModel,
+  webAppFolder: config.webAppFolder,
 });
 
 /** The demo designs being added, if any; the stop waits for it. Never rejects. */
@@ -109,8 +110,9 @@ let addingDemoDesigns: Promise<void> = Promise.resolve();
 
 const server = serve({ fetch: app.fetch, hostname: config.hostname, port: config.port }, (info) => {
   console.log(
-    `Crafter server on http://${info.address}:${info.port}; ${libraryNote}; development routes ${config.devRoutes ? 'on' : 'off'}`,
+    `Crafter server on http://${info.address}:${info.port}; ${libraryNote}; development routes ${config.devRoutes ? 'on' : 'off'}; ${config.webAppFolder === null ? 'API only (the web app is served by Vite in development)' : `serving the built web app from ${config.webAppFolder}`}`,
   );
+  if (config.webAppFolder !== null) console.log(`Open http://${info.address}:${info.port}/ in your browser.`);
   // The reference fixtures as designs, through the product's own commands. `readConfig` allows
   // this only with CRAFTER_TEMP_LIBRARY=1; the second check keeps it out of a real library
   // whatever the configuration says.
