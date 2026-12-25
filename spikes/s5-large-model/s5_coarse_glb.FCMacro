@@ -1,0 +1,78 @@
+"""Spike S5: write parts.glb for a model as the bridge does, but with an angular deflection set.
+
+Run headless:  S5_MODEL=<model.FCStd> S5_GLB=<out.glb> S5_ANGULAR_RAD=0.5 freecadcmd s5_coarse_glb.FCMacro
+Writes the GLB and <out.glb>.json (triangle and byte counts, seconds). The bridge's own writer
+(packages/bridge/freecad/crafter_glb.py) is imported and used unchanged except for one thing: before
+each part's faces are read, MeshPart.meshFromShape triangulates the working copy with the linear
+deflection the bridge uses (0.1 mm) AND the given angular deflection, and that triangulation is
+the one face.tessellate then returns (checked: same counts as MeshPart reports). Parts are the
+objects that carry their own CrafterId, in CrafterId order, as in the import. Nothing is saved.
+"""
+import json
+import math
+import os
+import sys
+import time
+
+sys.dont_write_bytecode = True
+HERE = os.path.dirname(os.path.abspath(__file__)) if "__file__" in globals() else os.getcwd()
+BRIDGE = os.environ.get("S5_BRIDGE_DIR", os.path.join(HERE, "..", "..", "packages", "bridge", "freecad"))
+sys.path.insert(0, BRIDGE)
+
+import FreeCAD as App
+import MeshPart
+import crafter_glb
+
+LINEAR = 0.1
+ANGULAR = float(os.environ.get("S5_ANGULAR_RAD", "0.5"))
+out = os.environ["S5_GLB"]
+started = time.time()
+doc = App.openDocument(os.environ["S5_MODEL"])
+
+
+def code_key(code):
+    prefix, number = code.split("-")
+    return (prefix, int(number))
+
+
+parts = sorted(
+    [(o.CrafterId, o.Shape) for o in doc.Objects if "CrafterId" in o.PropertiesList and o.CrafterId],
+    key=lambda p: code_key(p[0]),
+)
+
+
+def part_mesh(shape, linear_deflection_mm):
+    work = shape.copy()
+    MeshPart.meshFromShape(Shape=work, LinearDeflection=linear_deflection_mm, AngularDeflection=ANGULAR,
+                           Relative=False)
+    positions, normals, indices = [], [], []
+    for face in work.Faces:
+        points, triangles = face.tessellate(linear_deflection_mm)
+        base = len(positions) // 3
+        sums = [[0.0, 0.0, 0.0] for _ in points]
+        for a, b, c in triangles:
+            pa, pb, pc = points[a], points[b], points[c]
+            n = (pb - pa).cross(pc - pa)
+            for k in (a, b, c):
+                sums[k][0] += n.x
+                sums[k][1] += n.y
+                sums[k][2] += n.z
+            indices.extend((base + a, base + b, base + c))
+        for p, (nx, ny, nz) in zip(points, sums):
+            positions.extend(crafter_glb.to_gltf(p.x, p.y, p.z, 0.001))
+            length = math.sqrt(nx * nx + ny * ny + nz * nz)
+            if length < 1e-30:
+                nx, ny, nz, length = 0.0, 0.0, 1.0, 1.0
+            normals.extend(crafter_glb.to_gltf(nx / length, ny / length, nz / length, 1.0))
+    return positions, normals, indices
+
+
+crafter_glb.part_mesh = part_mesh
+opened = time.time()
+summary = crafter_glb.write_glb(out, parts, LINEAR)
+summary.update(angularDeflectionRad=ANGULAR, linearDeflectionMm=LINEAR,
+               seconds={"open": round(opened - started, 2), "mesh": round(time.time() - opened, 2)})
+with open(out + ".json", "w", encoding="utf-8") as f:
+    json.dump(summary, f, indent=1)
+App.closeDocument(doc.Name)
+sys.exit(0)
