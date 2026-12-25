@@ -52,7 +52,11 @@ const fileName = 'model.FCStd';
 type Outcome = { readonly tone: 'good'; readonly title: string; readonly body: string } | NoticeContent;
 
 type OpenDialog =
-  | { readonly kind: 'confirm'; readonly objectNames: readonly string[] }
+  | {
+      readonly kind: 'confirm';
+      readonly objectNames: readonly string[];
+      readonly layerCodes: Readonly<Record<string, string>>;
+    }
   | { readonly kind: 'reassign'; readonly code: string }
   | { readonly kind: 'delete'; readonly code: string }
   | {
@@ -199,9 +203,9 @@ export function ReconcilePage({ designCode }: { designCode: string }) {
           onClose={() => {
             if (!busy) setDialog(null);
           }}
-          onConfirmSolids={(objectNames) => {
+          onConfirmSolids={(objectNames, layerCodes) => {
             void run(
-              () => confirm.mutateAsync({ designCode, objectNames }),
+              () => confirm.mutateAsync({ designCode, objectNames, layerCodes }),
               (value) => {
                 const codes = value.assigned.map((a) => a.code);
                 return {
@@ -417,8 +421,8 @@ function Reconciled({
           unlinked={reconciliation.unlinked}
           nextPartCodes={response.nextPartCodes}
           selectAllAtFirst={planIsEmpty && counts.toAdopt === 0}
-          onAdd={(objectNames) => {
-            onOpen({ kind: 'confirm', objectNames });
+          onAdd={(objectNames, layerCodes) => {
+            onOpen({ kind: 'confirm', objectNames, layerCodes });
           }}
           onReassignTo={(code) => {
             onOpen({ kind: 'reassign', code });
@@ -454,7 +458,7 @@ function DialogFor({
   response: ReconciliationResponse;
   busy: boolean;
   onClose: () => void;
-  onConfirmSolids: (objectNames: readonly string[]) => void;
+  onConfirmSolids: (objectNames: readonly string[], layerCodes: Readonly<Record<string, string>>) => void;
   onReassign: (code: string, objectName: string) => void;
   onDelete: (code: string) => void;
   onResolve: (crafterId: string, keepObjectName: string) => void;
@@ -482,7 +486,10 @@ function DialogFor({
       const rows = dialog.objectNames.flatMap((name, i) => {
         const solid = byName.get(name);
         const code = response.nextPartCodes[i];
-        return solid === undefined || code === undefined ? [] : [{ solid, code }];
+        const layerCode = dialog.layerCodes[name];
+        return solid === undefined || code === undefined || layerCode === undefined
+          ? []
+          : [{ solid, code, layerCode }];
       });
       return (
         <ConfirmSolidsDialog
@@ -490,7 +497,7 @@ function DialogFor({
           importedAt={importedAt}
           busy={busy}
           onConfirm={() => {
-            onConfirmSolids(dialog.objectNames);
+            onConfirmSolids(dialog.objectNames, dialog.layerCodes);
           }}
           onClose={onClose}
         />

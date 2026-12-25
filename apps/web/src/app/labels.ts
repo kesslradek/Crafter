@@ -2,6 +2,7 @@
 // is a badge with its icon and its word; colour only confirms it.
 import type { Layer, BadgeProps } from '@crafter/ui';
 import type { ModelState, PartCompletenessReason, PartModelState } from '@crafter/schema/api';
+import type { LayerCode } from '@crafter/schema';
 import type { PartKind, RevisionStatus } from '@crafter/schema/closed-sets';
 
 export function modelStateBadge(state: ModelState): BadgeProps {
@@ -72,19 +73,31 @@ export function kindDescription(kind: PartKind): string {
 }
 
 /**
- * The six fixed layers, by code, as the design system draws them. Their names are the seeded
- * layer names (`packages/schema/src/seed/layers.ts`); the parts read gives the code only.
+ * The six fixed layers, in their order (`sort_order`), as the design system draws them. Their codes
+ * and names are the seeded ones (`packages/schema/src/seed/layers.ts`; `labels.test.ts` fails if
+ * they differ); the reads give the code only. A part is on exactly one (FR-37).
  */
-const layers: Readonly<Record<string, { layer: Layer; name: string }>> = {
-  base: { layer: 'base', name: 'Shared base' },
-  wood: { layer: 'wood', name: 'Wood' },
-  electrical: { layer: 'electrical', name: 'Electrical' },
-  stone: { layer: 'stone', name: 'Stone and metal' },
-  finish: { layer: 'finish', name: 'Finish' },
-  safety: { layer: 'safety', name: 'Safety' },
-};
+export const layerChoices: readonly {
+  readonly code: LayerCode;
+  readonly layer: Layer;
+  readonly name: string;
+}[] = [
+  { code: 'base', layer: 'base', name: 'Shared base' },
+  { code: 'wood', layer: 'wood', name: 'Wood' },
+  { code: 'electrical', layer: 'electrical', name: 'Electrical' },
+  { code: 'stone', layer: 'stone', name: 'Stone and metal' },
+  { code: 'finish', layer: 'finish', name: 'Finish' },
+  { code: 'safety', layer: 'safety', name: 'Safety' },
+];
 
-export const layerOf = (code: string): { layer: Layer; name: string } | undefined => layers[code];
+/** Where a new part goes when nothing says otherwise: the wood layer (as the server places it). */
+export const defaultLayerCode: LayerCode = 'wood';
+
+const layers: ReadonlyMap<string, { layer: Layer; name: string }> = new Map(
+  layerChoices.map((choice) => [choice.code, { layer: choice.layer, name: choice.name }]),
+);
+
+export const layerOf = (code: string): { layer: Layer; name: string } | undefined => layers.get(code);
 
 /** What a part still needs before it can be cut: the word, and why. */
 export function missingReason(reason: PartCompletenessReason): { word: string; why: string } {

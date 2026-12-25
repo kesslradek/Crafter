@@ -57,6 +57,7 @@ export const statusOfReason: Readonly<Record<ApiFailureReason, ContentfulStatusC
   'already-grouped': 409,
   'not-grouped': 409,
   'settings-invalid': 422,
+  'layer-not-found': 404,
   internal: 500,
 };
 

@@ -64,6 +64,7 @@ import {
   highestPartCodeIn,
   hintTargets,
   insertFoundPart,
+  type LayerRow,
   loadReconcileInput,
   settledInput,
 } from './reconcile.ts';
@@ -278,6 +279,8 @@ const plural = (items: readonly string[]) => (items.length === 1 ? 'is' : 'are')
 export interface ConfirmUnlinkedSolidsInput {
   readonly designCode: string;
   readonly objectNames: readonly string[];
+  /** The layer of each new part by object name; a solid not named goes where its hint maps, else `wood`. */
+  readonly layerCodes?: Readonly<Record<string, string>> | undefined;
 }
 
 /**
@@ -302,6 +305,23 @@ export function confirmUnlinkedSolids(
         'not-unlinked',
         `${refused.join(', ')} ${plural(refused)} not among the unlinked solids of the last import of ${design.code}. Import the model again to see what it holds.`,
         { issues: refused },
+      );
+    }
+    // The layers chosen are checked before anything is written, like the names.
+    const layers = hintTargets(library.db).layers;
+    const chosenLayers = new Map<string, LayerRow>();
+    const unknownLayers: string[] = [];
+    for (const [objectName, layerCode] of Object.entries(input.layerCodes ?? {})) {
+      const row = layers.find((candidate) => candidate.code === layerCode);
+      if (row === undefined) unknownLayers.push(layerCode);
+      else chosenLayers.set(objectName, row);
+    }
+    if (unknownLayers.length > 0) {
+      const named = [...new Set(unknownLayers)];
+      return failure(
+        'layer-not-found',
+        `There is no layer ${named.join(', ')}. A part goes on one of the six layers: base, wood, electrical, stone, finish or safety. Nothing was written.`,
+        { issues: named },
       );
     }
     if (options.stampModel === null) return stampingDisabled(design.code);
@@ -348,7 +368,10 @@ export function confirmUnlinkedSolids(
           const found = byObject.get(objectName);
           if (found?.crafterId !== code)
             throw new Error(`${objectName} does not carry ${code} after the stamp`);
-          unmapped.push(...insertFoundPart(tx, revision.id, found, targets, now).unmapped);
+          unmapped.push(
+            ...insertFoundPart(tx, revision.id, found, targets, now, chosenLayers.get(objectName) ?? null)
+              .unmapped,
+          );
         }
         return {
           ok: true,

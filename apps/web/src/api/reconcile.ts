@@ -17,7 +17,12 @@ import { invalidateDesign } from './designs.ts';
 /** The body of each reconcile command, as `@crafter/schema/api` takes it. */
 export type CommandBodies = {
   adoptParts: { designCode: string; codes: readonly string[] };
-  confirmUnlinkedSolids: { designCode: string; objectNames: readonly string[] };
+  confirmUnlinkedSolids: {
+    designCode: string;
+    objectNames: readonly string[];
+    /** The layer of each new part, by object name (FR-31, FR-37). */
+    layerCodes?: Readonly<Record<string, string>>;
+  };
   reassignPart: { designCode: string; code: string; objectName: string };
   deletePart: { designCode: string; code: string };
   resolveDuplicateId: { designCode: string; crafterId: string; keepObjectName: string };

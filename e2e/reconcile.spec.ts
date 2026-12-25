@@ -31,7 +31,7 @@ async function saveWindow(page: Page, testInfo: TestInfo, name: string): Promise
 }
 
 const reconcile = (code: string) => `/designs/${code}/reconcile`;
-const willGet = (page: Page, objectName: string) => page.locator(`tr[data-rc-row="${objectName}"] td`).nth(4);
+const willGet = (page: Page, objectName: string) => page.locator(`tr[data-rc-row="${objectName}"] td`).nth(3);
 
 test('pinwheel: six unlinked solids become six parts through the screen, in the order the owner chose', async ({
   page,

@@ -24,6 +24,7 @@ import {
   checkRoughSize,
   followersByLeader,
   planConfirmGroup,
+  planLayerChange,
   planSplit,
   planSuccession,
   proposeIdenticalGroups,
@@ -85,6 +86,8 @@ type Reconciled = Extract<Reconciliation, { status: 'reconciled' }>;
 export interface PlanPartRow {
   readonly id: string;
   readonly code: string;
+  /** The part's own `plan_object.layer_id` and its code. A follower reads its leader's: `layerOf`. */
+  readonly layerId: string;
   readonly layerCode: string;
   readonly part: PartRow;
   readonly stored: GeometryRow | null;
@@ -131,7 +134,14 @@ export interface PlanState extends PartsView {
 /** The draft's parts with their records, layers and stored geometry, in code order. */
 function planPartRows(db: CrafterWriter, revisionId: string): PlanPartRow[] {
   return db
-    .select({ id: planObject.id, code: planObject.code, layerCode: layer.code, part, stored: partGeometry })
+    .select({
+      id: planObject.id,
+      code: planObject.code,
+      layerId: planObject.layerId,
+      layerCode: layer.code,
+      part,
+      stored: partGeometry,
+    })
     .from(planObject)
     .innerJoin(part, eq(part.id, planObject.id))
     .innerJoin(layer, eq(layer.id, planObject.layerId))
@@ -212,8 +222,17 @@ export function modelFactsOf(found: GeometryPart | undefined): ModelFacts | null
 const nameOf = (state: PlanState, row: PlanPartRow): string =>
   state.found.get(row.code)?.label ?? row.stored?.label ?? row.code;
 
-const leaderOf = (state: PlanState, row: PlanPartRow): PlanPartRow =>
+const leaderOf = (state: PartsView, row: PlanPartRow): PlanPartRow =>
   row.part.sameAsPartId === null ? row : (state.byId.get(row.part.sameAsPartId) ?? row);
+
+/**
+ * The layer a part is on (FR-37). A follower in an identical group is on its leader's: the group
+ * is one specification, one cut-list row, so one trade's layer. The commands keep a follower's own
+ * `plan_object.layer_id` equal to its leader's (`setPartLayer`, `confirmIdenticalGroup`, the split
+ * and the succession); reading the leader's here keeps the rule true for a group confirmed before
+ * they did.
+ */
+const layerOf = (state: PartsView, row: PlanPartRow): string => leaderOf(state, row).layerCode;
 
 function cutListOf(state: PlanState, targetMoistureContentPct: number | null): CutList {
   const parts: CutListPart[] = state.parts.map((row) => ({
@@ -273,7 +292,7 @@ export function readDesignParts(library: Library, designCode: string): DesignPar
         code: row.code,
         objectName: found?.objectName ?? row.stored?.objectName ?? null,
         label: found?.label ?? row.stored?.label ?? null,
-        layerCode: row.layerCode,
+        layerCode: layerOf(state, row),
         kind: record.kind,
         material: record.material,
         modelState: states.get(row.code) ?? 'missing',
@@ -344,7 +363,7 @@ function partRecordOf(state: PlanState, partCode: string): PartRecordResponse | 
     modelState: state.input.modelState,
     part: {
       code: row.code,
-      layerCode: row.layerCode,
+      layerCode: layerOf(state, row),
       modelState: partModelStates(state.reconciliation).get(row.code) ?? 'missing',
       fromModel:
         found === undefined
@@ -499,6 +518,44 @@ export function setPartKind(
 ): PartRecordResponse | Failure {
   return partCommand(library, input, busy, (tx, _state, row) => {
     setPart(tx, row.id, { kind: input.kind });
+    return null;
+  });
+}
+
+/** Puts these plan objects on one layer. */
+const setLayerOf = (tx: CrafterWriter, ids: readonly string[], layerId: string) => {
+  if (ids.length > 0)
+    tx.update(planObject)
+      .set({ layerId })
+      .where(inArray(planObject.id, [...ids]))
+      .run();
+};
+
+/**
+ * `setPartLayer` (FR-31, FR-37): one of the six fixed layers. On a leader the whole group moves:
+ * a follower is on its leader's layer, and the command on a follower is refused like every part
+ * command (`part-is-follower`).
+ */
+export function setPartLayer(
+  library: Library,
+  input: PartCommandInput & { readonly layerCode: string },
+  busy: Busy,
+): PartRecordResponse | Failure {
+  return partCommand(library, input, busy, (tx, state, row) => {
+    const found = tx.select().from(layer).where(eq(layer.code, input.layerCode)).get();
+    if (found === undefined)
+      return failure(
+        'layer-not-found',
+        `There is no layer ${input.layerCode}. A part goes on one of the six layers: base, wood, electrical, stone, finish or safety.`,
+      );
+    // `partCommand` has refused a follower already; the plan names the group that moves with a leader.
+    const plan = planLayerChange(groupMembersOf(state), row.code);
+    if (!plan.ok) throw new Error(`${row.code}: ${plan.reason} after the follower check`);
+    setLayerOf(
+      tx,
+      plan.codes.map((code) => state.byCode.get(code)?.id).filter((id) => id !== undefined),
+      found.id,
+    );
     return null;
   });
 }
@@ -699,6 +756,8 @@ export function handOverLeadership(tx: CrafterWriter, state: PartsView, leader: 
     .map((code) => state.byCode.get(code)?.id)
     .filter((id) => id !== undefined);
   if (others.length > 0) tx.update(part).set({ sameAsPartId: next.id }).where(inArray(part.id, others)).run();
+  // The group stays on the layer it was on: the leaving leader's.
+  setLayerOf(tx, [next.id, ...others], leader.layerId);
   return next.code;
 }
 
@@ -741,6 +800,8 @@ export function confirmIdenticalGroup(
       .map((code) => state.byCode.get(code)?.id)
       .filter((id) => id !== undefined);
     if (ids.length > 0) tx.update(part).set(followerValues(leader.id)).where(inArray(part.id, ids)).run();
+    // A follower is on its leader's layer.
+    setLayerOf(tx, ids, leader.layerId);
     // Grouping by the owner's choice ends a part's standing alone.
     if (leader.part.isStandingAlone) setPart(tx, leader.id, { isStandingAlone: false });
     const followerCodes = tx
@@ -778,6 +839,8 @@ export function splitFromIdenticalGroup(
     if (plan.newLeaderCode === null) {
       // A follower leaves: a copy of the leader's record, without the rough size (the design's G2 board).
       setPart(tx, row.id, { ...recordCopyFor(state, from, row, false), isStandingAlone: true });
+      // It keeps the layer it was on as a follower, its leader's.
+      setLayerOf(tx, [row.id], from.layerId);
     } else {
       handOverLeadership(tx, state, row);
       setPart(tx, row.id, { isStandingAlone: true });

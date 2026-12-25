@@ -13,6 +13,7 @@ import {
   type SetGrainDirectionRequest,
   type SetLengthSourceRequest,
   type SetPartKindRequest,
+  type SetPartLayerRequest,
   type SetPartMaterialRequest,
   type SetRoughSizeRequest,
   type SplitFromIdenticalGroupRequest,
@@ -75,6 +76,7 @@ export function usePartRecord(code: string, partCode: string | null) {
 export type PartCommand =
   | { readonly name: 'setPartMaterial'; readonly request: SetPartMaterialRequest }
   | { readonly name: 'setPartKind'; readonly request: SetPartKindRequest }
+  | { readonly name: 'setPartLayer'; readonly request: SetPartLayerRequest }
   | { readonly name: 'setGrainDirection'; readonly request: SetGrainDirectionRequest }
   | { readonly name: 'setRoughSize'; readonly request: SetRoughSizeRequest }
   | { readonly name: 'setLengthSource'; readonly request: SetLengthSourceRequest };
@@ -93,6 +95,14 @@ export const partCommandMutation = (client: QueryClient) => ({
       ok: true,
       value: result.value,
     });
+    // A part that changed layer moves to its new group in the list at once, with the parts that
+    // follow it, before the list is read again.
+    if (command.name === 'setPartLayer') {
+      const { part } = result.value;
+      client.setQueryData<ApiResult<DesignPartsResponse>>(partKeys.list(designCode), (list) =>
+        list?.ok === true ? { ok: true, value: withLayer(list.value, part) } : list,
+      );
+    }
     await client.invalidateQueries({
       queryKey: designKeys.design(designCode),
       predicate: (query) =>
@@ -101,6 +111,15 @@ export const partCommandMutation = (client: QueryClient) => ({
     });
   },
 });
+
+/** The parts list with a part, and the group it leads, on the layer its record now says. */
+export function withLayer(list: DesignPartsResponse, part: PartRecordResponse['part']): DesignPartsResponse {
+  const moved = new Set(part.group.role === 'leader' ? part.group.memberCodes : [part.code]);
+  return {
+    ...list,
+    parts: list.parts.map((p) => (moved.has(p.code) ? { ...p, layerCode: part.layerCode } : p)),
+  };
+}
 
 export function usePartCommand() {
   const client = useQueryClient();

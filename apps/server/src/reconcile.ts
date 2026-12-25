@@ -351,7 +351,7 @@ export const kindHintAliases: ReadonlyMap<string, PartKind> = new Map([
 
 const normalised = (text: string) => text.trim().toLowerCase();
 
-type LayerRow = typeof layer.$inferSelect;
+export type LayerRow = typeof layer.$inferSelect;
 type MaterialRow = typeof material.$inferSelect;
 type Unmapped = AdoptPartsResponse['unmapped'][number];
 
@@ -405,7 +405,9 @@ export function partValuesFromHints(
 
 /**
  * Inserts a part that enters the plan from the model, with the code it carries there, its hints
- * mapped and its geometry stored. For `adoptParts` and `confirmUnlinkedSolids`.
+ * mapped and its geometry stored. For `adoptParts` and `confirmUnlinkedSolids`. `chosenLayer`, the
+ * owner's choice on the reconcile screen, replaces the layer hint: then the hint is not read and
+ * not reported as unmapped.
  */
 export function insertFoundPart(
   db: CrafterWriter,
@@ -413,8 +415,17 @@ export function insertFoundPart(
   found: GeometryPart,
   targets: ReturnType<typeof hintTargets>,
   now: Date,
+  chosenLayer: LayerRow | null = null,
 ): { adopted: AdoptPartsResponse['adopted'][number]; unmapped: Unmapped[] } {
-  const values = partValuesFromHints(found.crafterId, found.hints, targets);
+  const hinted = partValuesFromHints(found.crafterId, found.hints, targets);
+  const values =
+    chosenLayer === null
+      ? hinted
+      : {
+          ...hinted,
+          layer: chosenLayer,
+          unmapped: hinted.unmapped.filter((entry) => entry.field !== 'layer'),
+        };
   const partId = insertPart(db, {
     revisionId,
     code: found.crafterId,

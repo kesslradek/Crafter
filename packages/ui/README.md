@@ -163,6 +163,7 @@ Each extension is an optional prop; without it the markup is the preview's, and 
 
 - **`TableGroupHead`**: `actions`, after the count on one line in `cr-cell-row` (the model view's show or hide button for a whole layer, FR-38).
 - **`TableRow`**: `muted`, `cr-muted` on the row, which its cells inherit: a part hidden from the drawing. The row also says so in words; a row button sets its own ink, so the model view mutes it in `app.css`.
+- **`Select`**: `labelHidden`, the label for screen readers only (`cr-sr-only` instead of `cr-field-label`), for a select in a table cell under a column head that names it (the reconcile screen's layer per solid).
 - **`ViewerFrame`**: `status`, a line in the foot before the hint (the model view's "16 parts are hidden, …" with "Show all parts"); the app gives it its own row of the foot.
 
 None of these has a preview in the snapshot, so none is compared with one; they are proposed to the master.

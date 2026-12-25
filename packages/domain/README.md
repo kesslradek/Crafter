@@ -66,6 +66,7 @@ Also exported: `compareCodes` (by prefix, then number: `P-999` before `P-1000`),
 - `planConfirmGroup(members, codes)`: every part known (`part-not-found`), one shared known fingerprint (`not-identical`, with the odd ones), none following another group and at most one leading one (`already-grouped`). The leader is the one that already leads, else the lowest code. A part standing alone may be grouped by the owner.
 - `planSplit(members, code)` (D22): a follower leaves with a copy of its leader's record; when the leader leaves, the next member by code leads and takes the record. The part leaving stands alone. `not-grouped` for a part in no group.
 - `planSuccession(members, leaderCode)`: the next member by code leads; for a deleted leader.
+- `planLayerChange(members, code)` (FR-31, FR-37): which parts a change of layer moves. A follower is on its leader's layer and has none of its own to set (`part-is-follower`, with the leader); a leader moves with all its followers, in code order; a part in no group, or split out of one, moves alone.
 - `followersByLeader(members)`.
 
 ## The cut list (`src/cut-list.ts`, roadmap V1.10; FR-05, D13, D18, D21, D25)

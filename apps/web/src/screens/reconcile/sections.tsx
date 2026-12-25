@@ -20,10 +20,14 @@ import {
   CellActions,
   CellStack,
   Checkbox,
+  IconSlot,
+  LayerSwatch,
+  layerIcon,
   Link,
   Section,
   SectionDescription,
   SectionHead,
+  Select,
   Table,
   TableHead,
   TableRow,
@@ -43,6 +47,7 @@ import {
   shiftParts,
   formatVolumeMm3,
 } from './format.ts';
+import { defaultLayerCode, layerChoices, layerOf } from '../../app/labels.ts';
 import { planPartCount, settleSummary } from '../../app/settle.ts';
 import { modelPartPath } from '../../pages.ts';
 import { codesInOrder, keptOrder, moved } from './order.ts';
@@ -445,8 +450,8 @@ export function UnlinkedSection({
   nextPartCodes: readonly string[];
   /** A first import of a model with no IDs: every solid is offered ticked (design D). */
   selectAllAtFirst: boolean;
-  /** The ticked solids, in list order. */
-  onAdd: (objectNames: readonly string[]) => void;
+  /** The ticked solids, in list order, and the layer chosen for each. */
+  onAdd: (objectNames: readonly string[], layerCodes: Readonly<Record<string, string>>) => void;
   onReassignTo: (partCode: string) => void;
 }) {
   const listed = unlinked.map((solid) => solid.objectName);
@@ -455,6 +460,10 @@ export function UnlinkedSection({
     () => new Set(selectAllAtFirst ? listed : []),
   );
   const [lastMove, setLastMove] = useState<{ name: string; by: -1 | 1; n: number } | null>(null);
+  // The layer each new part goes on (FR-31, FR-37). The import reads no hints from a solid with no
+  // ID, so nothing suggests one: every row starts on the wood layer, where the server would put it.
+  const [layers, setLayers] = useState<Readonly<Record<string, string>>>({});
+  const layerFor = (name: string) => layers[name] ?? defaultLayerCode;
   const body = useRef<HTMLTableSectionElement>(null);
 
   // A read again keeps the owner's order and ticks for the solids still listed.
@@ -469,7 +478,8 @@ export function UnlinkedSection({
     if (lastMove === null) return;
     const row = body.current?.querySelector(`[data-rc-row="${CSS.escape(lastMove.name)}"]`);
     const buttons = row === null || row === undefined ? [] : [...row.querySelectorAll('button')];
-    const [up, down] = buttons;
+    const up = buttons.find((button) => button.textContent === 'Move up');
+    const down = buttons.find((button) => button.textContent === 'Move down');
     const wanted = lastMove.by === -1 ? up : down;
     const other = lastMove.by === -1 ? down : up;
     (wanted !== undefined && !wanted.disabled ? wanted : other)?.focus();
@@ -515,22 +525,22 @@ export function UnlinkedSection({
                     }}
                   />
                 </Cell>
-                <Cell header="col" widthPercent={18}>
+                <Cell header="col" widthPercent={20}>
                   Object
                 </Cell>
-                <Cell header="col" widthPercent={12}>
-                  FreeCAD type
-                </Cell>
-                <Cell header="col" widthPercent={16}>
+                <Cell header="col" widthPercent={14}>
                   Finished size
                 </Cell>
-                <Cell header="col" widthPercent={20}>
+                <Cell header="col" widthPercent={18}>
                   Compared with the plan
                 </Cell>
                 <Cell header="col" widthPercent={8}>
                   Will get
                 </Cell>
-                <Cell header="col" widthPercent={20}>
+                <Cell header="col" widthPercent={16}>
+                  Layer
+                </Cell>
+                <Cell header="col" widthPercent={18}>
                   Order
                 </Cell>
               </TableRow>
@@ -557,12 +567,10 @@ export function UnlinkedSection({
                       <CellStack>
                         <Text style="code">{solid.objectName}</Text>
                         <Text style="body">{solid.label}</Text>
+                        <Text style="code" muted>
+                          {solid.typeId}
+                        </Text>
                       </CellStack>
-                    </Cell>
-                    <Cell>
-                      <Text style="code" muted>
-                        {solid.typeId}
-                      </Text>
                     </Cell>
                     <Cell kind="dimension">{formatFinishedSize(solid.finishedSize)}</Cell>
                     <Cell>
@@ -582,6 +590,15 @@ export function UnlinkedSection({
                       </CellStack>
                     </Cell>
                     <Cell kind="code">{code ?? <span className="cr-muted cr-t-body">None</span>}</Cell>
+                    <Cell>
+                      <LayerChoice
+                        objectName={name}
+                        value={layerFor(name)}
+                        onChange={(layerCode) => {
+                          setLayers({ ...layers, [name]: layerCode });
+                        }}
+                      />
+                    </Cell>
                     <Cell>
                       <span className="rc-order">
                         <Button
@@ -614,7 +631,7 @@ export function UnlinkedSection({
             label={chosen.length === 0 ? 'Add selected as new parts…' : `Add ${chosen.length} as new parts…`}
             disabled={chosen.length === 0}
             onClick={() => {
-              onAdd(chosen);
+              onAdd(chosen, Object.fromEntries(chosen.map((name) => [name, layerFor(name)])));
             }}
           />
           <Text style="caption" muted>
@@ -625,6 +642,40 @@ export function UnlinkedSection({
         </div>
       </Section>
     </div>
+  );
+}
+
+/**
+ * A new part's layer, in its row: the six as a select (the design system's control for six
+ * options), labelled for screen readers only under the column head. A native select shows only
+ * words, so the chosen layer's swatch and icon stand before it: colour, icon and name together.
+ */
+function LayerChoice({
+  objectName,
+  value,
+  onChange,
+}: {
+  objectName: string;
+  value: string;
+  onChange: (layerCode: string) => void;
+}) {
+  const layer = layerOf(value);
+  return (
+    <span className="rc-layer-choice">
+      {layer === undefined ? null : (
+        <span className="rc-layer-mark" aria-hidden="true">
+          <LayerSwatch layer={layer.layer} />
+          <IconSlot name={layerIcon(layer.layer)} />
+        </span>
+      )}
+      <Select
+        label={`Layer of ${objectName}`}
+        labelHidden
+        value={value}
+        options={layerChoices.map((choice) => ({ value: choice.code, label: choice.name }))}
+        onChange={onChange}
+      />
+    </span>
   );
 }
 

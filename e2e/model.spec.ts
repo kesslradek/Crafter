@@ -205,7 +205,9 @@ test('the LED strip takes its length from led_len', async ({ page }, testInfo) =
   await panel(page)
     .getByRole('radio', { name: /From a parameter of the model/ })
     .click();
-  await panel(page).getByRole('combobox').selectOption({ label: 'led_len · 2068.1 mm' });
+  await panel(page)
+    .getByRole('combobox', { name: /^Parameter/ })
+    .selectOption({ label: 'led_len · 2068.1 mm' });
   await expect(panel(page).getByText('Length only, from parameter').first()).toBeVisible();
   await expect(panel(page).getByText('2068.1 mm', { exact: true }).first()).toBeVisible();
   await saveScreenshot(page, testInfo, 'F-led-strip');

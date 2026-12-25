@@ -21,6 +21,7 @@ import {
   setGrainDirectionRequestSchema,
   setLengthSourceRequestSchema,
   setPartKindRequestSchema,
+  setPartLayerRequestSchema,
   setPartMaterialRequestSchema,
   setRoughSizeRequestSchema,
   splitFromIdenticalGroupRequestSchema,
@@ -51,6 +52,7 @@ import {
   setGrainDirection,
   setLengthSource,
   setPartKind,
+  setPartLayer,
   setPartMaterial,
   setRoughSize,
   splitFromIdenticalGroup,
@@ -162,6 +164,9 @@ export function registerDesignRoutes(app: Hono, options: DesignRouteOptions): vo
   );
   app.post('/api/commands/setPartKind', validInput('json', setPartKindRequestSchema), (c) =>
     reply(c, setPartKind(library, c.req.valid('json'), isHeld)),
+  );
+  app.post('/api/commands/setPartLayer', validInput('json', setPartLayerRequestSchema), (c) =>
+    reply(c, setPartLayer(library, c.req.valid('json'), isHeld)),
   );
   app.post('/api/commands/setGrainDirection', validInput('json', setGrainDirectionRequestSchema), (c) =>
     reply(c, setGrainDirection(library, c.req.valid('json'), isHeld)),

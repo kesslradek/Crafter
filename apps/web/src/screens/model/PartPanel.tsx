@@ -65,6 +65,8 @@ const fieldOfCommand = (name: PartCommand['name']): Refusal['field'] => {
       return 'material';
     case 'setPartKind':
       return 'kind';
+    case 'setPartLayer':
+      return 'layer';
     case 'setGrainDirection':
       return 'grain';
     case 'setRoughSize':
@@ -388,6 +390,9 @@ function LoadedPanel({
         }}
         onMaterial={(materialCode) => {
           send({ name: 'setPartMaterial', request: { ...ref, materialCode } });
+        }}
+        onLayer={(layerCode) => {
+          send({ name: 'setPartLayer', request: { ...ref, layerCode } });
         }}
         onKind={(kind) => {
           send({ name: 'setPartKind', request: { ...ref, kind } });

@@ -1,13 +1,17 @@
 // The hooks behind the reconcile screen, the shell and the model view, as the plain query and
 // mutation options they are built from, run with a plain QueryClient against a stubbed fetch: what
 // each asks the server, the one failure shape, and what each command makes stale.
-import { adoptPartsResponseSchema } from '@crafter/schema/api';
+import {
+  adoptPartsResponseSchema,
+  type DesignPartsResponse,
+  type PartRecordResponse,
+} from '@crafter/schema/api';
 import { QueryClient } from '@tanstack/react-query';
 import { afterEach, describe, expect, test, vi } from 'vitest';
 import { postCommand } from './command.ts';
 import { cutListPrintQuery, cutListQuery } from './cut-list.ts';
 import { designKeys, importModelKey, importModelMutation, reconciliationQuery } from './designs.ts';
-import { partCommandMutation, partKeys } from './parts.ts';
+import { partCommandMutation, partKeys, withLayer } from './parts.ts';
 import { commandMutation } from './reconcile.ts';
 import { setAuthorMutation, settingsKeys } from './settings.ts';
 
@@ -217,6 +221,25 @@ describe('what each command makes stale, so no screen shows an older answer', ()
       ok: true,
       value: reconciledRecord,
     });
+  });
+
+  test('a change of layer moves the part, and the parts that follow it, in the list at once', () => {
+    const listed = (code: string, layerCode: string) =>
+      ({ code, layerCode }) as unknown as DesignPartsResponse['parts'][number];
+    const list = {
+      ok: true,
+      parts: [listed('P-001', 'wood'), listed('P-002', 'wood'), listed('P-003', 'wood')],
+    } as unknown as DesignPartsResponse;
+    const answered = (code: string, role: 'leader' | 'none', memberCodes: string[]) =>
+      ({ code, layerCode: 'stone', group: { role, memberCodes } }) as unknown as PartRecordResponse['part'];
+    const layersAfter = (part: PartRecordResponse['part']) =>
+      withLayer(list, part).parts.map((p) => `${p.code} ${p.layerCode}`);
+    expect(layersAfter(answered('P-001', 'none', []))).toEqual(['P-001 stone', 'P-002 wood', 'P-003 wood']);
+    expect(layersAfter(answered('P-002', 'leader', ['P-002', 'P-003']))).toEqual([
+      'P-001 wood',
+      'P-002 stone',
+      'P-003 stone',
+    ]);
   });
 
   test('the author: the setting and every printed title block', async () => {

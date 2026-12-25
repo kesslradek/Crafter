@@ -25,6 +25,17 @@ export const canHide = (part: Pick<VisibilityPart, 'layerCode'>): boolean =>
 export const hasVisibilityControl = (part: VisibilityPart): boolean => canHide(part) && part.hasMesh;
 
 /**
+ * The codes that may stay in the hidden set after the plan's parts are read again: those drawn and
+ * hideable. So after an import a part no longer drawn leaves the set; and a part moved onto the
+ * safety layer leaves it too, so it is shown, and stays shown if it is later moved off again. A
+ * part moved to any other layer keeps the state it had: hidden is per part, not per layer, and a
+ * layer's state is worked out from its parts (`layerVisibility`), so a shown part moved into a
+ * layer whose parts are all hidden makes that layer mixed.
+ */
+export const hideableCodes = (parts: readonly VisibilityPart[]): string[] =>
+  parts.filter(hasVisibilityControl).map((part) => part.code);
+
+/**
  * The parts of `parts` that are hidden now: in the hidden set and still hideable. A code in the
  * set that is no longer a drawn part of the plan (gone after an import, or on the safety layer)
  * counts for nothing.
